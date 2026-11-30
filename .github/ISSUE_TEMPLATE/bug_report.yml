@@ -1,0 +1,58 @@
+name: Bug report / Hata bildirimi
+description: Something doesn't work as described. Türkçe yazabilirsiniz.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please **remove private content** (prompts, transcripts, file contents, keys, mail
+        addresses, Tailscale machine names) from logs and screenshots before posting.
+        Security problems: see SECURITY.md, don't describe them here.
+  - type: input
+    id: version
+    attributes:
+      label: Panel version
+      description: Settings → About, or the footer of the panel.
+      placeholder: "0.25.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS, Apple Silicon (osx-arm64)
+        - macOS, Intel (osx-x64)
+        - Phone (through phone access)
+    validations:
+      required: true
+  - type: input
+    id: claude
+    attributes:
+      label: Claude Code version
+      description: Output of `claude --version`.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Click …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected and what happened
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots (optional, without private content)
+      description: |
+        Windows: the panel's data folder is shown in Settings → About ("Open"). On macOS, also copy the Terminal
+        output of `./ClaudePanel`.
+      render: text

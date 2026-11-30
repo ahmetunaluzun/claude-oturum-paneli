@@ -96,7 +96,17 @@ Bilgisayarda açık olan tüm Claude Code oturumlarını tek ekranda gösteren k
 ## Kurulum
 
 İndirme: [son sürüm](https://github.com/ahmetunaluzun/claude-oturum-paneli/releases/latest). Claude Code kurulu ve giriş yapılmış olmalı; panel ayrıca hesap istemez.
-İndirilen dosyayı doğrulamak için: `SHA256SUMS` (Windows: `Get-FileHash <zip>`, Mac: `shasum -a 256 <zip>`).
+İndirilen dosyayı doğrulamak için: `SHA256SUMS` (Windows: `Get-FileHash <zip>`, Mac: `shasum -a 256 <zip>`); tam
+komutlar [docs/RELEASING.md](docs/RELEASING.md#verifying-a-download) içinde.
+
+| Platform | Paket | Durum |
+|---|---|---|
+| Windows 10/11 x64 | `win-x64` | Derlendi ve denendi (otomatik testler, günlük kullanım) |
+| macOS Apple Silicon | `osx-arm64` | Derlendi; CI'da GitHub'ın macOS makinesinde açılış testi. **Gerçek Mac'te henüz denenmedi** |
+| macOS Intel | `osx-x64` | Yukarıdakiyle aynı |
+| Linux, Arm Windows | — | Desteklenmiyor |
+
+Mac'te deneyecekler için: [docs/MAC_MANUAL_TEST.md](docs/MAC_MANUAL_TEST.md) (İngilizce; zip içindeki `MAC_TEST.md` Türkçe).
 
 ### Windows
 
@@ -152,7 +162,11 @@ Claude'a dokunmaz, ayar değiştirmez.
 - Yeni oturum komutu kabuktan geçmez (`ArgumentList`); klasör var olmalı.
 - Dış sunucudan yazı tipi, kütüphane veya analitik yüklenmez.
 - **Güncelleme denetimi (0.11.0):** panel en çok 6 saatte bir `api.github.com` (panelin son sürümü) ve `registry.npmjs.org` (Claude Code'un son sürümü) adreslerine kimliksiz birer istek yapar; yanıt panel veri klasöründe saklanır. Başka dış istek: kota okuma (Anthropic kullanım API'si) ve Takip'te GitHub açıksa bilgisayardaki `gh` ile 15 dakikada bir yalnız okuma (0.17.0; Ayarlar'dan kapatılır).
-- **Telefondan erişim (0.7.0, varsayılan kapalı):** açılınca yalnız bu makinenin Tailscale adı (`*.ts.net`) ek olarak kabul edilir. O addan gelen her istek eşleştirilmiş cihaz çerezi ister; eşleştirme bilgisayardaki panelden başlatılır (tek kullanımlık kod, 5 dk, 5 yanlış deneme). Bilgisayarın ekranında/panosunda iş yapan uçlar telefondan kapalıdır. Dosya indirme (0.25.0) yalnız proje kökü altındaki dosyaları salt okur; klasör, kök dışı, junction/symlink, 100 MB üstü ve gizli bilgi taşıyabilen ad reddedilir (test: `bash tools/indir_test.sh`). Test: `bash tools/remote_guvenlik_testi.sh` (8791'de `CLAUDE_PANEL_REMOTE_HOST=test.ts.net` ile açılmış test kopyasına karşı).
+- **Telefondan erişim (0.7.0, varsayılan kapalı):** açılınca yalnız bu makinenin Tailscale adı (`*.ts.net`) ek olarak kabul edilir. O addan gelen her istek eşleştirilmiş cihaz çerezi ister; eşleştirme bilgisayardaki panelden başlatılır (tek kullanımlık kod, 5 dk, 5 yanlış deneme). Bilgisayarın ekranında/panosunda iş yapan uçlar telefondan kapalıdır. Dosya indirme (0.25.0) yalnız proje kökü altındaki dosyaları salt okur; klasör, kök dışı, junction/symlink, 100 MB üstü ve gizli bilgi taşıyabilen ad reddedilir (test: `bash tools/indir_test.sh`). Test: `bash tools/remote_guvenlik_testi.sh` (8791'de `CLAUDE_PANEL_REMOTE_HOST=test.ts.net` ile açılmış test kopyasına karşı;
+`bash tools/remote_guvenlik_ci.sh` o kopyayı kendisi açar).
+- **Eşleştirilmiş telefon, ekran ve pano işleri dışında bilgisayar kadar yetkilidir:** istediği mesajla Claude oturumu
+  başlatabilir, git ile commit/push yapabilir, proje dosyalarını indirebilir. Yalnız kendi cihazlarınızı eşleştirin,
+  telefonu kilitli tutun, kaybolan cihazı Ayarlar → Telefondan erişim'den kaldırın.
 
 ## Derleme
 
@@ -176,7 +190,26 @@ dotnet publish src/ClaudePanel -c Release -f net10.0 -r osx-arm64 --self-contain
 
 Intel Mac için `osx-x64`. Ardından `runtimes/` altında yalnız `macos-arm64` (ya da `macos-x64`) bırakılır, `.pdb` silinir ve `python tools/mac_zip.py <sürüm>` ile zip'lenir (yollar `/` ile, `ClaudePanel` 0755). Mac'te ilk açılış adımları yukarıda, [macOS](#macos) bölümünde.
 
+**Testler:** `dotnet build src/ClaudePanel -c Release -f net10.0-windows`, ardından `bash tools/ci_api_tests.sh` (Windows,
+Git Bash; her betik uydurma veriyle panelin geçici bir kopyasını açar, toplam ~25 dk). Ayrıntı ve tarayıcı testleri:
+[CONTRIBUTING.md](CONTRIBUTING.md#tests). CI: `.github/workflows/ci.yml`. Yayın adımları: [docs/RELEASING.md](docs/RELEASING.md).
+
 **Görselleri yeniden üretmek:** `pwsh -File tools\readme_gorsel_uret.ps1` (uydurma `.claude` klasörü ve test kopyasıyla `docs/img/*.png`; gerçek oturum ve ayarlara dokunmaz).
+
+## Sorun giderme
+
+- **Hiçbir şey açılmıyor / "port kullanımda":** panel zaten açık mı: `curl http://127.0.0.1:8790/api/version`.
+  8790'ı başka bir program mı kullanıyor? `CLAUDE_PANEL_PORT` ile başka port verin (ör. 8795).
+- **Windows .NET eksik diyor:** .NET 10 indirme sayfasından ASP.NET Core Runtime 10'u kurun (yalnız masaüstü
+  çalışma zamanı yetmez).
+- **Windows SmartScreen "bilinmeyen yayımcı" uyarısı:** exe kod imzalı değil. Zip'in özeti `SHA256SUMS` ile
+  uyuşuyorsa çalıştırın.
+- **macOS "açılamıyor", "hasarlı" ya da süreç hemen kapanıyor:** açılan klasörde [macOS](#macos) bölümündeki ilk
+  açılış adımlarını yeniden yapın (her yeni pakette gerekir).
+- **Oturum kartı yok:** panel Claude Code'un şu an çalışan oturumlarını gösterir (`~/.claude/sessions`). Terminalde
+  `claude` başlatın, birkaç saniyede görünür. Kapanmış oturumlar Son oturumlar'dadır.
+- **Kota halkaları boş:** bu bilgisayarda Claude Code'da giriş yapılmış olmalı; macOS'ta Anahtar Zinciri iznini verin.
+- Çözülmediyse hata şablonuyla issue açın (aşağıda).
 
 ## Bilinen sınırlar
 
@@ -185,6 +218,13 @@ Intel Mac için `osx-x64`. Ardından `runtimes/` altında yalnız `macos-arm64` 
 - Gece modu yalnız panel oturumlarını sürdürür; terminaldeki oturumlar önce Panele alınmalı. Windows güncelleme sonrası yeniden başlarsa panelin açılması için Windows'ta oturum açılmalı (Ayarlar → Hesaplar → Oturum açma seçenekleri → "Güncellemeden sonra kurulumu bitirmek için oturum açma bilgilerimi kullan").
 - `idle` durumu "işini bitirdi" ile "izin bekliyor"u ayırmaz.
 - `sessions/*.json` biçimi Claude Code'un iç dosyasıdır; sürüm değişince uyarlama gerekebilir.
+
+## Katkı ve sorun bildirme
+
+- Hata ve öneri: [issue açın](https://github.com/ahmetunaluzun/claude-oturum-paneli/issues/new/choose) (şablon sürüm ve
+  platform sorar; Türkçe yazabilirsiniz). Log ve ekran görüntülerinden özel içeriği çıkarın.
+- Güvenlik sorunları: [SECURITY.md](SECURITY.md), herkese açık issue değil.
+- Kod: [CONTRIBUTING.md](CONTRIBUTING.md) (derleme, testler, pull request).
 
 ## Lisans
 
