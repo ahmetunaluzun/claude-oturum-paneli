@@ -66,8 +66,14 @@ jobs:
         shell: bash
         run: py -3.13 --version && python --version
 
+      # The runner's %TEMP% is an 8.3 short path (C:\Users\RUNNER~1\...). The panel resolves full paths, so a test
+      # folder under it no longer matches the path the test sent ("norepo"). runner.temp is a long path.
       - name: API tests (tools/ci_api_tests.sh)
         shell: bash
+        env:
+          TMPDIR: ${{ runner.temp }}
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: bash tools/ci_api_tests.sh test-logs
 
       - name: Upload test logs
