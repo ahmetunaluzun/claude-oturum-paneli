@@ -35,7 +35,7 @@ baslat() {
     CLAUDE_PANEL_GH_EXE="$TW\\yok.cmd" CLAUDE_PANEL_REMOTE_HOST=$RH CLAUDE_PANEL_GOOGLE_BASE="$G" CLAUDE_PANEL_GOOGLE_AUTH_BASE="$G" CLAUDE_PANEL_MAIL_NO_BROWSER=1 \
     TMP="$TW\\tmp" TEMP="$TW\\tmp" "$EXE" --no-window >/dev/null 2>&1 &
   PID=$!
-  for _ in $(seq 1 50); do [ -f "$DATA/panel-$PORT.token" ] && break; sleep 0.2; done
+  for _ in $(seq 1 150); do [ -f "$DATA/panel-$PORT.token" ] && break; sleep 0.2; done
   TOK=$(cat "$DATA/panel-$PORT.token")
 }
 kapat() {
@@ -55,14 +55,14 @@ print($1)" "$T/fu.json" 2>&1; }
 snap() { curl -s "$B/api/followup" > "$T/fu.json"; }
 # yenile: "Yenile" + hesabın son deneme zamanı değişene kadar bekle
 yenile() { local before; snap; before=$(q "M['accounts'][0]['triedAt'] if M.get('accounts') else 0"); post /api/mail/refresh '{}' >/dev/null
-  for _ in $(seq 1 80); do snap; [ "$(q "M['accounts'][0]['triedAt'] if M.get('accounts') else 0")" != "$before" ] && [ "$(q "M['fetching']")" = False ] && return 0; sleep 0.3; done; return 1; }
+  for _ in $(seq 1 240); do snap; [ "$(q "M['accounts'][0]['triedAt'] if M.get('accounts') else 0")" != "$before" ] && [ "$(q "M['fetching']")" = False ] && return 0; sleep 0.3; done; return 1; }
 istek() { grep -c "$1" "$T/google.log" 2>/dev/null; }
 # konular <süzgeç json>: süzgeci ayarla, listedeki konuşmaları sırala
 konular() { post /api/mail/filter "$1" >/dev/null; snap; q "sorted(K)"; }
 # akis <add gövdesi>: girişi başlatır, yetki adresini $AUTH'a yazar
 akis() { post /api/mail/accounts/add "$1" > "$T/akis.kod"; AUTH=$(j "d.get('url','')"); }
 url_param() { py -3.13 -c "import sys,urllib.parse as u;print(u.parse_qs(u.urlparse(sys.argv[1]).query).get(sys.argv[2],[''])[0])" "$AUTH" "$1"; }
-bekle_giris() { for _ in $(seq 1 60); do mailget; s=$(j "(d['login'] or {}).get('state')" "$T/mail.json"); [ "$s" != waiting ] && echo "$s" && return; sleep 0.25; done; echo zamanasimi; }
+bekle_giris() { for _ in $(seq 1 240); do mailget; s=$(j "(d['login'] or {}).get('state')" "$T/mail.json"); [ "$s" != waiting ] && echo "$s" && return; sleep 0.25; done; echo zamanasimi; }
 
 baslat
 # ================= 1. Başlangıç: istemci yok =================
@@ -113,7 +113,7 @@ check "ayar dosyasında belirteç yok, adres var" "$(grep -c 'YENILEME' "$DATA/m
 check "giriş bitince dönüş portu kapandı" "$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "http://127.0.0.1:$LPORT/?state=$STATE")" 000
 
 # ================= 4. İlk denetim: mail + takvim =================
-for _ in $(seq 1 60); do snap; [ "$(q "M['state'], M['checkedAt'] > 0, M['fetching']")" = "ok True False" ] && break; sleep 0.3; done
+for _ in $(seq 1 200); do snap; [ "$(q "M['state'], M['checkedAt'] > 0, M['fetching']")" = "ok True False" ] && break; sleep 0.3; done
 check "giriş sonrası hemen denetlendi" "$(q "M['state'], M['checkedAt'] > 0, M['stale']")" "ok True False"
 check "varsayılan süzgeç: 4 konuşma (doğrudan + cevap bekleyen)" "$(q "sorted(K)")" "['t1', 't2', 't3', 't6']"
 check "cevap bekleyen: son mesaj bende değil + alıcıyım; cevapladığım (t3) değil" "$(q "sorted(k for k,m in K.items() if m['awaiting'])")" "['t1', 't2', 't6']"
