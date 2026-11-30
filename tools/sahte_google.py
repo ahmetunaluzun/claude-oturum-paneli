@@ -178,6 +178,9 @@ if __name__ == "__main__":
         with open(sys.argv[3], "w", encoding="utf-8") as f:
             json.dump(SENARYO[sys.argv[2]], f)
     else:
+        # Bekleme kuyruğu varsayılanı 5: Windows kuyruk dolunca bağlantıyı RST ile keser; panel 4 paralel istek açar ve yavaş CI
+        # makinesinde istek sunucuya ulaşmadan düşüyordu (CI 30.11.2026; kuyruk 1 ile yerelde aynı hata üretildi).
+        ThreadingHTTPServer.request_queue_size = 128
         srv = ThreadingHTTPServer(("127.0.0.1", int(sys.argv[2])), H)
         srv.senaryo, srv.log = sys.argv[3], sys.argv[4]
         srv.serve_forever()

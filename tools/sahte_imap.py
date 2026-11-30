@@ -274,6 +274,7 @@ class Imap(socketserver.StreamRequestHandler):
 class Sunucu(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
+    request_queue_size = 128  # varsayılan 5: Windows'ta kuyruk dolunca bağlantı RST ile kesilir (bkz. sahte_google.py)
 
     def get_request(self):
         ham, adres = super().get_request()
@@ -365,4 +366,5 @@ if __name__ == "__main__":
     BAGLAM = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     BAGLAM.load_cert_chain(sertifika, anahtar)
     threading.Thread(target=lambda: Sunucu(("127.0.0.1", imap_port), Imap).serve_forever(), daemon=True).start()
+    ThreadingHTTPServer.request_queue_size = 128  # bkz. sahte_google.py
     ThreadingHTTPServer(("127.0.0.1", ical_port), Ical).serve_forever()
