@@ -75,6 +75,10 @@ def b64(b):
 
 
 class H(BaseHTTPRequestHandler):
+    # HTTP/1.1 kalıcı bağlantı: HTTP/1.0'da her yanıttan sonra kapatılan bağlantı Windows CI'da yanıt yoldayken
+    # "established connection was aborted" ile kesiliyordu (30.11.2026). Her yanıt Content-Length taşır, POST gövdesi tam okunur.
+    protocol_version = "HTTP/1.1"
+
     def log_message(self, *a):
         pass
 
