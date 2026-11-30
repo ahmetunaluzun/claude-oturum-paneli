@@ -12,3 +12,6 @@ CLAUDE_MEMORY.md
 NEXT_SESSION.md
 __pycache__/
 .claude/worktrees/
+
+# Test logs (tools/ci_api_tests.sh)
+test-logs/

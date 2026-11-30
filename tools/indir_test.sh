@@ -15,6 +15,7 @@ js() { printf '%s' "$1" | sed 's/\\/\\\\/g'; } # JSON içinde ters bölü
 # Kök altında izinli ve yasak dosyalar; kök dışında bir dosya; kök içinden dışarı junction.
 R="$T/kok"; mkdir -p "$R/Proje/alt" "$R/Test-Kimlik" "$R/Proje/.git" "$R/Proje/Bos Klasor" "$T/dis" "$T/claude" "$T/data"
 printf 'merhaba dünya' > "$R/Proje/alt/rapor.txt"
+pwsh -NoProfile -c "Set-Content -LiteralPath '$(cygpath -w "$R/Proje/alt/rapor.txt")' -Stream akis -Value gizli-akis"
 printf 'x' > "$R/Proje/Bos Klasor/ad boşluklu.md"
 printf 'p' > "$R/Test-Kimlik/sifre.txt"
 printf 'e' > "$R/Proje/.env"
@@ -63,6 +64,10 @@ chk "Test-Kimlik" 404 "$(dl "$(W "$R/Test-Kimlik/sifre.txt")")"
 chk ".env" 404 "$(dl "$(W "$R/Proje/.env")")"
 chk ".env.local" 404 "$(dl "$(W "$R/Proje/.env.local")")"
 chk ".pem" 404 "$(dl "$(W "$R/Proje/sertifika.pem")")"
+# NTFS veri akışı ad/uzantı denetimini atlatıyordu (sertifika.pem::$DATA 200 dönüyordu, 30.11.2026).
+chk ".pem::\$DATA" 404 "$(dl "$(js "$TW\\kok\\Proje\\sertifika.pem::\$DATA")")"
+chk ".env::\$DATA" 404 "$(dl "$(js "$TW\\kok\\Proje\\.env::\$DATA")")"
+chk "adlı akış (dosya:akis)" 404 "$(dl "$(js "$(cygpath -w "$R/Proje/alt/rapor.txt"):akis")")"
 chk ".git içi" 404 "$(dl "$(W "$R/Proje/.git/config")")"
 chk "settings.local.json" 404 "$(dl "$(W "$R/Proje/.claude/settings.local.json")")"
 chk "100 MB üstü" 404 "$(dl "$(W "$R/Proje/buyuk.bin")")"

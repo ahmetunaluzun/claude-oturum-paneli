@@ -197,14 +197,27 @@ public sealed partial class GoogleProvider : IMailProvider
     /// </summary>
     static async Task<JsonNode?> Get(string access, string url, CancellationToken ct)
     {
-        using var req = new HttpRequestMessage(HttpMethod.Get, url);
-        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
-        using var res = await Http.SendAsync(req, ct);
+        using var res = await Send(access, url, ct);
         if (res.StatusCode is HttpStatusCode.Unauthorized) throw new MailAuthException("401");
         if (res.StatusCode is HttpStatusCode.NotFound) return null;
         if (!res.IsSuccessStatusCode) throw new HttpRequestException($"HTTP {(int)res.StatusCode}");
         try { return JsonNode.Parse(await res.Content.ReadAsStringAsync(ct)); }
         catch (System.Text.Json.JsonException) { throw new HttpRequestException("geçersiz yanıt"); }
+    }
+
+    /// <summary>
+    /// GET gönderir; bağlantı düzeyinde kopmada (yanıt gelmeden kesilen bağlantı) bir kez yeniden dener. GET yan etkisizdir;
+    /// tek kopuk bağlantı yüzünden tüm denetim "ağ yok" sayılmasın (CI'da Windows'ta yakalandı, 30.11.2026).
+    /// </summary>
+    static async Task<HttpResponseMessage> Send(string access, string url, CancellationToken ct)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, url);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
+            try { return await Http.SendAsync(req, ct); }
+            catch (HttpRequestException ex) when (attempt == 0 && ex.GetBaseException() is IOException or System.Net.Sockets.SocketException) { }
+        }
     }
 
     static string? Str(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;

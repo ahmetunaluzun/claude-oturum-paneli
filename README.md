@@ -96,7 +96,17 @@ can reach (`127.0.0.1`).
 ## Installation
 
 Download: [latest release](https://github.com/ahmetunaluzun/claude-oturum-paneli/releases/latest). Claude Code must be installed and signed in; the panel doesn't need an account of its own.
-To verify a download, use `SHA256SUMS` (Windows: `Get-FileHash <zip>`, macOS: `shasum -a 256 <zip>`).
+To verify a download, use `SHA256SUMS` (Windows: `Get-FileHash <zip>`, macOS: `shasum -a 256 <zip>`); exact commands
+are in [docs/RELEASING.md](docs/RELEASING.md#verifying-a-download).
+
+| Platform | Package | Status |
+|---|---|---|
+| Windows 10/11 x64 | `win-x64` | Built and tested (automated tests, daily use) |
+| macOS Apple Silicon | `osx-arm64` | Built; start-up smoke test in CI on GitHub's macOS runner. **Not yet tried on a real Mac** |
+| macOS Intel | `osx-x64` | Same as above |
+| Linux, Windows on Arm | — | Not supported |
+
+Mac testers: [docs/MAC_MANUAL_TEST.md](docs/MAC_MANUAL_TEST.md).
 
 ### Windows
 
@@ -147,12 +157,18 @@ It doesn't touch Claude or change any settings.
 
 ## Security
 
-- The server binds to `127.0.0.1` only; requests with any other `Host` header are rejected.
+- The server binds to `127.0.0.1` only; requests with any other `Host` header are rejected. A request that came
+  through a proxy (it carries `X-Forwarded-*`, `Forwarded` or `Tailscale-Headers-Info`) is never treated as local,
+  whatever its `Host` says.
 - Every request that changes something needs a random key generated at each start and must come from the same origin.
 - The new-session command doesn't go through a shell (`ArgumentList`); the folder must exist.
 - No fonts, libraries or analytics are loaded from external servers.
 - **Update check (0.11.0):** at most once every 6 hours the panel makes one anonymous request each to `api.github.com` (latest panel release) and `registry.npmjs.org` (latest Claude Code version); the answer is stored in the panel's data folder. The only other outbound requests are reading the quota (Anthropic usage API) and, when GitHub is on in Follow-up, read-only calls through `gh` on the computer every 15 minutes (0.17.0; can be turned off in Settings).
-- **Phone access (0.7.0, off by default):** when turned on, this machine's Tailscale name (`*.ts.net`) is accepted as well, and nothing else. Every request from that name needs a paired-device cookie; pairing is started from the panel on the computer (one-time code, 5 minutes, 5 wrong attempts). Endpoints that act on the computer's screen or clipboard are disabled from the phone. File download (0.25.0) reads only files under the project root; folders, paths outside the root, junctions/symlinks, files over 100 MB and names that may hold secrets are refused (test: `bash tools/indir_test.sh`). Test: `bash tools/remote_guvenlik_testi.sh` (against a test copy started on 8791 with `CLAUDE_PANEL_REMOTE_HOST=test.ts.net`).
+- **Phone access (0.7.0, off by default):** when turned on, this machine's Tailscale name (`*.ts.net`) is accepted as well, and nothing else. Every request from that name needs a paired-device cookie; pairing is started from the panel on the computer (one-time code, 5 minutes, 5 wrong attempts). Endpoints that act on the computer's screen or clipboard are disabled from the phone. File download (0.25.0) reads only files under the project root; folders, paths outside the root, junctions/symlinks, files over 100 MB and names that may hold secrets are refused (test: `bash tools/indir_test.sh`). Test: `bash tools/remote_guvenlik_testi.sh` (against a test copy started on 8791 with `CLAUDE_PANEL_REMOTE_HOST=test.ts.net`;
+`bash tools/remote_guvenlik_ci.sh` starts that copy itself).
+- **A paired phone is as powerful as the computer** for everything except screen and clipboard actions: it can start
+  Claude sessions with any prompt, commit and push with git, and download project files. Pair only your own devices,
+  keep the phone locked, and remove a lost device under Settings → Phone access.
 
 ## Building
 
@@ -176,7 +192,27 @@ dotnet publish src/ClaudePanel -c Release -f net10.0 -r osx-arm64 --self-contain
 
 Use `osx-x64` for Intel Macs. Then keep only `macos-arm64` (or `macos-x64`) under `runtimes/`, delete the `.pdb` files and zip it with `python tools/mac_zip.py <version>` (paths with `/`, `ClaudePanel` 0755). First-launch steps on a Mac are above, under [macOS](#macos).
 
+**Tests:** `dotnet build src/ClaudePanel -c Release -f net10.0-windows`, then `bash tools/ci_api_tests.sh` (Windows,
+Git Bash; each script starts a throw-away copy of the panel with made-up data, ~25 minutes in total). Details and the
+browser tests: [CONTRIBUTING.md](CONTRIBUTING.md#tests). CI: `.github/workflows/ci.yml`. Release steps:
+[docs/RELEASING.md](docs/RELEASING.md).
+
 **Regenerating the screenshots:** `pwsh -File tools\readme_gorsel_uret.ps1` (builds `docs/img/*.png` from a made-up `.claude` folder and a test copy of the panel; your real sessions and settings are not touched).
+
+## Troubleshooting
+
+- **Nothing opens / "port in use":** check whether a panel is already running: `curl http://127.0.0.1:8790/api/version`.
+  Another program on 8790? Start with a different port: set `CLAUDE_PANEL_PORT` (for example 8795).
+- **Windows says .NET is missing:** install the ASP.NET Core Runtime 10 from the .NET 10 download page (the desktop
+  runtime alone is not enough).
+- **Windows SmartScreen warns about an unknown publisher:** the exe is not code-signed. Run it only if the zip's
+  checksum matches `SHA256SUMS`.
+- **macOS: "cannot be opened", "damaged" or the process is killed at once:** do the first-launch steps under
+  [macOS](#macos) again in the extracted folder (needed for every new package).
+- **No session cards:** the panel shows sessions that Claude Code is running now (`~/.claude/sessions`). Start
+  `claude` in a terminal; it appears within a few seconds. Closed sessions are under Recent sessions.
+- **Quota rings are empty:** Claude Code must be signed in on this computer; on macOS allow the Keychain prompt.
+- Still stuck: open an issue with the bug template (see below).
 
 ## Known limitations
 
@@ -185,6 +221,13 @@ Use `osx-x64` for Intel Macs. Then keep only `macos-arm64` (or `macos-x64`) unde
 - Night mode only continues panel sessions; terminal sessions must be moved to the panel first. If Windows restarts after an update, you need to sign in to Windows for the panel to start (Settings → Accounts → Sign-in options → "Use my sign-in info to automatically finish setting up after an update").
 - The `idle` status doesn't distinguish "finished" from "waiting for permission".
 - The `sessions/*.json` format is an internal Claude Code file; it may need adjusting when Claude Code changes.
+
+## Contributing and reporting problems
+
+- Bugs and ideas: [open an issue](https://github.com/ahmetunaluzun/claude-oturum-paneli/issues/new/choose)
+  (templates ask for version and platform; Turkish is fine). Remove private content from logs and screenshots.
+- Security problems: [SECURITY.md](SECURITY.md), not a public issue.
+- Code: [CONTRIBUTING.md](CONTRIBUTING.md) (build, tests, pull requests).
 
 ## License
 

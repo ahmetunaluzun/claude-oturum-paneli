@@ -158,7 +158,8 @@ public sealed class MailWatch
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
         {
             // Son bilinen liste silinmez: "alamadım" boş liste değildir.
-            _log.LogInformation("Mail/takvim alınamadı: {Msg}", ex.Message);
+            // İç hata ("bağlantı reddedildi", "TLS") asıl nedeni söyler; dış ileti yalnız "istek gönderilemedi" der.
+            _log.LogInformation("Mail/takvim alınamadı: {Msg} ({Inner})", ex.Message, ex.GetBaseException().Message);
             Update(a.Id, s => s with { TriedAt = now, Fail = "net" });
         }
     }

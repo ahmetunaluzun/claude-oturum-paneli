@@ -76,4 +76,5 @@ class Handler(BaseHTTPRequestHandler):
         return self.reply(400, {"error": {"code": 400, "status": "INVALID_ARGUMENT", "details": [{"reason": "API_KEY_INVALID"}]}})
 
 
+ThreadingHTTPServer.request_queue_size = 128  # varsayılan 5: Windows'ta kuyruk dolunca bağlantı RST ile kesilir (bkz. sahte_google.py)
 ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

@@ -43,6 +43,8 @@ var builder = WebApplication.CreateSlimBuilder(args);
 builder.WebHost.UseUrls(baseUrl); // yalnız bu bilgisayar; ağa açılmaz
 builder.Logging.ClearProviders();
 builder.Logging.AddDebug();
+// Test/CI teşhisi: log satırları standart çıktıya (tools/mail_test.sh başarısızlıkta son satırları yazdırır).
+if (Environment.GetEnvironmentVariable("CLAUDE_PANEL_LOG_CONSOLE") == "1") builder.Logging.AddSimpleConsole(o => o.SingleLine = true);
 builder.Services.AddSingleton<SessionStore>();
 builder.Services.AddSingleton<Transcripts>();
 builder.Services.AddSingleton<ContextWindows>();
@@ -80,7 +82,12 @@ var remote = app.Services.GetRequiredService<RemoteAccess>();
 app.Use(async (ctx, next) =>
 {
     var host = ctx.Request.Host.Host;
-    var isLocal = host is "127.0.0.1" or "localhost";
+    // tailscale serve Host'u olduğu gibi aktarır: tailnet'ten "Host: 127.0.0.1" gelen istek yerel sayılıyordu (H1).
+    // Aktarılan istekte X-Forwarded-* başlıkları her zaman vardır (serve bunları kendisi yazar), doğrudan gelende hiç yoktur.
+    var h = ctx.Request.Headers;
+    var proxied = h.ContainsKey("X-Forwarded-For") || h.ContainsKey("X-Forwarded-Proto") || h.ContainsKey("X-Forwarded-Host")
+        || h.ContainsKey("Forwarded") || h.ContainsKey("Tailscale-Headers-Info");
+    var isLocal = !proxied && host is "127.0.0.1" or "localhost";
     if (!isLocal && !remote.HostAllowed(host))
     {
         ctx.Response.StatusCode = 403;

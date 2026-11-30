@@ -15,6 +15,8 @@ export PYTHONUTF8=1
 check() { if [ "$2" = "$3" ]; then echo "GEÇTİ  $1"; else echo "KALDI  $1 (beklenen $3, gelen $2)"; fail=1; fi; }
 freeport() { pwsh -NoProfile -c '$l=[System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback,0);$l.Start();$l.LocalEndpoint.Port;$l.Stop()' | tr -d '\r'; }
 G=(git -c user.name=Demo -c user.email=demo@example.invalid -c core.autocrlf=false -c commit.gpgsign=false)
+# Birleştirmeyi panel yapar ve genel git ayarını kullanır; kimliği tanımsız makinede (CI) merge commit'i atılamıyordu.
+export GIT_AUTHOR_NAME=Demo GIT_AUTHOR_EMAIL=demo@example.invalid GIT_COMMITTER_NAME=Demo GIT_COMMITTER_EMAIL=demo@example.invalid
 mkdir -p "$T/claude" "$T/data" "$T/tmp" "$T/depo/alt" "$T/duz"
 printf '@echo off\r\npy -3.13 "%s"\r\n' "$(cygpath -w "$PWD/tools/sahte_claude.py")" > "$T/sahte-claude.cmd"
 ( cd "$T/depo" && "${G[@]}" init -q -b main && git config core.autocrlf false && printf 'ilk\n' > ortak.txt && printf 'x\n' > alt/a.txt && "${G[@]}" add -A && "${G[@]}" commit -q -m ilk )
