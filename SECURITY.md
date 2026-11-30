@@ -8,12 +8,10 @@ Only the latest release gets security fixes. Check your version in Settings → 
 
 Please do **not** put vulnerability details in a public issue.
 
-<!-- OWNER: enable GitHub private vulnerability reporting (Settings → Code security → Private vulnerability reporting)
-     and then replace the paragraph below with: "Use Security → Report a vulnerability on this repository." -->
-A private reporting channel is not set up yet. Until it is, open a GitHub issue titled **"Security contact request"**
-with no technical details. The maintainer will reply there and agree on a private way to send the report.
+Use **Security → Report a vulnerability** on this repository
+(<https://github.com/ahmetunaluzun/claude-oturum-paneli/security/advisories/new>). Only the maintainer sees the report.
 
-Please include, in the private report: the panel version, the operating system, what an attacker needs (local
+Please include: the panel version, the operating system, what an attacker needs (local
 account, a paired phone, a device on the same tailnet, a web page the user visits …), and the steps to reproduce.
 
 There is no bug bounty. You will get an answer as soon as the maintainer can; please allow time for a fix before
