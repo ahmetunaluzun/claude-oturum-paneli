@@ -37,6 +37,8 @@ static class RemoteFiles
         if (DeniedNames.Contains(name) || DeniedExts.Contains(Path.GetExtension(name))
             || name.StartsWith(".env", StringComparison.OrdinalIgnoreCase)) return null;
         var rel = p[(root.Length + 1)..];
+        // NTFS veri akışı (dosya.pem::$DATA, dosya:akis) ad/uzantı denetimini atlatır; sürücü harfi kökte kaldı.
+        if (OperatingSystem.IsWindows() && rel.Contains(':')) return null;
         if (rel.Split(Path.DirectorySeparatorChar).SkipLast(1).Any(DeniedDirs.Contains)) return null;
 
         try
