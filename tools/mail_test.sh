@@ -33,7 +33,7 @@ baslat() {
   PORT=$(freeport); B="http://127.0.0.1:$PORT"
   CLAUDE_PANEL_PORT=$PORT CLAUDE_PANEL_DATA="$TW\\data" CLAUDE_PANEL_CLAUDE_DIR="$TW\\claude" CLAUDE_PANEL_CLAUDE_EXE="$TW\\sahte-claude.cmd" \
     CLAUDE_PANEL_GH_EXE="$TW\\yok.cmd" CLAUDE_PANEL_REMOTE_HOST=$RH CLAUDE_PANEL_GOOGLE_BASE="$G" CLAUDE_PANEL_GOOGLE_AUTH_BASE="$G" CLAUDE_PANEL_MAIL_NO_BROWSER=1 \
-    TMP="$TW\\tmp" TEMP="$TW\\tmp" "$EXE" --no-window >/dev/null 2>&1 &
+    CLAUDE_PANEL_LOG_CONSOLE=1 TMP="$TW\\tmp" TEMP="$TW\\tmp" "$EXE" --no-window >>"$T/panel.out" 2>&1 &
   PID=$!
   for _ in $(seq 1 150); do [ -f "$DATA/panel-$PORT.token" ] && break; sleep 0.2; done
   TOK=$(cat "$DATA/panel-$PORT.token")
@@ -221,6 +221,11 @@ kapat
 
 kill $GPID 2>/dev/null; wait $GPID 2>/dev/null
 pwsh -NoProfile -c "Get-CimInstance Win32_Process | Where-Object { \$_.Name -ne 'pwsh.exe' -and \$_.Name -ne 'bash.exe' -and (\$_.CommandLine -like '*$TW*') } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }"
+# Başarısızlıkta teşhis (CI'da yerelde üretilemeyen hata için): panelin log satırları + sahte Google istek kaydı bu çıktıya yazılır.
+if [ $fail != 0 ]; then
+  echo "----- panel log (son 80 satır) -----"; tail -n 80 "$T/panel.out" 2>/dev/null
+  echo "----- sahte Google istekleri (son 40 satır) -----"; tail -n 40 "$T/google.log" 2>/dev/null
+fi
 rm -rf "$T"
 echo "$n denetim"
 [ $fail = 0 ] && echo "TÜMÜ GEÇTİ" || echo "HATA VAR"

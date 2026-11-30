@@ -43,6 +43,8 @@ var builder = WebApplication.CreateSlimBuilder(args);
 builder.WebHost.UseUrls(baseUrl); // yalnız bu bilgisayar; ağa açılmaz
 builder.Logging.ClearProviders();
 builder.Logging.AddDebug();
+// Test/CI teşhisi: log satırları standart çıktıya (tools/mail_test.sh başarısızlıkta son satırları yazdırır).
+if (Environment.GetEnvironmentVariable("CLAUDE_PANEL_LOG_CONSOLE") == "1") builder.Logging.AddSimpleConsole(o => o.SingleLine = true);
 builder.Services.AddSingleton<SessionStore>();
 builder.Services.AddSingleton<Transcripts>();
 builder.Services.AddSingleton<ContextWindows>();
