@@ -25,6 +25,15 @@ chk "erişimi aç (yerel)" 200 "$(code -X POST "${L[@]}" -d '{"enabled":true}' $
 
 chk "çerezsiz ana sayfa → eşleştirmeye yönlendir" 302 "$(code "${R[@]}" $B/)"
 chk "çerezsiz /api/state" 401 "$(code "${R[@]}" $B/api/state)"
+# H1 (30.11.2026): tailscale serve Host'u aynen aktarır; tailnet'ten "Host: 127.0.0.1" yerel sayılıp belirteç alıyordu.
+# Serve'ün her isteğe yazdığı başlıklarla yerel Host artık reddedilir; başlıksız yerel istek etkilenmez.
+for XH in 'X-Forwarded-For: 100.64.0.9' 'X-Forwarded-Proto: https' 'X-Forwarded-Host: 127.0.0.1' 'Forwarded: for=100.64.0.9' 'Tailscale-Headers-Info: x'; do
+  chk "aktarılmış istek Host:127.0.0.1 ($XH)" 403 "$(code -H "$XH" $B/)"
+done
+chk "aktarılmış istek Host:localhost" 403 "$(code -H 'Host: localhost' -H 'X-Forwarded-For: 100.64.0.9' $B/)"
+chk "aktarılmış istekte belirteç yok" 0 "$(curl -s -H 'X-Forwarded-For: 100.64.0.9' $B/ | grep -c 'panel-token" content="[^"]')"
+chk "aktarılmış telefon adresi yine çerez ister" 401 "$(code "${R[@]}" -H 'X-Forwarded-For: 100.64.0.9' $B/api/state)"
+chk "doğrudan yerel istek hâlâ açık" 200 "$(code $B/api/state)"
 chk "çerezsiz /api/transcript" 401 "$(code "${R[@]}" $B/api/transcript/x)"
 chk "çerezsiz /api/followup (takip, 0.11.0)" 401 "$(code "${R[@]}" $B/api/followup)"
 chk "çerezsiz /api/followup/refresh" 401 "$(code -X POST "${RO[@]}" $B/api/followup/refresh)"

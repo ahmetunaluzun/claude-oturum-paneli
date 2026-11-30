@@ -24,7 +24,8 @@ publishing details.
 The full description is in [README → Security](README.md#security). In short:
 
 - The server listens on `127.0.0.1` only and rejects requests whose `Host` is not `127.0.0.1`/`localhost`
-  (or, when phone access is on, this machine's Tailscale name).
+  (or, when phone access is on, this machine's Tailscale name). A request that came through a proxy
+  (`X-Forwarded-*`, `Forwarded`, `Tailscale-Headers-Info`) is never treated as local.
 - Requests that change something need the per-start random token and a same-origin `Origin`.
 - Phone access is off by default. When on, every request from the Tailscale name needs a paired-device cookie; a
   paired phone can start and drive Claude sessions, push with git and download project files, so treat it like the

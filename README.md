@@ -157,7 +157,9 @@ It doesn't touch Claude or change any settings.
 
 ## Security
 
-- The server binds to `127.0.0.1` only; requests with any other `Host` header are rejected.
+- The server binds to `127.0.0.1` only; requests with any other `Host` header are rejected. A request that came
+  through a proxy (it carries `X-Forwarded-*`, `Forwarded` or `Tailscale-Headers-Info`) is never treated as local,
+  whatever its `Host` says.
 - Every request that changes something needs a random key generated at each start and must come from the same origin.
 - The new-session command doesn't go through a shell (`ArgumentList`); the folder must exist.
 - No fonts, libraries or analytics are loaded from external servers.

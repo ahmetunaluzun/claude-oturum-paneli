@@ -157,7 +157,8 @@ Claude'a dokunmaz, ayar değiştirmez.
 
 ## Güvenlik
 
-- Sunucu yalnız `127.0.0.1`'e bağlanır; `Host` başlığı başka bir ad ise istek reddedilir.
+- Sunucu yalnız `127.0.0.1`'e bağlanır; `Host` başlığı başka bir ad ise istek reddedilir. Vekil sunucudan
+  geçmiş istek (`X-Forwarded-*`, `Forwarded` ya da `Tailscale-Headers-Info` taşıyan) `Host`'u ne olursa olsun yerel sayılmaz.
 - Değişiklik yapan her istek, her açılışta üretilen rastgele anahtarı ve aynı kökeni ister.
 - Yeni oturum komutu kabuktan geçmez (`ArgumentList`); klasör var olmalı.
 - Dış sunucudan yazı tipi, kütüphane veya analitik yüklenmez.
