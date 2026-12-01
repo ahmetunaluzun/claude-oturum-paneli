@@ -48,6 +48,11 @@ mkdir -p "$T/data/codex-isler"
 printf '{"cikis": 0, "bitis": "%s", "engel": 0}' "$(date -u -d '-2 hours' +%Y-%m-%dT%H:%M:%S+00:00)" > "$T/data/codex-isler/20261126-100000-sonuc.json"
 printf '{"cikis": 1, "bitis": "%s", "engel": 0}' "$(date -u -d '-30 minutes' +%Y-%m-%dT%H:%M:%S+00:00)" > "$T/data/codex-isler/20261126-113000-sonuc.json"
 printf '{"cikis": ' > "$T/data/codex-isler/20261126-120000-sonuc.json"
+# Gemini iş özeti: 2 geçerli iş (1 başarılı), ayrıca bozuk dosya.
+mkdir -p "$T/data/gemini-isler"
+printf '{"cikis": 0, "bitis": "%s", "engel": 0}' "$(date -u -d '-3 hours' +%Y-%m-%dT%H:%M:%S+00:00)" > "$T/data/gemini-isler/20261126-100000-sonuc.json"
+printf '{"cikis": 2, "bitis": "%s", "engel": 0}' "$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%S+00:00)" > "$T/data/gemini-isler/20261126-110000-sonuc.json"
+printf '{"cikis": ' > "$T/data/gemini-isler/20261126-120000-sonuc.json"
 
 PORT=$(freeport); DPORT=$(freeport); B="http://127.0.0.1:$PORT"
 CLAUDE_PANEL_GEMINI_EXE="$TW\\gemini.cmd" CLAUDE_PANEL_KEYTEST_BASE="http://127.0.0.1:$KPORT" CLAUDE_PANEL_HUB_OPEN_LOG="$TW\\acilan.log" CLAUDE_PANEL_CHROME_STATE="$TW\\chrome-state.json" \

@@ -279,8 +279,13 @@ check("Gemini kartı: CLI sürümü (sahte betik), kapalı", await worker("gemin
   const st = await stagesOf('#wkCards [data-worker="codex"]');
   check("Codex aşamaları: kurulu, giriş, son iş başarısız (çıkış 1) + son başarılı; bozuk özet atlanır", [st.slice(0, 2), /^warn:Son iş başarısız \(çıkış 1\), 3\d dk önce · son başarılı: 2 sa \d+ dk önce$/.test(st[2]), st.length],
     [["ok:Kurulu", "ok:Giriş yapılmış"], true, 3]);
-  check("Gemini aşamaları: kurulu, giriş okunamaz (uydurulmaz), son iş henüz yok", await stagesOf('#wkCards [data-worker="gemini"]'),
-    ["ok:Kurulu", "unk:Giriş ilk işte denetlenir", "unk:Son iş: henüz yok"]);
+  const geminiStages = await stagesOf('#wkCards [data-worker="gemini"]');
+  check("Gemini aşamaları: kurulu, giriş okunamaz, son iş ve son başarılı", [geminiStages.slice(0, 2), /^warn:Son iş başarısız \(çıkış 2\), 1 sa \d+ dk önce · son başarılı: 3 sa \d+ dk önce$/.test(geminiStages[2]), geminiStages.length],
+    [["ok:Kurulu", "unk:Giriş ilk işte denetlenir"], true, 3]);
+  check("işçi sayaçları: son 7 gün ve toplam", await ev(`[
+    document.querySelector('#wkCards [data-worker="codex"] .wk-job-count')?.textContent,
+    document.querySelector('#wkCards [data-worker="gemini"] .wk-job-count')?.textContent]`),
+    ["Son 7 gün: 2 iş, 1 başarılı · toplam 2", "Son 7 gün: 2 iş, 1 başarılı · toplam 2"]);
 }
 await elShot("#wkCards", "isci_asamalar", "işçi aşama satırı");
 check("işçi kartı: ne yapar / ne yapmaz; kurulu olanda kurulum kutusu yok", await ev(`(() => { const c = document.querySelector('#wkCards [data-worker="codex"]');

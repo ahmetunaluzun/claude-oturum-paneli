@@ -61,6 +61,7 @@ window.PanelSettingsRouting = function (d) {
       <dl class="key-facts"><div><dt>${esc(t("wkDoLbl"))}</dt><dd>${esc(t(id === "codex" ? "wkCodexUse" : "wkGeminiUse"))}</dd></div>
         <div><dt>${esc(t("wkDontLbl"))}</dt><dd>${esc(t(id === "codex" ? "wkCodexDont" : "wkGeminiDont"))}</dd></div></dl>
       ${hub.stages(workerStages(id, w))}
+      ${w.job ? `<p class="wk-job-count">${esc(t("wkJobCount", w.job.weekCount, w.job.weekOkCount, w.job.hasMore ? "200+" : w.job.totalCount))}</p>` : ""}
       ${extra ? `<p class="set-msg" data-kind="warn">${esc(extra)}</p>` : ""}${setupBlock(id, w)}${btn}</div>`;
   }
 
@@ -71,16 +72,19 @@ window.PanelSettingsRouting = function (d) {
     if (id === "codex") {
       if (!w.installed) return [["no", t("wkStNotInstalled")]];
       const s = [["ok", t("wkStInstalled")], w.plan ? ["ok", t("wkStLoggedIn")] : ["no", t("wkStNoLogin")]];
-      const j = w.job;
-      if (!j) s.push(["unk", t("wkStNoJob")]);
-      else if (j.lastExit === 0) s.push(["ok", t("wkStJobOk", ago(j.lastAt))]);
-      else s.push(["warn", t("wkStJobFail", j.lastExit, ago(j.lastAt)) + (j.okAt ? " · " + t("wkStJobLastOk", ago(j.okAt)) : "")]);
+    const j = w.job;
+    if (!j) s.push(["unk", t("wkStNoJob")]);
+    else if (j.lastExit === 0) s.push(["ok", t("wkStJobOk", ago(j.lastAt))]);
+    else s.push(["warn", t("wkStJobFail", j.lastExit, ago(j.lastAt)) + (j.okAt ? " · " + t("wkStJobLastOk", ago(j.okAt)) : "")]);
       return s;
     }
     if (w.state === "checking") return [["unk", t("wkChecking")]];
     const s = w.state === "ok" ? [["ok", t("wkStInstalled")], ["unk", t("wkStLoginUnknown")]] : [["no", t("wkStNotInstalled")]];
     if (w.apiKey) s.push(["ok", t("wkStApiKey")]);
-    s.push(["unk", t("wkStNoJob")]);
+    const j = w.job;
+    if (!j) s.push(["unk", t("wkStNoJob")]);
+    else if (j.lastExit === 0) s.push(["ok", t("wkStJobOk", ago(j.lastAt))]);
+    else s.push(["warn", t("wkStJobFail", j.lastExit, ago(j.lastAt)) + (j.okAt ? " · " + t("wkStJobLastOk", ago(j.okAt)) : "")]);
     return s;
   }
 
