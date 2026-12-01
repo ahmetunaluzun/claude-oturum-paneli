@@ -42,6 +42,10 @@ case "$line" in "Personal | "*) check "durum satırı İngilizcede Personal" 1 1
 cache "$I" 98 5
 echo '{"tool_name":"Bash","tool_input":{"command":"git push"}}' | CLAUDE_CONFIG_DIR="$I" "$EXE" --quota-guard --lang tr 2>/dev/null
 check "ek hesapta 5 saat %2: koruma engeller" $? 2
+echo kapali > "$I/quota-guard-kapali"
+echo '{"tool_name":"Bash","tool_input":{"command":"git push"}}' | CLAUDE_CONFIG_DIR="$I" "$EXE" --quota-guard --lang tr 2>/dev/null
+check "ek hesapta koruma kapalıyken %2: serbest" $? 0
+rm -f "$I/quota-guard-kapali"
 echo '{"tool_name":"Bash","tool_input":{"command":"git push"}}' | CLAUDE_CONFIG_DIR="$P" "$EXE" --quota-guard --lang tr 2>/dev/null
 check "varsayılan hesapta %90: koruma serbest" $? 0
 cache "$I" 30 5
@@ -114,6 +118,18 @@ PID=$!
 for _ in $(seq 1 50); do [ -f "$T/data/panel-$PORT.token" ] && curl -s -o /dev/null "$B/api/state" && break; sleep 0.2; done
 TOK=$(cat "$T/data/panel-$PORT.token")
 post() { curl -s -o "$T/resp" -w '%{http_code}' -X POST "$B$1" -H "X-Panel-Token: $TOK" -H "Origin: $B" -H "Content-Type: application/json" -d "$2"; }
+# ---- Hesap başına kota koruması: yalnız yukarıdaki sahte hesap klasörlerinde ----
+check "hub hesaplarında kota koruması varsayılan açık" "$(curl -s "$B/api/hub" | py -3.13 -c 'import json,sys; a=json.load(sys.stdin)["accounts"]; print(" ".join(str(x.get("quotaGuard")) for x in a))')" "True True"
+check "kota korumasını kapat (200)" "$(post /api/hub/account/quota-guard '{"id":".claude-is","enabled":false}')" 200
+check "kapalı işaret dosyası sahte hesapta" "$(test -f "$I/quota-guard-kapali" && echo yes || echo no)" yes
+check "hub kapalı durumu yansıtır" "$(curl -s "$B/api/hub" | py -3.13 -c 'import json,sys; a=json.load(sys.stdin)["accounts"]; print(next(str(x["quotaGuard"]) for x in a if x["id"]==".claude-is"))')" False
+check "kota korumasını aç (200)" "$(post /api/hub/account/quota-guard '{"id":".claude-is","enabled":true}')" 200
+check "açınca işaret dosyası silindi" "$(test ! -e "$I/quota-guard-kapali" && echo yes || echo no)" yes
+check "hub açık durumu yansıtır" "$(curl -s "$B/api/hub" | py -3.13 -c 'import json,sys; a=json.load(sys.stdin)["accounts"]; print(next(str(x["quotaGuard"]) for x in a if x["id"]==".claude-is"))')" True
+check "bilinmeyen kota hesabı 404" "$(post /api/hub/account/quota-guard '{"id":"yok","enabled":false}')" 404
+check "kota anahtarı olmadan 400" "$(post /api/hub/account/quota-guard '{"id":".claude-is"}')" 400
+check "uzak kota isteği 403" "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$B/api/hub/account/quota-guard" -H "X-Panel-Token: $TOK" -H "Origin: $B" -H 'X-Forwarded-For: 100.64.0.1' -H 'Content-Type: application/json' -d '{"id":".claude-is","enabled":false}')" 403
+check "uzak istek dosyayı değiştirmedi" "$(test ! -e "$I/quota-guard-kapali" && echo unchanged || echo changed)" unchanged
 hosted() { # $1 anahtar → "durum hesap"
   curl -s "$B/api/state" | PYTHONUTF8=1 py -3.13 -c "import json,sys;h=[x for x in json.load(sys.stdin)['hosted'] if x['key']==sys.argv[1]];print((h[0]['status']+' '+str(h[0].get('account'))) if h else 'yok')" "$1"
 }

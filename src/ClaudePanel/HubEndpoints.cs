@@ -5,6 +5,7 @@ public sealed record HubProfileRequest(string? Dir);
 public sealed record HubWorkerRequest(string? Id, bool? Enabled);
 public sealed record HubRouteRequest(string? Job, List<string>? Order);
 public sealed record HubAccountRequest(string? Id, string? Name, string? Project);
+public sealed record HubQuotaGuardRequest(string? Id, bool? Enabled);
 
 /// <summary>
 /// Ayarlar sekmesinin "Hesaplar" bölümü: /api/hub. Claude hesapları (Accounts.cs) kotaları ve varsayılan projeleriyle
@@ -42,6 +43,17 @@ public static class HubEndpoints
             var req = await ctx.Request.ReadFromJsonAsync<HubAccountRequest>();
             if (req?.Id is not { } id || req.Project is not { Length: > 0 } p) return Results.BadRequest();
             if (!ProjectAccounts.Remove(id, p)) return Results.NotFound();
+            return Results.Json(new { accounts = AccountCards(store, night) });
+        });
+
+        app.MapPost("/api/hub/account/quota-guard", async (HttpContext ctx, SessionStore store, NightMode night) =>
+        {
+            if (!Admin(ctx)) return Results.StatusCode(403);
+            var req = await ctx.Request.ReadFromJsonAsync<HubQuotaGuardRequest>();
+            if (req?.Id is not { } id) return Results.NotFound();
+            if (Accounts.Find(id) is not { } account) return Results.NotFound();
+            if (req.Enabled is not { } enabled) return Results.BadRequest();
+            if (!QuotaGuard.Set(account, enabled)) return Results.Json(new { error = "io" }, statusCode: 500);
             return Results.Json(new { accounts = AccountCards(store, night) });
         });
 
@@ -202,7 +214,7 @@ public static class HubEndpoints
             .ToDictionary(g => g.Key, g => g.Select(p => RealCase(p.Key)).Order(StringComparer.OrdinalIgnoreCase).ToList(), StringComparer.OrdinalIgnoreCase);
         return Accounts.List().Select(a => new
         {
-            id = a.Id, label = a.Label, isDefault = a.IsDefault, orgLabel = a.OrgLabel, custom = a.Custom,
+            id = a.Id, label = a.Label, isDefault = a.IsDefault, orgLabel = a.OrgLabel, custom = a.Custom, quotaGuard = QuotaGuard.IsOn(a),
             usage = a.IsDefault ? store.Usage(night.RefreshUsageSoon) : store.Usage(a.Dir, () => night.RefreshUsageSoon(a.Dir)),
             // Varsayılan hesapta kayıt tutulmaz: kaydı olmayan her proje onundur.
             projects = a.IsDefault ? [] : byAccount.GetValueOrDefault(a.Id) ?? []

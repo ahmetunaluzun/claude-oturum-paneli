@@ -162,6 +162,8 @@ public static class QuotaCli
         JsonNode? ev;
         try { ev = JsonNode.Parse(Console.In.ReadToEnd()); }
         catch (System.Text.Json.JsonException) { return 0; }
+        // Ayarlar → Hesaplar'da bu hesap için kota koruması kapatıldıysa (QuotaGuard.cs; quota-guard.py de aynı dosyaya bakar).
+        if (File.Exists(Path.Combine(Quota.CurrentDir, QuotaGuard.OffFile))) return 0;
         var q = Quota.Read(Quota.CurrentDir, fetch: true);
         if (q?.Five.Left is not { } left || left > GuardThreshold) return 0; // okunamıyorsa engelleme
         if (Allowed(Str(ev?["tool_name"]) ?? "", ev?["tool_input"])) return 0;

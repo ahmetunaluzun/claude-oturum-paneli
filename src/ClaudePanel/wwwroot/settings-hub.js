@@ -69,7 +69,7 @@ window.PanelSettingsHub = function (d) {
   }
 
   // ---- Hesaplar: Claude hesapları (/api/hub) ve diğer bağlantılar (Google: /api/mail, GitHub: /api/github) ----
-  const { t, api, getJson, esc, accountName, lang } = d;
+  const { t, api, getJson, esc, accountName, lang, REMOTE } = d;
   const clamp = (n) => Math.max(0, Math.min(100, n));
   const level = (left) => left < 15 ? "crit" : left < 40 ? "warn" : "ok";
   // Kartlardaki aşama satırı (işçi ve servis kartları): [[tür, metin], ...]; tür ok | no | warn | unk.
@@ -102,9 +102,10 @@ window.PanelSettingsHub = function (d) {
     const ed = editing.get(a.id);
     return `<div class="set-card" data-acct="${esc(a.id)}">
       <div class="set-card-top"><span class="set-logo set-logo-${i % 2 ? "b" : "a"}">C</span>
-        <div class="set-card-id"><div class="set-name">${esc(accountName(a))}</div><div class="set-who">${esc(t(a.isDefault ? "setAccWhoDefault" : "setAccWho", a.id))}</div></div>${state}</div>
+        <div class="set-card-id"><div class="set-name">${esc(accountName(a))}</div><div class="set-who">${esc(t(a.isDefault ? "setAccWhoDefault" : "setAccWho", a.id))}</div></div>${!a.quotaGuard ? `<span class="acct-qg-badge">${esc(t("setQGOff"))}</span>` : ""}${state}</div>
       ${meter}<div class="set-meta"><span>${esc(meta[0])}</span><span>${esc(meta[1])}</span></div>
-      <div class="set-uses">${esc(uses)}</div>${ed ? editForm(a, ed) : list +
+      <div class="set-uses">${esc(uses)}</div><div class="acct-qg"><div><div class="acct-qg-title">${esc(t("setQGTitle"))}</div><small>${esc(t("setQGNote"))}</small>${REMOTE ? `<small class="acct-qg-remote">${esc(t("setQGRemote"))}</small>` : ""}</div>
+        <button type="button" class="wk-switch" data-act="acct-qg" role="switch" aria-checked="${!!a.quotaGuard}" aria-label="${esc(t("setQGTitle"))}" ${REMOTE ? "disabled" : ""}><i></i></button></div>${ed ? editForm(a, ed) : list +
         `<div class="set-btns"><button type="button" class="btn small" data-act="acct-edit">${esc(t("setAccEdit"))}</button></div>`}</div>`;
   }
 
@@ -133,6 +134,13 @@ window.PanelSettingsHub = function (d) {
     const act = btn.dataset.act;
     if (act === "acct-edit") { editing.set(a.id, { name: a.custom ? a.label : "" }); render(); return focusName(a.id); }
     if (act === "acct-cancel") { editing.delete(a.id); return render(); }
+    if (act === "acct-qg") {
+      btn.disabled = true;
+      const r = await api("/api/hub/account/quota-guard", { id: a.id, enabled: !a.quotaGuard });
+      if (r.ok) { hub.accounts = r.data.accounts; render(); }
+      else { btn.disabled = false; d.toast?.(t(r.status === 403 ? "setQGRemote" : "setAccSaveFail")); }
+      return;
+    }
     const ed = editing.get(a.id); if (!ed) return;
     btn.disabled = true;
     const r = act === "acct-save" ? await api("/api/hub/account/name", { id: a.id, name: ed.name })

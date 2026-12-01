@@ -144,6 +144,12 @@
 .wk-switch[aria-checked="true"] { background: var(--ok); }
 .wk-switch[aria-checked="true"] i { transform: translateX(18px); }
 .wk-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wk-switch:disabled { cursor: not-allowed; opacity: .5; }
+.acct-qg { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.acct-qg-title { font-size: 13px; font-weight: 600; }
+.acct-qg small { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.acct-qg-remote { color: var(--idle) !important; }
+.acct-qg-badge { border-radius: 99px; padding: 3px 8px; background: color-mix(in srgb, var(--idle) 18%, transparent); color: var(--idle); font-size: 11px; }
 @media (prefers-reduced-motion: reduce) { .wk-switch, .wk-switch i { transition: none; } }
 
 /* İş yönlendirme: iş türü kartı, araç zinciri (sıra numaralı çipler), yedek yol */

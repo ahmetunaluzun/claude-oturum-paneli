@@ -4,6 +4,7 @@
   "use strict";
   Object.assign(window.I18N.tr, {
     setAccEdit: "Düzenle", setAccSave: "Kaydet", setAccNameLabel: "Görünen ad", setAccNameHint: "Kartta, oturum rozetinde ve terminal satırında bu ad görünür. Boş bırakılırsa Claude'daki ad: {0}",
+    setQGTitle: "Kota koruması", setQGNote: "Açıkken 5 saatlik kota %5'in altına düşünce Claude yeni iş başlatmaz.", setQGOff: "Kota koruması kapalı", setQGRemote: "Yalnız bilgisayardan değiştirilir",
     setAccProjTitle: "Bu hesaba kayıtlı projeler", setAccProjRemove: "Hesaptan çıkar",
     setAccEditDefaultProj: "Varsayılan hesap: başka hesaba kayıtlı olmayan her proje bununla açılır.",
     setAccProjRemoved: "{0} varsayılan hesaba döndü.", setAccSaved: "Hesap adı kaydedildi",
@@ -119,6 +120,7 @@
   });
   Object.assign(window.I18N.en, {
     setAccEdit: "Edit", setAccSave: "Save", setAccNameLabel: "Display name", setAccNameHint: "This name shows on the card, the session badge and the terminal line. If left empty, the name from Claude: {0}",
+    setQGTitle: "Quota protection", setQGNote: "When on, Claude won't start new work when the 5-hour quota drops below 5%.", setQGOff: "Quota protection off", setQGRemote: "Can only be changed on the computer",
     setAccProjTitle: "Projects assigned to this account", setAccProjRemove: "Remove from account",
     setAccEditDefaultProj: "Default account: every project not assigned to another account opens with it.",
     setAccProjRemoved: "{0} is back on the default account.", setAccSaved: "Account name saved",
