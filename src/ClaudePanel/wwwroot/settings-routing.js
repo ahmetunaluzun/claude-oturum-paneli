@@ -85,7 +85,8 @@ window.PanelSettingsRouting = function (d) {
   function accountRows(w) {
     const active = (w.accounts || []).filter(a => a.toLowerCase() !== (w.account || "").toLowerCase());
     return `<div class="wk-setup local-only"><div class="wk-setup-h">${esc(t("wkAccounts"))}</div>${active.map(email => `<p><button class="btn small" data-wk-account="switch" data-email="${esc(email)}">${esc(t("wkSwitch", email))}</button></p>`).join("")}
-      <p><button class="btn small" data-wk-account="add">${esc(t("wkAddAccount"))}</button></p>${w.account ? "" : `<p class="set-msg" data-kind="warn">${esc(t("wkWaitingLogin"))} ${cmd("agy")} <button type="button" class="btn small" data-wk-act="recheck">${esc(t("setKeyRecheck"))}</button></p>`}
+      ${w.account ? `<p><button class="btn small" data-wk-account="add">${esc(t("wkAddAccount"))}</button></p>` : `<p class="set-msg" data-kind="warn">${esc(t("wkWaitingLogin"))}</p><p><button class="btn small" data-wk-account="add" data-again="1">${esc(t("wkAddAgain"))}</button> <button type="button" class="btn small" data-wk-act="recheck">${esc(t("setKeyRecheck"))}</button></p>`}
+      ${(w.accounts || []).length > 1 ? `<p class="wk-job-count">${esc(t("wkAutoSwitch"))}</p>` : ""}
       ${active.map(email => `<button type="button" class="linkbtn" data-wk-account="forget" data-email="${esc(email)}">${esc(t("wkForget", email))}</button>`).join(" ")}</div>`;
   }
 
@@ -203,7 +204,7 @@ window.PanelSettingsRouting = function (d) {
     if (ac) {
       const action = ac.dataset.wkAccount, email = ac.dataset.email;
       const text = action === "switch" ? t("wkSwitchAsk", email) : action === "add" ? t("wkAddAsk") : t("wkForgetAsk", email);
-      if (await ask(t("wkAccounts"), text, [], [{ value: "yes", label: action === "switch" ? t("wkSwitch", email) : action === "add" ? t("wkAddAccount") : t("wkForget", email), cls: "primary" }]) !== "yes") return;
+      if (!ac.dataset.again && await ask(t("wkAccounts"), text, [], [{ value: "yes", label: action === "switch" ? t("wkSwitch", email) : action === "add" ? t("wkAddAccount") : t("wkForget", email), cls: "primary" }]) !== "yes") return;
       ac.disabled = true; ac.textContent = "…";
       const r = await api("/api/workers/gemini/account", { action, email });
       if (r.ok) { workers = r.data; renderWorkers(); load(); } else { ac.disabled = false; toast(t("err_generic"), "warn"); }

@@ -39,15 +39,45 @@ public static partial class Workers
     public static void Set(string id, bool on) =>
         HubSettings.Update(s => s with { Workers = new Dictionary<string, bool>(s.Workers ?? []) { [id] = on } });
 
-    /// <summary>Antigravity CLI (agy) durumu (önbellekten). Süresi dolduysa arka planda yeniden okur; çağıranı bekletmez.</summary>
+    /// <summary>Antigravity CLI (agy) durumu (önbellekten). Süresi dolduysa ya da kasadaki hesap değiştiyse (kullanıcı agy'de
+    /// başka hesapla giriş yaptı) arka planda yeniden okur; çağıranı bekletmez. Sorunlu durumda (kurulu görünmüyor, giriş yok,
+    /// kota bitti) daha sık dener ki yeni giriş ya da kota yenilenmesi dakika içinde görünsün.</summary>
     public static CliInfo Gemini()
     {
         lock (Gate)
         {
-            if (geminiTask is null && DateTime.UtcNow - geminiAt > GeminiEvery) StartProbe();
+            var every = gemini.State != "ok" || gemini.Account is null || Exhausted(gemini.Quota) ? GeminiRetry : GeminiEvery;
+            var changed = gemini.State != "checking" && GeminiAccounts.Supported
+                && !string.Equals(GeminiAccounts.Active(), gemini.Account, StringComparison.OrdinalIgnoreCase);
+            if (geminiTask is null && (changed || DateTime.UtcNow - geminiAt > every)) StartProbe();
             return gemini;
         }
     }
+
+    static readonly TimeSpan GeminiRetry = TimeSpan.FromMinutes(1);
+    // Kotası biten hesap → yenilenme zamanı; bu süre dolmadan o hesaba otomatik geçilmez.
+    static readonly Dictionary<string, DateTimeOffset> spent = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gerçek yenilenme zamanı olan bir kota penceresi bitmişse (agy bazı gruplarda 1970 tarihli boş pencere döndürür).</summary>
+    static bool Exhausted(IReadOnlyList<GeminiQuota>? quota) =>
+        quota?.Any(q => q.Remaining <= 0.001 && q.ResetAt is { } r && r > DateTimeOffset.UtcNow) == true;
+
+    /// <summary>Etkin hesabın kotası bittiyse, kotası bitmediği bilinen kayıtlı başka hesaba geçer. Geçtiyse true.</summary>
+    static bool SwitchIfSpent(CliInfo info)
+    {
+        if (!GeminiAccounts.Supported || !Enabled("gemini") || info.Account is not { } active || !Exhausted(info.Quota)) return false;
+        var reset = info.Quota!.Where(q => q.Remaining <= 0.001 && q.ResetAt is { }).Max(q => q.ResetAt!.Value);
+        lock (Gate) spent[active] = reset;
+        var now = DateTimeOffset.UtcNow;
+        var next = GeminiAccounts.Saved().FirstOrDefault(e => !string.Equals(e, active, StringComparison.OrdinalIgnoreCase)
+            && (!spent.TryGetValue(e, out var r) || r <= now));
+        if (next is null || !GeminiAccounts.Switch(next)) return false;
+        RemoteLog.Info($"Gemini kotası bitti ({active}); işçi {next} hesabına geçirildi.");
+        return true;
+    }
+
+    /// <summary>agy yolu (hesap ekleme terminali için); yoksa null.</summary>
+    public static string? AgyPath() => FindGemini();
 
     /// <summary>Antigravity CLI'yi hemen yeniden dener (kurulumdan sonra "Yeniden dene"); en çok zaman aşımı kadar sürer.</summary>
     public static Task<CliInfo> RecheckGemini()
@@ -63,20 +93,29 @@ public static partial class Workers
         var t = Task.Run(() =>
         {
             var info = ProbeGemini();
-            lock (Gate) { gemini = info; geminiAt = DateTime.UtcNow; geminiTask = null; }
+            if (info is not null && SwitchIfSpent(info)) info = ProbeGemini();
+            lock (Gate)
+            {
+                // agy ara sıra zaman aşımına düşüyor (makine yoğunken); kurulu olduğu bilinen aracı "kurulu değil" gösterme,
+                // son bilinen durumu hesabı tazeleyerek tut, bir dakika sonra yeniden dene.
+                gemini = info ?? (gemini.State == "ok" ? gemini with { Account = GeminiAccounts.Active() } : new("none", null, null, GeminiAccounts.Active()));
+                geminiAt = info is null ? DateTime.UtcNow - GeminiEvery + GeminiRetry : DateTime.UtcNow; geminiTask = null;
+            }
         });
         geminiTask = t;
         return t;
     }
 
-    static CliInfo ProbeGemini()
+    /// <returns>null: agy kurulu ama yanıt vermedi (geçici; çağıran son bilinen durumu tutar).</returns>
+    static CliInfo? ProbeGemini()
     {
         GeminiAccounts.SyncActive();
         if (FindGemini() is not { } exe) return new("none", null, null, GeminiAccounts.Active());
         try
         {
             var version = RunAgy(exe, "--version");
-            if (version is null || VersionRx().Match(version) is not { Success: true } m) return new("none", null, null, GeminiAccounts.Active());
+            if (version is null) return null;
+            if (VersionRx().Match(version) is not { Success: true } m) return new("none", null, null, GeminiAccounts.Active());
             IReadOnlyList<GeminiQuota>? quota = null;
             var usage = RunAgy(exe, "usage", "--json");
             if (usage is not null) try

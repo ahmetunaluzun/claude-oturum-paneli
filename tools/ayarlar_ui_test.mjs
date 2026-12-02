@@ -283,7 +283,7 @@ check("Gemini kartı: CLI sürümü (sahte betik), kapalı", await worker("gemin
     ["Hesap=codex@ornek.com", "Hesap=Giriş yok"]);
   const geminiStages = await stagesOf('#wkCards [data-worker="gemini"]');
   check("Gemini aşamaları: kurulu, giriş okunamaz, son iş ve son başarılı", [geminiStages.slice(0, 2), /^warn:Son iş başarısız \(çıkış 2\), 1 sa \d+ dk önce · son başarılı: 3 sa \d+ dk önce$/.test(geminiStages[2]), geminiStages.length],
-    [["ok:Kurulu", "no:Giriş bekleniyor — açık agy pencerelerini kapat, yeni terminalde agy yazıp giriş yap"], true, 3]);
+    [["ok:Kurulu", "no:Giriş bekleniyor: açılan terminalde Google hesabınla giriş yap, panel kendisi algılar"], true, 3]);
   check("Gemini kota satırı sahte agy usage yanıtından görünür", await ev(`[...document.querySelectorAll('#wkCards [data-worker="gemini"] .wk-job-count')].find(x => x.textContent.includes("kota"))?.textContent`), "Haftalık kota: %24 kaldı · sıfırlanma 8 Ara 10:05");
   check("işçi sayaçları: son 7 gün ve toplam", await ev(`[
     document.querySelector('#wkCards [data-worker="codex"] .wk-job-count')?.textContent,

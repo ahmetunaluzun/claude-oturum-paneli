@@ -73,6 +73,14 @@ public static class GeminiAccounts
     {
         if (!Supported) return false;
         SyncActive(); if (!CredDelete(Target, Generic, 0) && Marshal.GetLastWin32Error() != 1168) { Log(); return false; }
+        // Açık agy eski girişi bellekte tutuyor ve yeni girişte "önce çıkış yap" diyor; panel kapatıp giriş terminalini kendisi açar.
+        // Uydurma test ortamında kullanıcının süreçlerine ve ekranına dokunulmaz.
+        if (Environment.GetEnvironmentVariable("CLAUDE_PANEL_CLAUDE_DIR") is not { Length: > 0 } && Workers.AgyPath() is { } agy)
+        {
+            var n = GeminiLogin.CloseInteractive();
+            if (n > 0) RemoteLog.Info($"Gemini hesap ekleme: {n} açık agy kapatıldı.");
+            GeminiLogin.OpenTerminal(agy);
+        }
         return true;
     }
     public static bool Forget(string? email)
