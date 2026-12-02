@@ -2,7 +2,7 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
-## Yayınlanmamış (0.28.0)
+## 0.28.0 — 2026-12-02
 - **Ana ekran: tüm yapay zekâ kotaları üstte aynı biçimde.** Codex ve Gemini kotası, Claude hesaplarının yanında aynı küçük halkalarla (kalan %, pencere, yenilenmeye kalan süre; üzerine gelince yenilenme saati) görünür. Codex'in eski ayrı halkası kaldırıldı; yenilenme anı geçmiş bayat yüzde dolu sayılır.
 - **İşçi kartı metinleri:** Gemini mail ve belge taslağı da yazar (Claude denetler); Codex ve Gemini mail göndermez, yayın yapmaz.
 - **Ayarlar → Yapay zekâ işçileri: Gemini kotası.** Gemini kartında Antigravity CLI'nin (`agy usage --json`) kalan kotası ve sıfırlanma zamanı görünür ("Haftalık kota: %24 kaldı · sıfırlanma 8 Ara 10:05"); %15'in altında uyarı rengi ve "başka hesaba geçebilirsin" notu.
