@@ -42,7 +42,7 @@ py -3.13 tools/sahte_anahtar.py "$KPORT" "$TW\\anahtar.log" >/dev/null 2>&1 & # 
 for _ in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$KPORT/x" && break; sleep 0.2; done
 # Yapay zekâ işçileri: sahte Codex ağacı (tools/codex_ortam.py), gerçek gemini yerine sürüm yazan sahte betik
 py -3.13 -I tools/codex_ortam.py "$TW\\codex" kur >/dev/null
-printf '@echo off\r\necho 0.1.7\r\n' > "$T/gemini.cmd"
+printf '@echo off\r\nif "%%1"=="usage" (echo {"command":{"data":{"groups":[{"name":"Gemini Models","buckets":[{"id":"gemini-weekly","name":"Weekly Limit Remaining","window":"weekly","remaining_fraction":0.2384,"reset_time":"2026-12-08T07:05:02Z"}]}]}}}) else (echo 0.1.7)\r\n' > "$T/gemini.cmd"
 # Codex iş özetleri (codex_isci.py biçimi): 2 saat önce başarılı, 30 dk önce başarısız (çıkış 1), bir de bozuk dosya
 mkdir -p "$T/data/codex-isler"
 printf '{"cikis": 0, "bitis": "%s", "engel": 0}' "$(date -u -d '-2 hours' +%Y-%m-%dT%H:%M:%S+00:00)" > "$T/data/codex-isler/20261126-100000-sonuc.json"
@@ -55,7 +55,7 @@ printf '{"cikis": 2, "bitis": "%s", "engel": 0}' "$(date -u -d '-1 hour' +%Y-%m-
 printf '{"cikis": ' > "$T/data/gemini-isler/20261126-120000-sonuc.json"
 
 PORT=$(freeport); DPORT=$(freeport); B="http://127.0.0.1:$PORT"
-CLAUDE_PANEL_GEMINI_EXE="$TW\\gemini.cmd" CLAUDE_PANEL_KEYTEST_BASE="http://127.0.0.1:$KPORT" CLAUDE_PANEL_HUB_OPEN_LOG="$TW\\acilan.log" CLAUDE_PANEL_CHROME_STATE="$TW\\chrome-state.json" \
+CLAUDE_PANEL_AGY_CRED="claudepanel-test:ui-$RANDOM" CLAUDE_PANEL_GEMINI_EXE="$TW\\gemini.cmd" CLAUDE_PANEL_KEYTEST_BASE="http://127.0.0.1:$KPORT" CLAUDE_PANEL_HUB_OPEN_LOG="$TW\\acilan.log" CLAUDE_PANEL_CHROME_STATE="$TW\\chrome-state.json" \
   CLAUDE_PANEL_PORT=$PORT CLAUDE_PANEL_DATA="$TW\\data" CLAUDE_PANEL_CLAUDE_DIR="$TW\\claude" CLAUDE_PANEL_CODEX_HOME="$TW\\codex" \
   CLAUDE_PANEL_GH_EXE="$TW\\sahte-gh.cmd" SAHTE_GH_DOSYA="$TW\\gh.json" SAHTE_GH_LOG="$TW\\gh.log" \
   TMP="$TW\\tmp" TEMP="$TW\\tmp" "$EXE" --no-window >/dev/null 2>&1 &

@@ -3,8 +3,8 @@ namespace ClaudePanel;
 /// <summary>
 /// Ayarlar → İş yönlendirme: her iş türü için araç sırası (kullanıcı değiştirir, hub.json'da kalır). Claude listede açık ve
 /// bağlı olan ilk aracı kullanır; hiçbiri yoksa işi kendi yoluyla yapar (yedek yol, arayüzde iş türüne göre anlatılır).
-/// Şirket işinde (proje şirket hesabına kayıtlı ya da Musteri-Isleri / Simphony altında) kişisel araçlar (Google: Gemini,
-/// Higgsfield) atlanır: şirket ve müşteri verisi kişisel hesaba gitmez. GET /api/routing?project=&lt;yol&gt; (HubEndpoints.cs).
+/// Şirket işinde (proje şirket hesabına kayıtlı ya da Musteri-Isleri / Simphony altında) kişisel araçlar (Higgsfield)
+/// atlanır. Gemini 02.12.2026 kullanıcı kararıyla şirket işinde de kullanılır (parola/KVKK verisi göreve konmaz). GET /api/routing?project=&lt;yol&gt; (HubEndpoints.cs).
 /// </summary>
 public static class Routing
 {
@@ -21,7 +21,7 @@ public static class Routing
     ];
 
     /// <summary>Yalnız kişisel işte kullanılan araçlar (kişisel Google hesabı, Higgsfield).</summary>
-    public static readonly IReadOnlySet<string> PersonalOnly = new HashSet<string> { "gemini", "higgsfield" };
+    public static readonly IReadOnlySet<string> PersonalOnly = new HashSet<string> { "higgsfield" }; // Gemini 02.12.2026'dan beri şirket işinde de (kullanıcı kararı)
 
     static readonly string[] CompanyFolders = ["Musteri-Isleri", "Simphony"];
     const string CompanyAccount = "claude-is";

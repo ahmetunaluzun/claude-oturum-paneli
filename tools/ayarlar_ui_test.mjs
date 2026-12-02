@@ -281,7 +281,8 @@ check("Gemini kartı: CLI sürümü (sahte betik), kapalı", await worker("gemin
     [["ok:Kurulu", "ok:Giriş yapılmış"], true, 3]);
   const geminiStages = await stagesOf('#wkCards [data-worker="gemini"]');
   check("Gemini aşamaları: kurulu, giriş okunamaz, son iş ve son başarılı", [geminiStages.slice(0, 2), /^warn:Son iş başarısız \(çıkış 2\), 1 sa \d+ dk önce · son başarılı: 3 sa \d+ dk önce$/.test(geminiStages[2]), geminiStages.length],
-    [["ok:Kurulu", "unk:Giriş ilk işte denetlenir"], true, 3]);
+    [["ok:Kurulu", "no:Giriş bekleniyor — terminalde agy yazıp giriş yap"], true, 3]);
+  check("Gemini kota satırı sahte agy usage yanıtından görünür", await ev(`[...document.querySelectorAll('#wkCards [data-worker="gemini"] .wk-job-count')].find(x => x.textContent.includes("kota"))?.textContent`), "Haftalık kota: %24 kaldı · sıfırlanma 8 Ara 10:05");
   check("işçi sayaçları: son 7 gün ve toplam", await ev(`[
     document.querySelector('#wkCards [data-worker="codex"] .wk-job-count')?.textContent,
     document.querySelector('#wkCards [data-worker="gemini"] .wk-job-count')?.textContent]`),
@@ -313,8 +314,8 @@ const route = (job) => ev(`(() => { const c = document.querySelector('#rtList [d
 check("iş türleri taslaktaki sırada", await ev(`[...document.querySelectorAll("#rtList .rt-card")].map(c => c.querySelector(".rt-name").textContent)`),
   ["Görsel üretme", "Video", "Uzun belge, kayıt özeti", "Çeviri, toplu metin işleme", "Kod incelemesi (ikinci göz)"]);
 check("görsel: hepsi kapalı/bağlı değil → Claude'un kendi yolu", await route("image"), { now: "Şu an: Claude'un kendi yolu",
-  chips: ["Gemini (Nano Banana) [kapalı · kişisel]", "OpenRouter [bağlı değil]", "Higgsfield [bağlı değil · kişisel]", "Claude: SVG / HTML çizim *"] });
-check("özet: Codex açık → Şu an Codex", await route("summary"), { now: "Şu an: Codex", chips: ["Antigravity CLI [kapalı · kişisel]", "Codex [açık] *", "Claude okur (bağlam ve kota harcar)"] });
+  chips: ["Gemini (Nano Banana) [kapalı]", "OpenRouter [bağlı değil]", "Higgsfield [bağlı değil · kişisel]", "Claude: SVG / HTML çizim *"] });
+check("özet: Codex açık → Şu an Codex", await route("summary"), { now: "Şu an: Codex", chips: ["Antigravity CLI [kapalı]", "Codex [açık] *", "Claude okur (bağlam ve kota harcar)"] });
 check("inceleme: Codex salt okuma, sıra düğmesi yok (tek araç)", [await route("review"), await ev(`!!document.querySelector('#rtList [data-job="review"] [data-rt-edit]')`)],
   [{ now: "Şu an: Codex", chips: ["Codex [açık · salt okuma] *", "Claude inceleme alt ajanı"] }, false]);
 await ev(`document.querySelector('#wkCards [data-wk="gemini"]').click()`);

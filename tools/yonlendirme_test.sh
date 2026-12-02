@@ -72,17 +72,17 @@ check "Gemini açık ve kurulu: görsel, video yedeği, özet ve çeviri Gemini"
 
 # ---- şirket işi: kişisel araçlar atlanır ----
 R=$(route "$(cygpath -w "$T/p/Musteri-Isleri/Divan")")
-check "Musteri-Isleri altında: şirket, Gemini/Higgsfield atlanır" "$(j "$R" "d['company']") $(uses "$R")" "True image=None video=None summary=codex translate=codex review=codex"
-check "atlanan çipler işaretli" "$(j "$R" "sorted({c['tool'] for x in d['jobs'] for c in x['chain'] if c['skipped']})")" "['gemini', 'higgsfield']"
+check "Musteri-Isleri altında: şirket, Higgsfield atlanır, Gemini kullanılır (02.12 kararı)" "$(j "$R" "d['company']") $(uses "$R")" "True image=gemini video=gemini summary=gemini translate=gemini review=codex"
+check "atlanan çipler işaretli" "$(j "$R" "sorted({c['tool'] for x in d['jobs'] for c in x['chain'] if c['skipped']})")" "['higgsfield']"
 R=$(route 'D:\Kod\SIMPHONY\Menu Board'); check "yolunda Simphony klasörü (büyük/küçük harf fark etmez)" "$(j "$R" "d['company']")" "True"
 R=$(route 'D:\Kod\SimphonyAraclari'); check "adı Simphony ile başlayan ama Simphony olmayan klasör şirket sayılmaz" "$(j "$R" "d['company']")" "False"
-R=$(route "$MUH"); check "şirket hesabına (claude-is) kayıtlı proje şirket işi" "$(j "$R" "d['company']") $(uses "$R")" "True image=None video=None summary=codex translate=codex review=codex"
+R=$(route "$MUH"); check "şirket hesabına (claude-is) kayıtlı proje şirket işi" "$(j "$R" "d['company']") $(uses "$R")" "True image=gemini video=gemini summary=gemini translate=gemini review=codex"
 R=$(route "$(cygpath -w "$T/p/Kisisel/Oyun")"); check "kişisel proje: Gemini kullanılır" "$(j "$R" "d['company']") $(uses "$R")" "False image=gemini video=gemini summary=gemini translate=gemini review=codex"
 
 # ---- OpenRouter anahtarı bağlanınca ----
 post /api/hub/key/save '{"provider":"openrouter","key":"sahte-iyi-openrouter-0002-ASDF"}' >/dev/null
 R=$(route "$(cygpath -w "$T/p/Musteri-Isleri/Divan")")
-check "şirket işinde görsel OpenRouter'a gider (Gemini atlanır)" "$(uses "$R")" "image=openrouter video=None summary=codex translate=codex review=codex"
+check "şirket işinde de Gemini önce gelir (OpenRouter yedek)" "$(uses "$R")" "image=gemini video=gemini summary=gemini translate=gemini review=codex"
 
 # ---- sıra değiştirme ----
 check "eksik araçlı sıra 400" "$(code "$(post /api/routing '{"job":"image","order":["openrouter","gemini"]}')")" 400

@@ -2,6 +2,13 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## Yayınlanmamış (0.28.0)
+- **Ayarlar → Yapay zekâ işçileri: Gemini kotası.** Gemini kartında Antigravity CLI'nin (`agy usage --json`) kalan kotası ve sıfırlanma zamanı görünür ("Haftalık kota: %24 kaldı · sıfırlanma 8 Ara 10:05"); %15'in altında uyarı rengi ve "başka hesaba geçebilirsin" notu.
+- **Gemini hesabı değiştirme (Windows).** Kart, agy'nin girişli Google hesabını gösterir; "Başka hesap ekle" şu anki kimliği Windows Kimlik Bilgisi Yöneticisi'nde yedekleyip çıkış yapar (terminalde `agy` ile yeni hesaba girilir, panel kendisi kaydeder), "<hesap> hesabına geç" tek tıkla geçer, kullanılmayan kayıt "Unut" ile silinir. Kimlik bilgisi API'ye ve log'a girmez; yalnız e-posta görünür. Düğmeler yalnız bilgisayardan.
+- **Gemini şirket işinde de.** İş yönlendirmesi şirket projelerinde Gemini'yi artık atlamıyor (kullanıcı kararı 02.12.2026); Higgsfield kişisel kalır. Gemini kartındaki "Kişisel" etiketi kaldırıldı, "Ne yapmaz" satırı parola/token/KVKK sınırını anlatıyor.
+- **İşçi kullanım sayacı.** Codex ve Gemini kartlarında son 7 gün / toplam iş sayısı.
+- Test: `tools/gemini_hesap_test.sh` (ayrı test kimlik hedefiyle geçiş/ekle/unut, gerçek agy kimliğine dokunmaz).
+
 ## 0.27.0 — 2026-12-01
 - **Ayarlar → Hesaplar: hesap başına kota koruması anahtarı.** Her Claude hesap kartında "Kota koruması" aç/kapa: açıkken 5 saatlik kota %5'in altına düşünce Claude yeni iş başlatmaz (yalnız okuma ve hafıza kaydı). Kapatılınca kartta "Kota koruması kapalı" rozeti görünür. Ayar hesap klasöründeki `quota-guard-kapali` işaret dosyasıyla tutulur; panelin kendi koruması (`--quota-guard`) ve kullanıcının `quota-guard.py` hook'u aynı dosyaya bakar, kullanıcı dosyayla uğraşmaz. Yalnız bilgisayardan değiştirilir (telefonda anahtar kapalı, sunucu 403). Neden: koruma hakkı varken engelledi, dosya yerine panelden yönetilmesi istendi. Uç: `POST /api/hub/account/quota-guard {id, enabled}`; `/api/hub` hesaplarında `quotaGuard`. Kodu Codex yazdı, Claude inceledi ve `--quota-guard` simetrisini ekledi. Test: `tools/hesap_test.sh` (53 denetim: varsayılan açık, kapat/aç ve dosya, 404/400, uzak istek 403 ve dosya değişmedi, kapalıyken %2'de koruma serbest), `tools/hesap_ui_test.sh`, `tools/ayarlar_ui_test.sh`
 

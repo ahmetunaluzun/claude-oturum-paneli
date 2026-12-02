@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
+using System.Text.Json;
 
 namespace ClaudePanel;
 
@@ -19,7 +20,8 @@ public static partial class Workers
     static readonly Dictionary<string, bool> Defaults = new() { ["codex"] = true, ["gemini"] = false };
 
     /// <param name="State">"checking" (ilk deneme sürüyor) | "none" (kurulu değil ya da sürüm okunamadı) | "ok".</param>
-    public sealed record CliInfo(string State, string? Version);
+    public sealed record GeminiQuota(string Name, string Window, double Remaining, DateTimeOffset? ResetAt);
+    public sealed record CliInfo(string State, string? Version, IReadOnlyList<GeminiQuota>? Quota = null, string? Account = null);
 
     static readonly TimeSpan GeminiEvery = TimeSpan.FromMinutes(10);
     const int GeminiTimeoutMs = 15000;
@@ -69,34 +71,50 @@ public static partial class Workers
 
     static CliInfo ProbeGemini()
     {
-        if (FindGemini() is not { } exe) return new("none", null);
+        GeminiAccounts.SyncActive();
+        if (FindGemini() is not { } exe) return new("none", null, null, GeminiAccounts.Active());
         try
         {
-            var psi = new ProcessStartInfo(exe)
+            var version = RunAgy(exe, "--version");
+            if (version is null || VersionRx().Match(version) is not { Success: true } m) return new("none", null, null, GeminiAccounts.Active());
+            IReadOnlyList<GeminiQuota>? quota = null;
+            var usage = RunAgy(exe, "usage", "--json");
+            if (usage is not null) try
             {
-                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true
-            };
-            psi.ArgumentList.Add("--version");
-            psi.Environment["NO_COLOR"] = "1";
-            using var p = Process.Start(psi);
-            if (p is null) return new("none", null);
-            p.StandardInput.Close();
-            p.ErrorDataReceived += (_, _) => { };
-            p.BeginErrorReadLine();
-            var read = p.StandardOutput.ReadToEndAsync();
-            if (!p.WaitForExit(GeminiTimeoutMs) || !read.Wait(1000))
-            {
-                try { p.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
-                RemoteLog.Info("agy --version zaman aşımına uğradı; Antigravity CLI kurulu değil sayıldı.");
-                return new("none", null);
+                using var doc = JsonDocument.Parse(usage);
+                var list = new List<GeminiQuota>();
+                if (doc.RootElement.GetProperty("command").GetProperty("data").GetProperty("groups") is { ValueKind: JsonValueKind.Array } groups)
+                    foreach (var group in groups.EnumerateArray())
+                        if (group.TryGetProperty("buckets", out var buckets) && buckets.ValueKind == JsonValueKind.Array)
+                            foreach (var b in buckets.EnumerateArray())
+                                if (b.TryGetProperty("remaining_fraction", out var rem) && rem.TryGetDouble(out var remaining))
+                                {
+                                    DateTimeOffset? reset = b.TryGetProperty("reset_time", out var rt) && DateTimeOffset.TryParse(rt.GetString(), out var parsed) ? parsed : null;
+                                    list.Add(new(b.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "", b.TryGetProperty("window", out var w) ? w.GetString() ?? "" : "", Math.Clamp(remaining, 0, 1), reset));
+                                }
+                quota = list;
             }
-            return VersionRx().Match(read.Result) is { Success: true } m ? new("ok", m.Value) : new("none", null);
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException) { quota = null; }
+            return new("ok", m.Value, quota, GeminiAccounts.Active());
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException or AggregateException)
         {
             RemoteLog.Info($"agy --version okunamadı: {ex.Message}");
             return new("none", null);
         }
+    }
+
+    static string? RunAgy(string exe, params string[] args)
+    {
+        var psi = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true };
+        foreach (var arg in args) psi.ArgumentList.Add(arg);
+        psi.Environment["NO_COLOR"] = "1";
+        using var p = Process.Start(psi);
+        if (p is null) return null;
+        p.StandardInput.Close(); p.ErrorDataReceived += (_, _) => { }; p.BeginErrorReadLine();
+        var read = p.StandardOutput.ReadToEndAsync();
+        if (!p.WaitForExit(GeminiTimeoutMs) || !read.Wait(1000)) { try { p.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } RemoteLog.Info($"agy {args[0]} zaman aşımına uğradı."); return null; }
+        return p.ExitCode == 0 ? read.Result : null;
     }
 
     /// <summary>agy komutunun yolu. Resmi kurulum yeri (getting-started?tab=cli): Windows %LOCALAPPDATA%\agy\bin, macOS/Linux

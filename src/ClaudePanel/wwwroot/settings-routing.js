@@ -3,7 +3,7 @@
 // Sıra yukarı/aşağı düğmeleriyle değişir (dokunmatik dostu; sürükle-bırak yok) ve sunucuda kalır.
 window.PanelSettingsRouting = function (d) {
   "use strict";
-  const { t, api, getJson, esc, toast, hub, keys } = d;
+  const { t, api, getJson, esc, toast, ask, hub, keys, REMOTE, lang } = d;
   const $ = (id) => document.getElementById(id);
   // Araç adları özel addır, dile göre değişmez. Gemini her iş türünde başka bir ürünüyle anılır.
   const LABEL = {
@@ -48,12 +48,13 @@ window.PanelSettingsRouting = function (d) {
       if (on && !w.installed) extra = t("wkOnButMissing");
     } else {
       who = w.state === "ok" ? t("wkGeminiCli", w.version) : w.state === "checking" ? t("wkChecking") : t("wkNotInstalled", "Antigravity CLI");
+      if (w.account) who += " · " + w.account;
       if (w.apiKey) who += " · " + t("wkGeminiKey");
       if (on && w.state === "none" && !w.apiKey) extra = t("wkOnButMissing");
       // Antigravity CLI ile Gemini API anahtarı ayrı yollardır; ikisinden biri işçiyi çalıştırır (Routing.cs).
       btn = `<p class="wk-note">${esc(t(w.apiKey ? "wkGeminiKeyNote" : "wkGeminiNoKeyNote"))}${w.apiKey ? "" : ` <button type="button" class="linkbtn" data-go="setAccounts">${esc(t("wkGoKeys"))}</button>`}</p>`;
     }
-    const name = id === "codex" ? "Codex" : `Gemini <span class="set-tag">${esc(t("setConnPersonal"))}</span>`;
+    const name = id === "codex" ? "Codex" : "Gemini";
     return `<div class="set-card" data-worker="${id}">
       <div class="set-card-top"><span class="set-logo">${id === "codex" ? "◎" : "✦"}</span>
         <div class="set-card-id"><div class="set-name">${name}</div><div class="set-who">${esc(who)}</div></div>
@@ -62,7 +63,24 @@ window.PanelSettingsRouting = function (d) {
         <div><dt>${esc(t("wkDontLbl"))}</dt><dd>${esc(t(id === "codex" ? "wkCodexDont" : "wkGeminiDont"))}</dd></div></dl>
       ${hub.stages(workerStages(id, w))}
       ${w.job ? `<p class="wk-job-count">${esc(t("wkJobCount", w.job.weekCount, w.job.weekOkCount, w.job.hasMore ? "200+" : w.job.totalCount))}</p>` : ""}
+      ${id === "gemini" ? quotaRows(w) : ""}${id === "gemini" && w.accountSwitch ? accountRows(w) : ""}
       ${extra ? `<p class="set-msg" data-kind="warn">${esc(extra)}</p>` : ""}${setupBlock(id, w)}${btn}</div>`;
+  }
+
+  function quotaRows(w) {
+    if (!w.quota?.length) return "";
+    return w.quota.map(q => {
+      const label = q.window === "weekly" ? t("wkQuotaWeekly") : q.window === "daily" ? t("wkQuotaDaily") : q.name;
+      const reset = q.resetAt ? " · " + t("wkQuotaReset", new Date(q.resetAt).toLocaleString(lang(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) : "";
+      const low = q.remaining < .15;
+      return `<p class="wk-job-count${low ? " set-msg" : ""}"${low ? ` data-kind="warn"` : ""}>${esc(t("wkQuotaLine", label, Math.round(q.remaining * 100), reset))}${low ? `<br>${esc(t("wkQuotaLow"))}` : ""}</p>`;
+    }).join("");
+  }
+  function accountRows(w) {
+    const active = (w.accounts || []).filter(a => a.toLowerCase() !== (w.account || "").toLowerCase());
+    return `<div class="wk-setup local-only"><div class="wk-setup-h">${esc(t("wkAccounts"))}</div>${active.map(email => `<p><button class="btn small" data-wk-account="switch" data-email="${esc(email)}">${esc(t("wkSwitch", email))}</button></p>`).join("")}
+      <p><button class="btn small" data-wk-account="add">${esc(t("wkAddAccount"))}</button></p>${w.account ? "" : `<p class="set-msg" data-kind="warn">${esc(t("wkWaitingLogin"))} ${cmd("agy")} <button type="button" class="btn small" data-wk-act="recheck">${esc(t("setKeyRecheck"))}</button></p>`}
+      ${active.map(email => `<button type="button" class="linkbtn" data-wk-account="forget" data-email="${esc(email)}">${esc(t("wkForget", email))}</button>`).join(" ")}</div>`;
   }
 
   // Aşama satırı: kurulu → giriş → son iş. Eksik aşama ✗ ile görünür; ne yapılacağı altındaki kurulum kutusunda.
@@ -79,7 +97,7 @@ window.PanelSettingsRouting = function (d) {
       return s;
     }
     if (w.state === "checking") return [["unk", t("wkChecking")]];
-    const s = w.state === "ok" ? [["ok", t("wkStInstalled")], ["unk", t("wkStLoginUnknown")]] : [["no", t("wkStNotInstalled")]];
+    const s = w.state === "ok" ? [["ok", t("wkStInstalled")], w.account ? ["ok", t("wkAccountStage", w.account)] : ["no", t(w.accountSwitch ? "wkWaitingLogin" : "wkStLoginUnknown")]] : [["no", t("wkStNotInstalled")]];
     if (w.apiKey) s.push(["ok", t("wkStApiKey")]);
     const j = w.job;
     if (!j) s.push(["unk", t("wkStNoJob")]);
@@ -173,6 +191,16 @@ window.PanelSettingsRouting = function (d) {
       const r = await api("/api/workers/gemini/check", {}); // Codex durumu her okumada taze; Gemini önbelleği burada yenilenir
       if (r.ok) workers = r.data;
       load();
+      return;
+    }
+    const ac = e.target.closest("[data-wk-account]");
+    if (ac) {
+      const action = ac.dataset.wkAccount, email = ac.dataset.email;
+      const text = action === "switch" ? t("wkSwitchAsk", email) : action === "add" ? t("wkAddAsk") : t("wkForgetAsk", email);
+      if (await ask(t("wkAccounts"), text, [], [{ value: "yes", label: action === "switch" ? t("wkSwitch", email) : action === "add" ? t("wkAddAccount") : t("wkForget", email), cls: "primary" }]) !== "yes") return;
+      ac.disabled = true; ac.textContent = "…";
+      const r = await api("/api/workers/gemini/account", { action, email });
+      if (r.ok) { workers = r.data; renderWorkers(); load(); } else { ac.disabled = false; toast(t("err_generic"), "warn"); }
       return;
     }
     const ed = e.target.closest("[data-rt-edit]");

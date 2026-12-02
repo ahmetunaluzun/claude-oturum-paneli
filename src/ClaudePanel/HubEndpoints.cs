@@ -6,6 +6,7 @@ public sealed record HubWorkerRequest(string? Id, bool? Enabled);
 public sealed record HubRouteRequest(string? Job, List<string>? Order);
 public sealed record HubAccountRequest(string? Id, string? Name, string? Project);
 public sealed record HubQuotaGuardRequest(string? Id, bool? Enabled);
+public sealed record HubGeminiAccountRequest(string? Action, string? Email);
 
 /// <summary>
 /// Ayarlar sekmesinin "Hesaplar" bölümü: /api/hub. Claude hesapları (Accounts.cs) kotaları ve varsayılan projeleriyle
@@ -77,6 +78,17 @@ public static class HubEndpoints
             return Results.Json(WorkerCards());
         });
 
+        app.MapPost("/api/workers/gemini/account", async (HttpContext ctx) =>
+        {
+            if (!authorized(ctx)) return Results.StatusCode(403);
+            if (!GeminiAccounts.Supported) return Results.BadRequest();
+            var req = await ctx.Request.ReadFromJsonAsync<HubGeminiAccountRequest>();
+            var ok = req?.Action switch { "switch" => GeminiAccounts.Switch(req.Email), "add" => GeminiAccounts.BeginAdd(), "forget" => GeminiAccounts.Forget(req.Email), _ => false };
+            if (!ok) return Results.BadRequest();
+            if (req!.Action is "switch" or "add") await Workers.RecheckGemini();
+            return Results.Json(WorkerCards());
+        });
+
         // project: oturumun klasörü; şirket işiyse kişisel araçlar (Gemini, Higgsfield) atlanır.
         app.MapGet("/api/routing", (string? project) => Results.Json(Routing.Snapshot(project)));
 
@@ -140,7 +152,8 @@ public static class HubEndpoints
         return new
         {
             codex = new { enabled = Workers.Enabled("codex"), installed = CodexSessions.Installed, plan, version, job = WorkerJobs.Last("codex") },
-            gemini = new { enabled = Workers.Enabled("gemini"), state = g.State, version = g.Version, apiKey = ApiKeys.Has("gemini"), job = WorkerJobs.Last("gemini") }
+            gemini = new { enabled = Workers.Enabled("gemini"), state = g.State, version = g.Version, apiKey = ApiKeys.Has("gemini"), job = WorkerJobs.Last("gemini"),
+                quota = g.Quota?.Select(q => new { name = q.Name, window = q.Window, remaining = q.Remaining, resetAt = q.ResetAt }), account = GeminiAccounts.Active(), accounts = GeminiAccounts.Saved(), accountSwitch = GeminiAccounts.Supported }
         };
     }
 

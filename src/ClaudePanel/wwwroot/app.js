@@ -1967,7 +1967,7 @@
   const H = window.PanelSettingsHub({ t, api, getJson, toast, esc, REMOTE, accountName, lang: () => settings.lang });
   H.dur = dur; // aşama satırlarında "… önce" (settings-routing)
   const SK = window.PanelSettingsKeys({ t, api, esc, toast, confirmBox, REMOTE, lang: () => settings.lang, hub: H });
-  window.PanelSettingsRouting({ t, api, getJson, esc, toast, hub: H, keys: SK });
+  window.PanelSettingsRouting({ t, api, getJson, esc, toast, ask, hub: H, keys: SK, REMOTE, lang: () => settings.lang });
   window.PanelSettingsAbout({ t, api, getJson, toast, esc, hub: H });
   window.PanelMailSummary({ t, api, ask, accounts: () => accountList, accountName, toast, lang: () => settings.lang,
     open: (key, cwd, name) => {
