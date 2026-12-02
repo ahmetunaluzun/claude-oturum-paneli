@@ -507,7 +507,13 @@
       if (!groups.length) { box.hidden = true; return; }
       box.hidden = false;
       box.classList.add("multi");
-      box.innerHTML = groups.map(g => `<div class="acct" data-acct="${esc(g.id)}"><span class="acct-name"${g.title ? ` title="${esc(g.title)}"` : ""}>${esc(g.name)}</span>
+      // Telefonda kota bölümü varsayılan kapalı: tek satır özet (grup adı + en az kalan %), dokununca açılır (settings.usageOpen).
+      const lowest = (g) => Math.round(Math.max(0, Math.min(...g.rings.filter(r => r[1]?.used != null).map(r => 100 - r[1].used))));
+      const lvl = (l) => l < 15 ? "crit" : l < 40 ? "warn" : "ok";
+      box.classList.toggle("open", !!settings.usageOpen);
+      box.innerHTML = `<button type="button" class="usage-sum" data-usage-toggle aria-expanded="${!!settings.usageOpen}" title="${esc(t("usageToggle"))}"><span class="us-list">${
+        groups.filter(g => isFinite(lowest(g))).map(g => `<span class="us-${lvl(lowest(g))}">${esc(g.name)} <b>${esc(t("pct", lowest(g)))}</b></span>`).join("")}</span><i class="fu-chev" aria-hidden="true"></i></button>` +
+        groups.map(g => `<div class="acct" data-acct="${esc(g.id)}"><span class="acct-name"${g.title ? ` title="${esc(g.title)}"` : ""}>${esc(g.name)}</span>
         <div class="acct-rings">${g.rings.map(r => miniRing(...r)).join("")}</div></div>`).join("");
       box.querySelectorAll(".ring").forEach(r => r.querySelector(".fg").style.strokeDasharray = `${r.dataset.p} 100`);
       return;
@@ -531,6 +537,13 @@
     box.innerHTML = ring(t("fiveHour"), u.five_hour, WINDOW_MS.five_hour) + ring(t("week"), u.seven_day, WINDOW_MS.seven_day);
     box.querySelectorAll(".ring").forEach(r => r.querySelector(".fg").style.strokeDasharray = `${r.dataset.p} 100`);
   }
+  $("usage").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-usage-toggle]");
+    if (!b) return;
+    settings.usageOpen = !settings.usageOpen; save();
+    $("usage").classList.toggle("open", settings.usageOpen);
+    b.setAttribute("aria-expanded", String(settings.usageOpen));
+  });
   function miniRing(label, w, len) {
     if (!w || w.used == null) return "";
     const left = Math.max(0, Math.min(100, 100 - w.used));

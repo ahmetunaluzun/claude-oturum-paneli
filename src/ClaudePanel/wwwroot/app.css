@@ -77,12 +77,24 @@ h1 { font-size: 20px; margin: 0; font-weight: 650; letter-spacing: -.01em; }
 .acct-name { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .02em; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acct-rings { display: flex; gap: 12px; }
 .usage.multi .ring svg { width: 28px; height: 28px; }
+.usage-sum { display: none; }
 .usage.multi .ring { font-size: 11.5px; gap: 6px; }
 @media (max-width: 640px) {
   /* minmax(0,1fr): uzun halka metni sütunu genişletip sağdaki hesabı ekrandan taşırmasın (telefonda Protel/Codex kesiliyordu) */
   .usage.multi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
   .usage.multi .acct { min-width: 0; }
-  .usage.multi .acct + .acct:nth-child(odd) { padding-left: 0; border-left: 0; } /* satır başı: ayraç çizgisi yalnız iki sütun arasında */
+  /* Kapalıyken yalnız özet satırı; açıkken özet başlık olur, halkalar altında */
+  .usage-sum { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 6px 4px; margin: 0;
+    background: none; border: 0; border-radius: 10px; color: var(--muted); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+  .usage-sum:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .usage-sum b { color: var(--text, inherit); font-weight: 650; }
+  .usage-sum .us-warn b { color: var(--idle); }
+  .usage-sum .us-crit b { color: var(--danger); }
+  .usage-sum .us-list { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+  .usage-sum .fu-chev { flex: none; }
+  .usage-sum[aria-expanded="true"] .fu-chev { transform: rotate(45deg); }
+  .usage.multi:not(.open) .acct { display: none; }
+  .usage.multi .acct + .acct:nth-child(even) { padding-left: 0; border-left: 0; } /* satır başı (1. çocuk özet düğmesi): ayraç yalnız iki sütun arasında */
   .usage.multi .acct-rings { flex-wrap: wrap; row-gap: 6px; }
   .usage.multi .acct + .acct { padding-left: 10px; }
   .usage.multi .acct-rings { gap: 8px; }

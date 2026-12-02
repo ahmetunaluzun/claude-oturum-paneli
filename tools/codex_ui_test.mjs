@@ -165,6 +165,12 @@ await shot("1280_acik");
 await load("tr", false, 390, 844);
 await until(`document.querySelectorAll(".codex-card").length === 2`);
 await until(`!!document.querySelector('${CQ} .ring')`);
+check("390: kota varsayılan kapalı, özet tek satır görünür, halkalar gizli", await ev(`(() => { const s = document.querySelector("#usage .usage-sum"), r = s.getBoundingClientRect();
+  return [s.getAttribute("aria-expanded"), r.height <= 48, document.elementFromPoint(r.left + 20, r.top + r.height / 2)?.closest(".usage-sum") === s,
+    document.querySelector('${CQ}').getBoundingClientRect().height, [...s.querySelectorAll(".us-list > span")].map(x => x.textContent)]; })()`),
+  ["false", true, true, 0, ["Claude %58", "Codex Plus %25"]]);
+await ev(`document.querySelector("#usage .usage-sum").click()`);
+check("390: dokununca açılır, durum kalıcı", await ev(`[document.querySelector("#usage .usage-sum").getAttribute("aria-expanded"), JSON.parse(localStorage.getItem("panel.settings")).usageOpen]`), ["true", true]);
 check("390: yatay taşma yok", await ev(`document.documentElement.scrollWidth <= 390`), true);
 check("390: kota ekranda ve görünür", await ev(`(() => { const r = document.querySelector('${CQ} .ring').getBoundingClientRect();
   const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.left >= 0 && r.right <= 390 && !!e?.closest('${CQ}'); })()`), true);
@@ -184,6 +190,9 @@ check("390 kalabalık kota: 4 grup, hepsi ekran içinde, yatay taşma yok", awai
 check("390 kalabalık kota: Gemini iki halka, 5 saat etiketi", await ev(`[...document.querySelectorAll('#usage [data-acct="ai:gemini"] .ring small:first-of-type')].map(x => x.textContent)`), ["Hafta", "5 saat"]);
 await ev(`document.querySelector("#usage").scrollIntoView()`);
 await shot("390_kalabalik_kota");
+await ev(`document.querySelector("#usage .usage-sum").click()`);
+check("390 kalabalık kota kapalı: özet tek satır", await ev(`[...document.querySelectorAll("#usage .us-list > span")].map(x => x.textContent).join(" · ") + " / " + (document.querySelector("#usage .usage-sum").getBoundingClientRect().height <= 48)`), "Kişisel %58 · Protel A.Ş. %97 · Gemini %96 · Codex Plus %25 / true");
+await shot("390_kota_kapali");
 await ev(`window.__crowd = false`);
 
 // ---- 6. Kota yenilenmiş: bayat yüzde gösterilmez ----
