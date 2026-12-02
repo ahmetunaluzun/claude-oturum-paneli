@@ -166,7 +166,7 @@
       render();
       accountList = st.accounts || [];
       projectAccounts = st.projectAccounts || {};
-      renderUsage(st.usage, st.accounts);
+      renderUsage(st.usage, st.accounts, st.aiQuotas);
       renderQuotaHint();
       renderNightPill(st.night);
       B.paintFoot(items, st);
@@ -491,15 +491,24 @@
   // Birden çok Claude hesabı (Accounts.cs): her hesap kendi adıyla iki halka. Yer dar olduğu için halka kısa yazılır
   // (kalan + pencere + yenilenmeye kalan süre); yenilenme saati ve hız tahmini üzerine gelince görünür.
   function accountName(a) { return a.label || (a.isDefault ? t("acctPersonal") : a.id.replace(/^\.claude-?/, "") || a.id); }
-  function renderUsage(u, accounts) {
+  // Yardımcı yapay zekâlar (Codex, Gemini; AiQuotas.cs) aynı küçük halkalarla Claude hesaplarının yanında durur.
+  const WIN_LABEL = { five_hour: "fiveHour", day: "day", week: "week", month: "month" };
+  function renderUsage(u, accounts, aiQuotas) {
     const box = $("usage");
-    if (accounts?.length > 1) {
-      const groups = accounts.filter(a => a.usage && (a.usage.five_hour || a.usage.seven_day));
+    const tools = (aiQuotas || []).filter(x => x.windows?.length);
+    if (accounts?.length > 1 || tools.length) {
+      const claudeRings = (us) => [[t("fiveHour"), us.five_hour, WINDOW_MS.five_hour], [t("week"), us.seven_day, WINDOW_MS.seven_day]];
+      const claude = accounts?.length > 1
+        ? accounts.filter(a => a.usage && (a.usage.five_hour || a.usage.seven_day)).map(a => ({ id: a.id, name: accountName(a), rings: claudeRings(a.usage) }))
+        : u && (u.five_hour || u.seven_day) ? [{ id: "claude", name: "Claude", rings: claudeRings(u) }] : [];
+      const others = tools.map(x => ({ id: "ai:" + x.id, name: x.name, title: x.account || "",
+        rings: x.windows.map(w => [WIN_LABEL[w.label] ? t(WIN_LABEL[w.label]) : w.label, { used: w.used, resetsAt: w.resetsAt }, w.windowMs]) }));
+      const groups = [...claude, ...others];
       if (!groups.length) { box.hidden = true; return; }
       box.hidden = false;
       box.classList.add("multi");
-      box.innerHTML = groups.map(a => `<div class="acct" data-acct="${esc(a.id)}"><span class="acct-name">${esc(accountName(a))}</span>
-        <div class="acct-rings">${miniRing(t("fiveHour"), a.usage.five_hour, WINDOW_MS.five_hour)}${miniRing(t("week"), a.usage.seven_day, WINDOW_MS.seven_day)}</div></div>`).join("");
+      box.innerHTML = groups.map(g => `<div class="acct" data-acct="${esc(g.id)}"><span class="acct-name"${g.title ? ` title="${esc(g.title)}"` : ""}>${esc(g.name)}</span>
+        <div class="acct-rings">${g.rings.map(r => miniRing(...r)).join("")}</div></div>`).join("");
       box.querySelectorAll(".ring").forEach(r => r.querySelector(".fg").style.strokeDasharray = `${r.dataset.p} 100`);
       return;
     }

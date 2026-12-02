@@ -40,6 +40,10 @@ public static partial class CodexEndpoints
         return (list.FirstOrDefault(s => s.PlanType is not null)?.PlanType, list.FirstOrDefault(s => s.CliVersion is not null)?.CliVersion);
     }
 
+    /// <summary>Kota bilgisi olan en yeni Codex oturumu (ana ekran kota halkaları, AiQuotas.cs); yoksa null.</summary>
+    public static CodexSessions.CodexSession? LatestQuota() =>
+        CodexSessions.Installed ? Sessions().OrderByDescending(s => s.Updated).FirstOrDefault(s => s.Primary is not null) : null;
+
     /// <summary>GET /api/codex yanıtı. Kota: kota bilgisi olan en yeni oturumun son token_count'u.</summary>
     public static object Snapshot()
     {

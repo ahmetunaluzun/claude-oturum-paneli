@@ -3,6 +3,8 @@
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
 ## Yayınlanmamış (0.28.0)
+- **Ana ekran: tüm yapay zekâ kotaları üstte aynı biçimde.** Codex ve Gemini kotası, Claude hesaplarının yanında aynı küçük halkalarla (kalan %, pencere, yenilenmeye kalan süre; üzerine gelince yenilenme saati) görünür. Codex'in eski ayrı halkası kaldırıldı; yenilenme anı geçmiş bayat yüzde dolu sayılır.
+- **İşçi kartı metinleri:** Gemini mail ve belge taslağı da yazar (Claude denetler); Codex ve Gemini mail göndermez, yayın yapmaz.
 - **Ayarlar → Yapay zekâ işçileri: Gemini kotası.** Gemini kartında Antigravity CLI'nin (`agy usage --json`) kalan kotası ve sıfırlanma zamanı görünür ("Haftalık kota: %24 kaldı · sıfırlanma 8 Ara 10:05"); %15'in altında uyarı rengi ve "başka hesaba geçebilirsin" notu.
 - **Gemini hesabı değiştirme (Windows).** Kart, agy'nin girişli Google hesabını gösterir; "Başka hesap ekle" şu anki kimliği Windows Kimlik Bilgisi Yöneticisi'nde yedekleyip çıkış yapar (terminalde `agy` ile yeni hesaba girilir, panel kendisi kaydeder), "<hesap> hesabına geç" tek tıkla geçer, kullanılmayan kayıt "Unut" ile silinir. Kimlik bilgisi API'ye ve log'a girmez; yalnız e-posta görünür. Düğmeler yalnız bilgisayardan.
 - **Gemini şirket işinde de.** İş yönlendirmesi şirket projelerinde Gemini'yi artık atlamıyor (kullanıcı kararı 02.12.2026); Higgsfield kişisel kalır. Gemini kartındaki "Kişisel" etiketi kaldırıldı, "Ne yapmaz" satırı parola/token/KVKK sınırını anlatıyor.

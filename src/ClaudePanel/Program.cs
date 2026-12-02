@@ -259,6 +259,8 @@ app.MapGet("/api/state", async (SessionStore store, HostedSessions hosted, Tray 
             usage = a.IsDefault ? store.Usage(night.RefreshUsageSoon) : store.Usage(a.Dir, () => night.RefreshUsageSoon(a.Dir))
         }).ToList()
         : null,
+    // Yardımcı yapay zekâların (Codex, Gemini) kotası: üstteki halkalarda Claude hesaplarının yanında (AiQuotas.cs).
+    aiQuotas = AiQuotas.Snapshot(),
     // Proje başına kayıtlı hesap (yeni oturum penceresinde seçili gelir); tek hesapta null.
     projectAccounts = Accounts.List().Count > 1 ? ProjectAccounts.All() : null,
     // Oturum klasörü → proje kökü (git kökü; yoksa klasör): "bu projede N oturum açık" ve Takip'te oturumdaki projeler.

@@ -73,10 +73,11 @@ const cards = () => ev(`[...document.querySelectorAll(".codex-card")].map(c => (
 const msgs = () => ev(`[...document.querySelectorAll("#dMessages .msg")].map(m => m.className.split(" ")[1] + ":" +
   [...m.childNodes].filter(n => !n.classList?.contains("msg-time")).map(n => n.textContent).join("").trim())`);
 const drawerActions = () => ev(`[...document.querySelectorAll("#dActions button")].map(b => b.textContent)`);
-const quota = () => ev(`(() => { const q = document.querySelector("#codexQuota"); if (!q || q.hidden) return null;
-  const g = (s) => { const e = q.querySelector(s); return e && getComputedStyle(e).display !== "none" ? e.textContent : null; };
-  return { left: g("b"), name: g(".codex-q-name"), reset: g(".codex-q-reset")?.split(":")[0] ?? null, sec: g(".codex-q-sec"),
-    level: q.querySelector(".ring").className.replace("ring codex-ring ", "") }; })()`);
+// Codex kotası üstteki ortak halkalarda (Claude hesapları ve Gemini ile aynı biçim): ad + [yüzde, pencere, düzey].
+const CQ = '#usage [data-acct="ai:codex"]';
+const quota = () => ev(`(() => { const q = document.querySelector('${CQ}'); if (!q || document.querySelector("#usage").hidden) return null;
+  return { name: q.querySelector(".acct-name").textContent, rings: [...q.querySelectorAll(".ring")].map(r =>
+    [r.querySelector("b").textContent, r.querySelector("small").textContent, r.className.replace("ring ", "")]) }; })()`);
 const setView = (v) => ev(`document.querySelector('#nav button[data-view="${v}"]').click()`);
 
 // ---- 1. Codex yok: hiçbir öğe ----
@@ -84,7 +85,7 @@ await load("tr", false);
 await sleep(5600); // en az bir Codex yoklaması
 const summary0 = await ev(`document.querySelector("#summary").textContent`);
 check("Codex yok: şerit gizli", await ev(visible("#codexLane")), false);
-check("Codex yok: kota gizli", await ev(visible("#codexQuota")), false);
+check("Codex yok: kota gizli", await ev(`!!document.querySelector('${CQ}')`), false);
 check("Codex yok: sayfada 'Codex' yazısı yok", await ev(`document.body.innerText.includes("Codex")`), false);
 await setView("recent"); await sleep(600);
 check("Codex yok: Son oturumlar'da Codex yok", await ev(`document.querySelectorAll(".codex-recent").length`), 0);
@@ -101,7 +102,7 @@ check("kartlar: çalışan önce, açık sonra; biten yok", await cards(), [
 check("Codex şeridi sayısı", await ev(`document.querySelector("#countCodex").textContent`), "2");
 check("üst özet ve sekme sayısı yalnız Claude", await ev(`[document.querySelector("#summary").textContent, document.querySelector("#navCount").textContent]`), [summary0, "1"]);
 check("model rozeti", await ev(`document.querySelector(".codex-card .model .long")?.textContent`), "gpt-6-luna");
-check("kota: Go 30 gün", await quota(), { left: "%97 kaldı", name: "Codex Go · 30 gün", reset: "Yenilenme", sec: null, level: "ok" });
+check("kota: Go 30 gün", await quota(), { name: "Codex Go", rings: [["%97", "Ay", "ok"]] });
 check("kart son yazma zamanı", await ev(`/^son yazma \\d+ (sn|dk) önce$/.test(document.querySelector(".codex-card .codex-age").textContent)`), true);
 await shot("1280_koyu");
 
@@ -148,18 +149,18 @@ await setView("sessions");
 await load("tr", true);
 await until(`document.querySelectorAll(".codex-card").length === 2`);
 ortam("kota", "plus");
-check("kota: Plus 5 saat + hafta", await until(`document.querySelector("#codexQuota b")?.textContent === "%60 kaldı"`), true);
-check("kota ayrıntısı (Plus)", await quota(), { left: "%60 kaldı", name: "Codex Plus · 5 saat", reset: "Yenilenme", sec: "Hafta: %25 kaldı", level: "ok" });
+check("kota: Plus 5 saat + hafta", await until(`document.querySelector('${CQ} .ring b')?.textContent === "%60"`), true);
+check("kota ayrıntısı (Plus)", await quota(), { name: "Codex Plus", rings: [["%60", "5 saat", "ok"], ["%25", "Hafta", "warn"]] });
 await shot("1280_acik");
 
 // ---- 5. Telefon 390 ----
 await load("tr", false, 390, 844);
 await until(`document.querySelectorAll(".codex-card").length === 2`);
-await until(`!document.querySelector("#codexQuota").hidden`);
+await until(`!!document.querySelector('${CQ} .ring')`);
 check("390: yatay taşma yok", await ev(`document.documentElement.scrollWidth <= 390`), true);
-check("390: kota ekranda ve görünür", await ev(`(() => { const r = document.querySelector("#codexQuota .ring").getBoundingClientRect();
-  const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.left >= 0 && r.right <= 390 && !!e?.closest("#codexQuota"); })()`), true);
-check("390: yalnız yüzde + ad", await quota(), { left: "%60 kaldı", name: "Codex Plus · 5 saat", reset: null, sec: null, level: "ok" });
+check("390: kota ekranda ve görünür", await ev(`(() => { const r = document.querySelector('${CQ} .ring').getBoundingClientRect();
+  const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.left >= 0 && r.right <= 390 && !!e?.closest('${CQ}'); })()`), true);
+check("390: aynı halkalar", await quota(), { name: "Codex Plus", rings: [["%60", "5 saat", "ok"], ["%25", "Hafta", "warn"]] });
 check("390: kartlar ekran içinde", await ev(`[...document.querySelectorAll(".codex-card")].every(c => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= 390; })`), true);
 await ev(`document.querySelector("#codexLane").scrollIntoView()`);
 await shot("390");
@@ -170,8 +171,8 @@ await shot("390_son");
 
 // ---- 6. Kota yenilenmiş: bayat yüzde gösterilmez ----
 ortam("kota", "reset");
-check("kota yenilendi", await until(`document.querySelector("#codexQuota b")?.textContent === "yenilendi"`), true);
-check("yenilenmiş kota ayrıntısı", await quota(), { left: "yenilendi", name: "Codex Go · 30 gün", reset: null, sec: null, level: "codex-reset" });
+check("kota yenilendi: bayat yüzde yerine dolu", await until(`document.querySelector('${CQ} .ring b')?.textContent === "%100"`), true);
+check("yenilenmiş kota ayrıntısı", await quota(), { name: "Codex Go", rings: [["%100", "Ay", "ok"]] });
 await setView("sessions");
 await shot("390_kota_yenilendi");
 
@@ -179,13 +180,13 @@ await shot("390_kota_yenilendi");
 ortam("kota", "go");
 await load("en", false);
 await until(`document.querySelectorAll(".codex-card").length === 2`);
-await until(`document.querySelector("#codexQuota b")?.textContent === "97% left"`);
+await until(`document.querySelector('${CQ} .ring b')?.textContent === "97%"`);
 check("EN: şerit başlığı", await ev(`[document.querySelector("#codexLane h2 [data-i18n]").textContent, document.querySelector("#codexLane .hint").textContent]`),
   ["Codex", "Codex CLI sessions · watch only, the panel doesn't send messages"]);
 check("EN: kart", await ev(`[...document.querySelector(".codex-card").querySelectorAll(".codex-state, .card-actions > *")].map(e => e.textContent)`),
   ["working", "Conversation", "Open folder", "Session open · resume command once it's closed"]);
 check("EN: son yazma", await ev(`/^last write \\d+ (s|min) ago$/.test(document.querySelector(".codex-card .codex-age").textContent)`), true);
-check("EN: kota", await quota(), { left: "97% left", name: "Codex Go · 30 days", reset: "Resets", sec: null, level: "ok" });
+check("EN: kota", await quota(), { name: "Codex Go", rings: [["97%", "Month", "ok"]] });
 await setView("recent");
 await until(`document.querySelectorAll(".codex-recent").length === 3`);
 await ev(`[...document.querySelectorAll(".codex-recent .recent-row")][2].click()`);

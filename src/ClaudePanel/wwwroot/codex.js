@@ -157,7 +157,8 @@ window.PanelCodex = function (d) {
     box.title = past(w) ? t("codexQuotaResetHint") : t("codexQuotaHint", name, Math.round(w.usedPercent || 0), win, dur(at - q.at));
   }
 
-  function render() { renderLane(); renderQuota(); }
+  // Codex kotası artık üstteki ortak halkalarda (app.js renderUsage, AiQuotas.cs); eski ayrı halka gizli kalır.
+  function render() { renderLane(); $("codexQuota").hidden = true; }
 
   // ---- Son oturumlar ----
   const recent = () => data.installed ? data.sessions.map(s => ({ codex: true, id: s.id, sessionId: "codex:" + s.id,
