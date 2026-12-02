@@ -76,7 +76,8 @@ window.PanelSettingsRouting = function (d) {
   function quotaRows(w) {
     if (!w.quota?.length) return "";
     return w.quota.map(q => {
-      const label = q.window === "weekly" ? t("wkQuotaWeekly") : q.window === "daily" ? t("wkQuotaDaily") : q.name;
+      const base = q.window === "weekly" ? t("wkQuotaWeekly") : q.window === "daily" ? t("wkQuotaDaily") : q.window === "five_hour" ? t("wkQuota5h") : q.name;
+      const label = new Set(w.quota.map(x => x.group)).size > 1 && q.group ? `${q.group} · ${base}` : base;
       const reset = q.resetAt ? " · " + t("wkQuotaReset", new Date(q.resetAt).toLocaleString(lang(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) : "";
       const low = q.remaining < .15;
       return `<p class="wk-job-count${low ? " set-msg" : ""}"${low ? ` data-kind="warn"` : ""}>${esc(t("wkQuotaLine", label, Math.round(q.remaining * 100), reset))}${low ? `<br>${esc(t("wkQuotaLow"))}` : ""}</p>`;

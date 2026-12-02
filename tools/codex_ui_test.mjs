@@ -44,6 +44,14 @@ const INJECT = (lang, light) => `(() => {
     const d = await r.json(), h = 3600_000;
     d.usage = { five_hour: { used: 42, resetsAt: new Date(Date.now() + 2 * h).toISOString() },
       seven_day: { used: 18, resetsAt: new Date(Date.now() + 80 * h).toISOString() } };
+    // Kalabalık kota satırı (telefonda 02.12'de sağdaki hesap ekrandan taşıyordu): iki Claude hesabı + Gemini + Codex.
+    if (window.__crowd) {
+      const at = (x) => new Date(Date.now() + x * h).toISOString();
+      d.accounts = [{ id: ".claude", label: "Kişisel", isDefault: true, usage: d.usage },
+        { id: ".claude-protel", label: "Protel A.Ş.", isDefault: false, usage: { five_hour: { used: 0, resetsAt: at(4) }, seven_day: { used: 3, resetsAt: at(100) } } }];
+      d.aiQuotas = [{ id: "gemini", name: "Gemini", account: null, windows: [{ label: "week", used: 3, resetsAt: at(166), windowMs: 604800000 }, { label: "five_hour", used: 4, resetsAt: at(4.8), windowMs: 18000000 }] },
+        ...(d.aiQuotas || []).filter(x => x.id !== "gemini")];
+    }
     return new Response(JSON.stringify(d), { status: r.status, headers: { "Content-Type": "application/json" } });
   };
 })();`;
@@ -168,6 +176,15 @@ await setView("recent");
 await until(`document.querySelectorAll(".codex-recent").length === 3`);
 check("390 Son oturumlar: taşma yok", await ev(`document.documentElement.scrollWidth <= 390 && [...document.querySelectorAll(".codex-recent")].every(r => r.getBoundingClientRect().right <= 390)`), true);
 await shot("390_son");
+await setView("sessions");
+await ev(`window.__crowd = true`);
+await until(`document.querySelectorAll("#usage .acct").length === 4`, 8000);
+check("390 kalabalık kota: 4 grup, hepsi ekran içinde, yatay taşma yok", await ev(`[document.documentElement.scrollWidth <= 390,
+  [...document.querySelectorAll("#usage .acct, #usage .ring")].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= 390; })]`), [true, true]);
+check("390 kalabalık kota: Gemini iki halka, 5 saat etiketi", await ev(`[...document.querySelectorAll('#usage [data-acct="ai:gemini"] .ring small:first-of-type')].map(x => x.textContent)`), ["Hafta", "5 saat"]);
+await ev(`document.querySelector("#usage").scrollIntoView()`);
+await shot("390_kalabalik_kota");
+await ev(`window.__crowd = false`);
 
 // ---- 6. Kota yenilenmiş: bayat yüzde gösterilmez ----
 ortam("kota", "reset");

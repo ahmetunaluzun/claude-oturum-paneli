@@ -79,7 +79,11 @@ h1 { font-size: 20px; margin: 0; font-weight: 650; letter-spacing: -.01em; }
 .usage.multi .ring svg { width: 28px; height: 28px; }
 .usage.multi .ring { font-size: 11.5px; gap: 6px; }
 @media (max-width: 640px) {
-  .usage.multi { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  /* minmax(0,1fr): uzun halka metni sütunu genişletip sağdaki hesabı ekrandan taşırmasın (telefonda Protel/Codex kesiliyordu) */
+  .usage.multi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .usage.multi .acct { min-width: 0; }
+  .usage.multi .acct + .acct:nth-child(odd) { padding-left: 0; border-left: 0; } /* satır başı: ayraç çizgisi yalnız iki sütun arasında */
+  .usage.multi .acct-rings { flex-wrap: wrap; row-gap: 6px; }
   .usage.multi .acct + .acct { padding-left: 10px; }
   .usage.multi .acct-rings { gap: 8px; }
   .usage.multi .ring svg { width: 24px; height: 24px; }

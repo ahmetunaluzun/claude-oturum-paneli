@@ -20,7 +20,8 @@ public static partial class Workers
     static readonly Dictionary<string, bool> Defaults = new() { ["codex"] = true, ["gemini"] = false };
 
     /// <param name="State">"checking" (ilk deneme sürüyor) | "none" (kurulu değil ya da sürüm okunamadı) | "ok".</param>
-    public sealed record GeminiQuota(string Name, string Window, double Remaining, DateTimeOffset? ResetAt);
+    /// <param name="Window">"weekly" | "five_hour" | "daily" | agy'nin verdiği diğer ad. Group: agy model grubu ("Gemini Models").</param>
+    public sealed record GeminiQuota(string Name, string Window, double Remaining, DateTimeOffset? ResetAt, string Group = "");
     public sealed record CliInfo(string State, string? Version, IReadOnlyList<GeminiQuota>? Quota = null, string? Account = null);
 
     static readonly TimeSpan GeminiEvery = TimeSpan.FromMinutes(10);
@@ -124,13 +125,19 @@ public static partial class Workers
                 var list = new List<GeminiQuota>();
                 if (doc.RootElement.GetProperty("command").GetProperty("data").GetProperty("groups") is { ValueKind: JsonValueKind.Array } groups)
                     foreach (var group in groups.EnumerateArray())
+                    {
+                        var groupName = group.TryGetProperty("name", out var gn) ? gn.GetString() ?? "" : "";
                         if (group.TryGetProperty("buckets", out var buckets) && buckets.ValueKind == JsonValueKind.Array)
                             foreach (var b in buckets.EnumerateArray())
                                 if (b.TryGetProperty("remaining_fraction", out var rem) && rem.TryGetDouble(out var remaining))
                                 {
                                     DateTimeOffset? reset = b.TryGetProperty("reset_time", out var rt) && DateTimeOffset.TryParse(rt.GetString(), out var parsed) ? parsed : null;
-                                    list.Add(new(b.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "", b.TryGetProperty("window", out var w) ? w.GetString() ?? "" : "", Math.Clamp(remaining, 0, 1), reset));
+                                    // Hiç kullanılmamış grubun penceresi 1970 tarihli ve dolu gelir (ör. "Claude and GPT models"); halka kalabalığı yapmasın.
+                                    if (reset is { Year: < 2000 } && remaining >= 0.999) continue;
+                                    var window = b.TryGetProperty("window", out var w) ? w.GetString() ?? "" : "";
+                                    list.Add(new(b.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "", window == "5h" ? "five_hour" : window, Math.Clamp(remaining, 0, 1), reset is { Year: < 2000 } ? null : reset, groupName));
                                 }
+                    }
                 quota = list;
             }
             catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException) { quota = null; }

@@ -24,7 +24,8 @@ public static class AiQuotas
         }
         if (Workers.Gemini().Quota is { Count: > 0 } g)
         {
-            var w = g.Select(x => new Window(x.Window switch { "weekly" => "week", "daily" => "day", "five_hour" => "five_hour", _ => x.Name },
+            // İki model grubu da kullanıldıysa pencere başına en az kalan gösterilir (halka sayısı Claude hesaplarıyla aynı kalır).
+            var w = g.GroupBy(x => x.Window).Select(k => k.MinBy(x => x.Remaining)!).Select(x => new Window(x.Window switch { "weekly" => "week", "daily" => "day", "five_hour" => "five_hour", _ => x.Name },
                 Math.Round((1 - x.Remaining) * 100, 1), x.ResetAt?.ToString("o"),
                 x.Window switch { "weekly" => 7 * 86_400_000L, "daily" => 86_400_000L, "five_hour" => 5 * 3_600_000L, _ => 0 })).ToList();
             list.Add(new("gemini", "Gemini", Workers.Gemini().Account, w));
