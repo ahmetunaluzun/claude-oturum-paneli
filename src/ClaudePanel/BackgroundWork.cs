@@ -125,6 +125,9 @@ public sealed partial class BackgroundWork(Transcripts transcripts, ILogger<Back
     {
         if (line.Length < 20) return;
         if (line.Contains("task-notification", StringComparison.Ordinal)) Notified(c, line);
+        // TaskStop ile durdurulan iş bitiş bildirimi BIRAKMAZ; tek iz sonuç satırı: toolUseResult {message:"Successfully stopped task: …", task_id}
+        // (02.12.2026 gerçek kayıtta görüldü: durdurulan komut panelde sonsuza dek "çalışıyor" kalıp bekleyen yeniden başlatmayı tutuyordu).
+        if (line.Contains("Successfully stopped task", StringComparison.Ordinal) && line.Contains("\"task_id\"", StringComparison.Ordinal)) Stopped(c, line);
         if (line.Contains("\"toolUseResult\"", StringComparison.Ordinal)
             && (line.Contains("\"agentId\"", StringComparison.Ordinal) || line.Contains("\"backgroundTaskId\"", StringComparison.Ordinal))) Launched(c, line);
         else if (line.Contains("\"run_in_background\"", StringComparison.Ordinal)) BashUse(c, line);
@@ -142,6 +145,20 @@ public sealed partial class BackgroundWork(Transcripts transcripts, ILogger<Back
             c.Jobs.Remove(id);
             c.Done.Add(id);
         }
+    }
+
+    static void Stopped(Cache c, string line)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(line);
+            if (!doc.RootElement.TryGetProperty("toolUseResult", out var res) || res.ValueKind != JsonValueKind.Object) return;
+            if (Str(res, "message") is not { } m || !m.StartsWith("Successfully stopped task", StringComparison.Ordinal)) return;
+            if (Str(res, "task_id") is not { Length: > 0 } id) return;
+            c.Jobs.Remove(id);
+            c.Done.Add(id);
+        }
+        catch (JsonException) { /* tek bozuk satır */ }
     }
 
     static void Launched(Cache c, string line)

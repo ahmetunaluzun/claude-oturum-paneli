@@ -84,6 +84,10 @@ kayit bash bFFF6666 "Sunucuyu izle"
 check "arka plan komutu: etiket = komutun açıklaması" "$(bg)" "['bash:Sunucuyu izle:False']"
 kayit bitti bFFF6666 completed kuyruk
 check "komut bitti" "$(bg)" "[]"
+kayit bash bSTOP0001 "Durdurulan komut"
+check "durdurulacak komut açık" "$(bg)" "['bash:Durdurulan komut:False']"
+kayit durdur bSTOP0001
+check "TaskStop ile durdurulan komut (bildirimsiz) bitti sayılır" "$(bg)" "[]"
 kayit bitti bGGG7777 completed
 kayit agent bGGG7777 "Bildirimi önce gelmiş"
 check "bildirim başlangıçtan önce geldiyse iş açılmaz (yeniden canlanmaz)" "$(bg)" "[]"

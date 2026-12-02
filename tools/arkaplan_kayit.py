@@ -6,6 +6,7 @@
 #   eşzamanlı alt ajan  : user satırı toolUseResult {status:"completed", agentId}  (isAsync yok)
 # Kullanım: py -3.13 arkaplan_kayit.py <kayit.jsonl> <komut> <argümanlar…>
 #   agent <kimlik> <açıklama> [saat_önce]      bash <kimlik> <açıklama> [saat_önce]     sync <kimlik>
+#   durdur <kimlik> (TaskStop sonucu; bildirim yok)
 #   bitti <kimlik> <durum> [user|kuyruk]       yarim <kimlik>  (satır sonu OLMADAN yarım bir bitiş bildirimi yazar)   tamamla  (yarım satırı bitirir)
 #   alt <klasör> <kimlik> [dk_önce]            (subagents/agent-<kimlik>.jsonl oluşturur, değişiklik zamanı dk_önce kadar geride)
 import json, os, sys, time, uuid
@@ -51,6 +52,9 @@ elif komut == "bitti":
         yaz({"type": "queue-operation", "operation": "enqueue", "timestamp": ts(), "sessionId": SID, "content": bildirim(kimlik, durum)})
     else:
         yaz({"type": "user", "uuid": str(uuid.uuid4()), "timestamp": ts(), "sessionId": SID, "message": {"role": "user", "content": bildirim(kimlik, durum)}})
+elif komut == "durdur":
+    # TaskStop sonucu (02.12.2026 gerçek kayıttan yapı): bitiş bildirimi YOK, yalnız bu sonuç satırı
+    yaz(sonuc("toolu_stop_" + a[0], {"message": f"Successfully stopped task: {a[0]} (sleep 999 # uydurma)", "task_id": a[0], "task_type": "local_bash", "command": "sleep 999 # uydurma"}))
 elif komut == "yarim":
     satir = json.dumps({"type": "user", "uuid": str(uuid.uuid4()), "timestamp": ts(), "sessionId": SID, "message": {"role": "user", "content": bildirim(a[0], "completed")}},
                        ensure_ascii=False, separators=(",", ":"))
