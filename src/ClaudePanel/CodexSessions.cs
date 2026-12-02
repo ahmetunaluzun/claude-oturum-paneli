@@ -29,6 +29,33 @@ public static class CodexSessions
     /// <summary>Codex kurulu mu (kök klasör var mı). Panel bu klasöre hiçbir şey yazmaz.</summary>
     public static bool Installed => Home is { } h && Directory.Exists(h);
 
+    /// <summary>
+    /// Codex'e girişli hesabın e-postası: auth.json → tokens.id_token (JWT) gövdesindeki "email". Belirteçlerin kendisi okunup
+    /// atılır, hiçbir yere yazılmaz/dönmez. API anahtarıyla girişte ya da dosya yok/bozuksa null.
+    /// </summary>
+    public static string? AccountEmail()
+    {
+        if (Home is not { } h) return null;
+        try
+        {
+            var path = Path.Combine(h, "auth.json");
+            if (!File.Exists(path)) return null;
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+            if (!doc.RootElement.TryGetProperty("tokens", out var tk) || tk.ValueKind != System.Text.Json.JsonValueKind.Object
+                || !tk.TryGetProperty("id_token", out var it) || it.GetString() is not { } jwt) return null;
+            var parts = jwt.Split('.');
+            if (parts.Length < 2) return null;
+            var b = parts[1].Replace('-', '+').Replace('_', '/');
+            b = b.PadRight(b.Length + (4 - b.Length % 4) % 4, '=');
+            using var p = System.Text.Json.JsonDocument.Parse(Convert.FromBase64String(b));
+            return p.RootElement.TryGetProperty("email", out var e) && e.GetString() is { Length: > 3 } m && m.Contains('@') ? m : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or FormatException)
+        {
+            return null;
+        }
+    }
+
     public sealed record RateWindow(double UsedPercent, int WindowMinutes, long? ResetsAt);
 
     public sealed record CodexSession(

@@ -48,7 +48,6 @@ window.PanelSettingsRouting = function (d) {
       if (on && !w.installed) extra = t("wkOnButMissing");
     } else {
       who = w.state === "ok" ? t("wkGeminiCli", w.version) : w.state === "checking" ? t("wkChecking") : t("wkNotInstalled", "Antigravity CLI");
-      if (w.account) who += " · " + w.account;
       if (w.apiKey) who += " · " + t("wkGeminiKey");
       if (on && w.state === "none" && !w.apiKey) extra = t("wkOnButMissing");
       // Antigravity CLI ile Gemini API anahtarı ayrı yollardır; ikisinden biri işçiyi çalıştırır (Routing.cs).
@@ -59,12 +58,19 @@ window.PanelSettingsRouting = function (d) {
       <div class="set-card-top"><span class="set-logo">${id === "codex" ? "◎" : "✦"}</span>
         <div class="set-card-id"><div class="set-name">${name}</div><div class="set-who">${esc(who)}</div></div>
         <button type="button" class="wk-switch" role="switch" aria-checked="${on}" aria-label="${esc(id === "codex" ? "Codex" : "Gemini")}" data-wk="${id}"><i></i></button></div>
-      <dl class="key-facts"><div><dt>${esc(t("wkDoLbl"))}</dt><dd>${esc(t(id === "codex" ? "wkCodexUse" : "wkGeminiUse"))}</dd></div>
+      <dl class="key-facts">${linkedRow(id, w)}<div><dt>${esc(t("wkDoLbl"))}</dt><dd>${esc(t(id === "codex" ? "wkCodexUse" : "wkGeminiUse"))}</dd></div>
         <div><dt>${esc(t("wkDontLbl"))}</dt><dd>${esc(t(id === "codex" ? "wkCodexDont" : "wkGeminiDont"))}</dd></div></dl>
       ${hub.stages(workerStages(id, w))}
       ${w.job ? `<p class="wk-job-count">${esc(t("wkJobCount", w.job.weekCount, w.job.weekOkCount, w.job.hasMore ? "200+" : w.job.totalCount))}</p>` : ""}
       ${id === "gemini" ? quotaRows(w) : ""}${id === "gemini" && w.accountSwitch ? accountRows(w) : ""}
       ${extra ? `<p class="set-msg" data-kind="warn">${esc(extra)}</p>` : ""}${setupBlock(id, w)}${btn}</div>`;
+  }
+
+  // Bağlı hesap: işçinin girişli olduğu e-posta (Codex auth.json, Gemini Windows kimlik kasası); kurulu değilse satır yok.
+  function linkedRow(id, w) {
+    if (id === "codex" ? !w.installed : w.state !== "ok") return "";
+    const v = w.account ? `<b class="wk-linked">${esc(w.account)}</b>` : esc(t(id === "gemini" && w.accountSwitch ? "wkLinkedNone" : "wkLinkedUnknown"));
+    return `<div><dt>${esc(t("wkLinkedLbl"))}</dt><dd>${v}</dd></div>`;
   }
 
   function quotaRows(w) {
@@ -89,7 +95,7 @@ window.PanelSettingsRouting = function (d) {
     const ago = (ms) => t("since", hub.dur(Date.now() - ms));
     if (id === "codex") {
       if (!w.installed) return [["no", t("wkStNotInstalled")]];
-      const s = [["ok", t("wkStInstalled")], w.plan ? ["ok", t("wkStLoggedIn")] : ["no", t("wkStNoLogin")]];
+      const s = [["ok", t("wkStInstalled")], w.account ? ["ok", t("wkAccountStage", w.account)] : w.plan ? ["ok", t("wkStLoggedIn")] : ["no", t("wkStNoLogin")]];
     const j = w.job;
     if (!j) s.push(["unk", t("wkStNoJob")]);
     else if (j.lastExit === 0) s.push(["ok", t("wkStJobOk", ago(j.lastAt))]);

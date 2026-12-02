@@ -2,6 +2,9 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## Yayınlanmamış (0.29.0)
+- **Ayarlar → Yapay zekâ işçileri: hangi hesap bağlı.** Codex ve Gemini kartlarının ilk satırı "Hesap: <e-posta>". Codex'te e-posta `~/.codex/auth.json` kimlik belirtecinden okunur (belirteç API'ye ve log'a girmez), aşama satırı da "Giriş: <e-posta>" olur; Gemini'de girişli agy hesabı, giriş yoksa "Giriş yok". Test: `tools/ayarlar_ui_test.sh` (sahte auth.json).
+
 ## 0.28.0 — 2026-12-02
 - **Ana ekran: tüm yapay zekâ kotaları üstte aynı biçimde.** Codex ve Gemini kotası, Claude hesaplarının yanında aynı küçük halkalarla (kalan %, pencere, yenilenmeye kalan süre; üzerine gelince yenilenme saati) görünür. Codex'in eski ayrı halkası kaldırıldı; yenilenme anı geçmiş bayat yüzde dolu sayılır.
 - **İşçi kartı metinleri:** Gemini mail ve belge taslağı da yazar (Claude denetler); Codex ve Gemini mail göndermez, yayın yapmaz.

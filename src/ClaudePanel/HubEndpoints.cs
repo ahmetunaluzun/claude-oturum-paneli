@@ -151,7 +151,7 @@ public static class HubEndpoints
         var g = Workers.Gemini();
         return new
         {
-            codex = new { enabled = Workers.Enabled("codex"), installed = CodexSessions.Installed, plan, version, job = WorkerJobs.Last("codex") },
+            codex = new { enabled = Workers.Enabled("codex"), installed = CodexSessions.Installed, plan, version, account = CodexSessions.AccountEmail(), job = WorkerJobs.Last("codex") },
             gemini = new { enabled = Workers.Enabled("gemini"), state = g.State, version = g.Version, apiKey = ApiKeys.Has("gemini"), job = WorkerJobs.Last("gemini"),
                 quota = g.Quota?.Select(q => new { name = q.Name, window = q.Window, remaining = q.Remaining, resetAt = q.ResetAt }), account = GeminiAccounts.Active(), accounts = GeminiAccounts.Saved(), accountSwitch = GeminiAccounts.Supported }
         };

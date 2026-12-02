@@ -42,6 +42,8 @@ py -3.13 tools/sahte_anahtar.py "$KPORT" "$TW\\anahtar.log" >/dev/null 2>&1 & # 
 for _ in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$KPORT/x" && break; sleep 0.2; done
 # Yapay zekâ işçileri: sahte Codex ağacı (tools/codex_ortam.py), gerçek gemini yerine sürüm yazan sahte betik
 py -3.13 -I tools/codex_ortam.py "$TW\\codex" kur >/dev/null
+# Codex girişli hesap: auth.json id_token gövdesinde yalnız e-posta (imzasız sahte JWT)
+printf '{"tokens":{"id_token":"e30.%s.x"}}' "$(printf '{"email":"codex@ornek.com"}' | base64 -w0 | tr '+/' '-_' | tr -d =)" > "$T/codex/auth.json"
 printf '@echo off\r\nif "%%1"=="usage" (echo {"command":{"data":{"groups":[{"name":"Gemini Models","buckets":[{"id":"gemini-weekly","name":"Weekly Limit Remaining","window":"weekly","remaining_fraction":0.2384,"reset_time":"2026-12-08T07:05:02Z"}]}]}}}) else (echo 0.1.7)\r\n' > "$T/gemini.cmd"
 # Codex iş özetleri (codex_isci.py biçimi): 2 saat önce başarılı, 30 dk önce başarısız (çıkış 1), bir de bozuk dosya
 mkdir -p "$T/data/codex-isler"
