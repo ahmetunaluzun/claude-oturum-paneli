@@ -52,20 +52,20 @@
       </div>
       <p class="filter-note" id="filterNote" hidden><span id="filterText"></span> <button type="button" class="btn small" id="filterClear" data-i18n="clearSearch"></button></p>
       <section class="lane" data-lane="idle">
-        <h2><span class="dot idle"></span><span data-i18n="laneIdle"></span><span class="count" id="countIdle">0</span>
+        <h2><button type="button" class="lane-fold" data-fold="idle" data-i18n-title="laneFold"><span class="dot idle"></span><span data-i18n="laneIdle"></span><span class="count" id="countIdle">0</span><i class="fu-chev" aria-hidden="true"></i></button>
           <button type="button" class="btn small lane-action" id="btnResumeAll" data-i18n="resumeAll" data-i18n-title="resumeAllHint" hidden></button>
           <button type="button" class="btn small lane-action" id="btnBulk" aria-haspopup="menu" hidden><span class="lbl" data-i18n="bulkMenu"></span><span class="lbl-short" aria-hidden="true">⋯</span></button></h2>
         <p class="hint" data-i18n="laneIdleHint"></p>
         <div class="cards" id="cardsIdle"></div>
       </section>
       <section class="lane" data-lane="busy">
-        <h2><span class="dot busy"></span><span data-i18n="laneBusy"></span><span class="count" id="countBusy">0</span></h2>
+        <h2><button type="button" class="lane-fold" data-fold="busy" data-i18n-title="laneFold"><span class="dot busy"></span><span data-i18n="laneBusy"></span><span class="count" id="countBusy">0</span><i class="fu-chev" aria-hidden="true"></i></button></h2>
         <p class="hint" data-i18n="laneBusyHint"></p>
         <div class="cards" id="cardsBusy"></div>
       </section>
       <!-- Codex oturumları, salt okuma (codex.js); Codex kurulu değilse ya da açık oturum yoksa gizli -->
       <section class="lane codex-lane" id="codexLane" hidden>
-        <h2><span class="dot codex-dot"></span><span data-i18n="codexLane"></span><span class="count" id="countCodex">0</span></h2>
+        <h2><button type="button" class="lane-fold" data-fold="codex" data-i18n-title="laneFold"><span class="dot codex-dot"></span><span data-i18n="codexLane"></span><span class="count" id="countCodex">0</span><i class="fu-chev" aria-hidden="true"></i></button></h2>
         <p class="hint" data-i18n="codexLaneHint"></p>
         <div class="cards" id="cardsCodex"></div>
       </section>

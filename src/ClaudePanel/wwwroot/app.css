@@ -1101,3 +1101,29 @@ html.selecting .codex-card { opacity: .5; }
   .abj-wait .link, .abj-foot[data-has="1"] { min-height: 32px; padding: 0 6px; }
   .abj-pop .abj-sname { min-height: 32px; }
 }
+
+/* ---- Telefon: açılır-kapanır şeritler + tek satır bekleyen kart (0.29.0) ----
+   Masaüstünde şerit başlık düğmesi görünmez (display: contents), kart ayrıntı düğmesi yok. */
+.lane-fold { display: contents; }
+.lane-fold .fu-chev, .card-fold { display: none; }
+@media (max-width: 640px) {
+  .lane-fold { display: flex; align-items: center; gap: 10px; min-height: 40px; margin: 0; padding: 0 6px 0 0; background: none; border: 0;
+    border-radius: 10px; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
+  .lane-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .lane-fold .fu-chev { display: block; }
+  .lane-fold[aria-expanded="true"] .fu-chev { transform: rotate(45deg); }
+  .lane.folded .hint, .lane.folded .cards { display: none; }
+
+  .card:not(.codex-card)[data-lane="idle"] .card-fold { display: grid; place-items: center; flex: none; width: 36px; height: 36px; margin: -6px -8px -6px -4px;
+    padding: 0; background: none; border: 0; border-radius: 8px; color: inherit; cursor: pointer; }
+  .card:not(.codex-card)[data-lane="idle"] .card-fold .fu-chev { display: block; margin: 0 0 3px; }
+  .card:not(.codex-card)[data-lane="idle"].open .card-fold .fu-chev { transform: rotate(45deg); margin: 3px 0 0; }
+  .card:not(.codex-card)[data-lane="idle"]:not(.open) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "top act" "meta act";
+    column-gap: 10px; row-gap: 2px; align-items: center; padding: 10px 10px 10px 16px; }
+  .card:not(.codex-card)[data-lane="idle"]:not(.open) > .card-top { grid-area: top; gap: 8px; }
+  .card:not(.codex-card)[data-lane="idle"]:not(.open) > .meta { grid-area: meta; }
+  .card:not(.codex-card)[data-lane="idle"]:not(.open) > .card-actions { grid-area: act; margin-top: 0; flex-wrap: nowrap; gap: 6px; }
+  .card:not(.codex-card)[data-lane="idle"]:not(.open) > .task-chip { grid-column: 1 / -1; }
+  .card:not(.codex-card)[data-lane="idle"]:not(.open) :is(.path, .abj-chip, .proj-multi, .last, .tool, .ctx, .model-slot, .kind-badge, .reason, .age, .conv-btn, .card-actions .sp) { display: none; }
+  .card:not(.codex-card)[data-lane="idle"]:not(.open) .name { font-size: 15px; }
+}

@@ -195,6 +195,30 @@ check("390 kalabalık kota kapalı: özet tek satır", await ev(`[...document.qu
 await shot("390_kota_kapali");
 await ev(`window.__crowd = false`);
 
+// ---- 5b. Telefon: tek satır bekleyen kart + açılır-kapanır şeritler (0.29.0) ----
+const KC = `document.querySelector('.card[data-lane="idle"]:not(.codex-card)')`;
+await until(`!!${KC}`, 8000);
+await ev(`${KC}.scrollIntoView({ block: "center" })`);
+check("390 bekleyen kart: tek satır (≤ 72 px), ad + süre + ana düğme görünür, konuşma düğmesi/yol/son mesaj gizli", await ev(`(() => { const c = ${KC}, r = c.getBoundingClientRect();
+  const shown = (s) => { const e = c.querySelector(s); return !!e && !e.hidden && e.getBoundingClientRect().height > 0; };
+  return [r.height <= 72, shown(".name"), shown(".state-time"), shown(".card-actions .btn.primary, .card-actions .btn"), shown(".card-fold"), shown(".conv-btn"), shown(".last"), shown(".ctx")]; })()`),
+  [true, true, true, true, true, false, false, false]);
+await shot("390_kart_tek_satir");
+await ev(`${KC}.querySelector(".card-fold").click()`);
+check("390 bekleyen kart: ⌄ ayrıntıyı açar, konuşma çekmecesi açılmaz", await ev(`[${KC}.classList.contains("open"), ${KC}.querySelector(".card-fold").getAttribute("aria-expanded"),
+  !!${KC}.querySelector(".conv-btn").getBoundingClientRect().height, document.body.classList.contains("drawer-open")]`), [true, "true", true, false]);
+await shot("390_kart_acik");
+await ev(`${KC}.querySelector(".card-fold").click()`);
+await ev(`document.querySelector('.lane-fold[data-fold="idle"]').click()`);
+await ev(`document.querySelector('.lane-fold[data-fold="codex"]').click()`);
+check("390 şerit kapandı: kartlar gizli, sayaç görünür, tercih kalıcı", await ev(`[document.querySelector("#cardsIdle").getBoundingClientRect().height, document.querySelector("#cardsCodex").getBoundingClientRect().height,
+  document.querySelector("#countIdle").getBoundingClientRect().height > 0, document.querySelector('.lane-fold[data-fold="idle"]').getAttribute("aria-expanded"),
+  JSON.parse(localStorage.getItem("panel.settings")).laneFold]`), [0, 0, true, "false", { idle: true, codex: true }]);
+await ev(`window.scrollTo(0, 0); document.body.scrollTop = 0`);
+await shot("390_serit_kapali");
+await ev(`document.querySelector('.lane-fold[data-fold="idle"]').click(); document.querySelector('.lane-fold[data-fold="codex"]').click()`);
+check("390 şerit yeniden açıldı", await ev(`document.querySelector("#cardsIdle").getBoundingClientRect().height > 0 && document.querySelector("#cardsCodex").getBoundingClientRect().height > 0`), true);
+
 // ---- 6. Kota yenilenmiş: bayat yüzde gösterilmez ----
 ortam("kota", "reset");
 check("kota yenilendi: bayat yüzde yerine dolu", await until(`document.querySelector('${CQ} .ring b')?.textContent === "%100"`), true);
@@ -212,6 +236,9 @@ check("EN: şerit başlığı", await ev(`[document.querySelector("#codexLane h2
 check("EN: kart", await ev(`[...document.querySelector(".codex-card").querySelectorAll(".codex-state, .card-actions > *")].map(e => e.textContent)`),
   ["working", "Conversation", "Open folder", "Session open · resume command once it's closed"]);
 check("EN: son yazma", await ev(`/^last write \\d+ (s|min) ago$/.test(document.querySelector(".codex-card .codex-age").textContent)`), true);
+await ev(`document.querySelector('.lane-fold[data-fold="codex"]').click()`);
+check("1280: şerit başlığı katlamaz, ok ve kart ⌄ görünmez", await ev(`[document.querySelector("#cardsCodex").getBoundingClientRect().height > 0,
+  document.querySelector(".lane-fold .fu-chev").getBoundingClientRect().height, [...document.querySelectorAll(".card-fold")].every(b => b.getBoundingClientRect().height === 0)]`), [true, 0, true]);
 check("EN: kota", await quota(), { name: "Codex Go", rings: [["97%", "Month", "ok"]] });
 await setView("recent");
 await until(`document.querySelectorAll(".codex-recent").length === 3`);

@@ -284,12 +284,20 @@
     }
   }
 
+  const openCards = new Set();
+  function paintFold(card) {
+    const on = openCards.has(card.dataset.id), b = card.querySelector(".card-fold");
+    card.classList.toggle("open", on);
+    b.setAttribute("aria-expanded", on);
+    b.title = t("cardFold");
+  }
+
   function buildCard() {
     const el = document.createElement("article");
     el.className = "card";
     el.tabIndex = 0;
     el.innerHTML = `
-      <div class="card-top"><span class="status-dot"></span><span class="sel-box" aria-hidden="true"></span><h3 class="name"></h3><span class="model-slot"></span><span class="badge night-badge" hidden></span><span class="badge kind-badge"></span></div>
+      <div class="card-top"><span class="status-dot"></span><span class="sel-box" aria-hidden="true"></span><h3 class="name"></h3><span class="model-slot"></span><span class="badge night-badge" hidden></span><span class="badge kind-badge"></span><button type="button" class="card-fold"><i class="fu-chev" aria-hidden="true"></i></button></div>
       <p class="path"></p>
       <p class="abj-chip" hidden></p>
       <button type="button" class="proj-multi" hidden></button>
@@ -311,6 +319,13 @@
       if (e.key === " " && A.selecting()) { e.preventDefault(); A.toggle(cur()); }
     });
     el.querySelector(".task-cancel").addEventListener("click", (e) => { e.stopPropagation(); A.cancelTask(cur()); });
+    // Telefonda bekleyen kart tek satır; ⌄ ayrıntıyı (son mesaj, bağlam, diğer düğmeler) açar. Kart kendisi konuşmayı açar.
+    el.querySelector(".card-fold").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const id = el.dataset.id;
+      openCards.has(id) ? openCards.delete(id) : openCards.add(id);
+      paintFold(el);
+    });
     el.querySelector(".proj-multi").addEventListener("click", (e) => { e.stopPropagation(); projectMenu(e.currentTarget, cur()); });
     // Onay kutusu (fare kartın üstündeyken görünür) seçim kipini açar.
     el.querySelector(".sel-box").addEventListener("click", (e) => { e.stopPropagation(); A.toggle(cur()); });
@@ -355,6 +370,7 @@
     nb.title = s.night === "decision" ? t("nightDecisionHint") : "";
     B.paintCard(card, s);
     updateCardDetails(card, s);
+    paintFold(card);
   }
 
   // Kart rozeti: nerede açık (+ birden çok sanal masaüstü varsa hangisi). Panel oturumunda rozet yok.
@@ -424,7 +440,7 @@
       box.dataset.sig = sig;
       const conv = document.createElement("button");
       conv.type = "button";
-      conv.className = "btn small";
+      conv.className = "btn small conv-btn";
       conv.textContent = t("openConv");
       conv.addEventListener("click", (e) => { e.stopPropagation(); openDrawer(items.find(x => x.id === card.dataset.id)); });
       A.fillActions(box, s, false, [conv]);
@@ -544,6 +560,23 @@
     $("usage").classList.toggle("open", settings.usageOpen);
     b.setAttribute("aria-expanded", String(settings.usageOpen));
   });
+  // Telefonda şeritler (Sizi bekliyor / Çalışıyor / Codex) başlığa dokununca kapanır; tercih saklanır (settings.laneFold).
+  // Masaüstünde başlık düğmesi görünmez (display: contents), tık bir şey yapmaz.
+  const phone = matchMedia("(max-width: 640px)");
+  function paintLanes() {
+    document.querySelectorAll(".lane-fold").forEach(b => {
+      const shut = !!settings.laneFold?.[b.dataset.fold];
+      b.closest(".lane").classList.toggle("folded", shut);
+      b.setAttribute("aria-expanded", String(!shut));
+    });
+  }
+  document.querySelectorAll(".lane-fold").forEach(b => b.addEventListener("click", () => {
+    if (!phone.matches) return;
+    settings.laneFold = Object.assign({}, settings.laneFold, { [b.dataset.fold]: !settings.laneFold?.[b.dataset.fold] });
+    save();
+    paintLanes();
+  }));
+  paintLanes();
   function miniRing(label, w, len) {
     if (!w || w.used == null) return "";
     const left = Math.max(0, Math.min(100, 100 - w.used));
