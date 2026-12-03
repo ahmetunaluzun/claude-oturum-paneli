@@ -16,10 +16,11 @@ def ziple(surum: str, rid: str) -> Path:
     hedef = DIST / f"ClaudePanel-{surum}-{rid}.zip"
     ust = f"ClaudePanel-{rid}"
     # publish klasörüne tüm platformların kitaplıkları ve .pdb de düşer: yalnız bu mimarininkiler (runtimes/macos-<mimari>) girer.
+    # desktop.ini: Google Drive eşitlemesi her klasöre bırakıyor; 0.29.0 zip'ine girmişti (03.12.2026).
     mac = "macos-" + rid.removeprefix("osx-")
     def girsin(p: Path) -> bool:
         r = p.relative_to(kaynak).parts
-        return p.suffix != ".pdb" and (r[0] != "runtimes" or r[1] == mac)
+        return p.suffix != ".pdb" and p.name.lower() != "desktop.ini" and (r[0] != "runtimes" or r[1] == mac)
     dosyalar = sorted(p for p in kaynak.rglob("*") if p.is_file() and girsin(p))
     dosyalar.append(KOK / "MAC_TEST.md")
     with zipfile.ZipFile(hedef, "w", zipfile.ZIP_DEFLATED) as z:
