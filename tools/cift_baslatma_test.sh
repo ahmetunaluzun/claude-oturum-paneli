@@ -85,7 +85,8 @@ if [ -x "$CHROME" ] && command -v node >/dev/null; then
   else
     check "hata ayıklama portu bizim Chrome'umuzun" "$OWN" True
   fi
-  pwsh -NoProfile -c "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Where-Object { \$_.CommandLine -like '*$TW\\chrome*' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }"
+  # Chrome öldürülürken alt süreç açabiliyor (03.12.2026: 13 süreç kaldı); hiç kalmayana kadar tekrarla (en çok 10 sn)
+  pwsh -NoProfile -c "for(\$i=0;\$i -lt 20;\$i++){ \$p=@(Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Where-Object { \$_.CommandLine -like '*$TW\\chrome*' }); if(\$p.Count -eq 0){break}; \$p | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep -Milliseconds 500 }"
 else
   echo "ATLANDI  tarayıcı bölümü (Chrome ya da node yok)"
 fi

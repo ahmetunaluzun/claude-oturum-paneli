@@ -47,7 +47,7 @@ public static partial class Workers
     {
         lock (Gate)
         {
-            var every = gemini.State != "ok" || gemini.Account is null || Exhausted(gemini.Quota) ? GeminiRetry : GeminiEvery;
+            var every = Interval();
             var changed = gemini.State != "checking" && GeminiAccounts.Supported
                 && !string.Equals(GeminiAccounts.Active(), gemini.Account, StringComparison.OrdinalIgnoreCase);
             if (geminiTask is null && (changed || DateTime.UtcNow - geminiAt > every)) StartProbe();
@@ -56,6 +56,8 @@ public static partial class Workers
     }
 
     static readonly TimeSpan GeminiRetry = TimeSpan.FromMinutes(1);
+    /// <summary>Şu anki duruma göre yeniden okuma aralığı (Gate altında çağrılır): sorunlu durumda sık, sağlıklıyken seyrek.</summary>
+    static TimeSpan Interval() => gemini.State != "ok" || gemini.Account is null || Exhausted(gemini.Quota) ? GeminiRetry : GeminiEvery;
     // Kotası biten hesap → yenilenme zamanı; bu süre dolmadan o hesaba otomatik geçilmez.
     static readonly Dictionary<string, DateTimeOffset> spent = new(StringComparer.OrdinalIgnoreCase);
 
@@ -100,7 +102,7 @@ public static partial class Workers
                 // agy ara sıra zaman aşımına düşüyor (makine yoğunken); kurulu olduğu bilinen aracı "kurulu değil" gösterme,
                 // son bilinen durumu hesabı tazeleyerek tut, bir dakika sonra yeniden dene.
                 gemini = info ?? (gemini.State == "ok" ? gemini with { Account = GeminiAccounts.Active() } : new("none", null, null, GeminiAccounts.Active()));
-                geminiAt = info is null ? DateTime.UtcNow - GeminiEvery + GeminiRetry : DateTime.UtcNow; geminiTask = null;
+                geminiAt = info is null ? DateTime.UtcNow - Interval() + GeminiRetry : DateTime.UtcNow; geminiTask = null; // 03.12: Interval() Retry iken eski formül hemen yeniden deniyordu
             }
         });
         geminiTask = t;

@@ -2,7 +2,8 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
-## Yayınlanmamış (0.29.0)
+## 0.29.0 — 2026-12-03
+- **Düzeltme: agy yanıt vermeyince panel onu durmadan yeniden çalıştırıyordu.** Zaman aşımından sonra bir dakika beklenmesi gerekirken her durum isteğinde yeni `agy --version` başlıyor, "Yeniden dene" de asılı denemeyi bekliyordu. Test: `tools/yonlendirme_test.sh` (34/34).
 - **Ayarlar → Yapay zekâ işçileri: hangi hesap bağlı.** Codex ve Gemini kartlarının ilk satırı "Hesap: <e-posta>". Codex'te e-posta `~/.codex/auth.json` kimlik belirtecinden okunur (belirteç API'ye ve log'a girmez), aşama satırı da "Giriş: <e-posta>" olur; Gemini'de girişli agy hesabı, giriş yoksa "Giriş yok". Test: `tools/ayarlar_ui_test.sh` (sahte auth.json).
 - **Düzeltme: durdurulan arka plan işi "çalışıyor" kalıyordu.** Claude'un TaskStop ile durdurduğu komut/alt ajan kayıtta bitiş bildirimi bırakmıyor; panel onu sonsuza dek çalışıyor sayıyor, "işler bitince yeniden başlat" hiç gerçekleşmiyordu (02.12'de canlıda yaşandı). Artık TaskStop sonuç satırı da işi bitirir. Test: `tools/arkaplan_test.sh`.
 - **Gemini: yeni giriş ve kota kendiliğinden algılanır.** Kullanıcı agy'de başka hesapla giriş yapınca panel bir dakika içinde yeni hesabı görür ve kaydeder; giriş yokken, kota bitmişken ya da agy yanıt vermezken bir dakikada bir yeniden bakar (eskiden 10 dk). Etkin hesabın kotası bitince kotası olan kayıtlı diğer hesaba kendisi geçer (log'a yazılır). `agy --version` zaman aşımı artık "kurulu değil" göstermiyor, son bilinen durum kalır.
