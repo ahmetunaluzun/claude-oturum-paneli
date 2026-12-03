@@ -814,10 +814,10 @@ html.selecting .card { cursor: pointer; }
 }
 
 /* ---- Dikte düğmesi (0.8.13): kayıtta kırmızı nabız, çeviride soluk ---- */
-#dMic.rec { color: #fff; background: var(--danger); border-color: var(--danger); opacity: 1; animation: micPulse 1.2s ease-in-out infinite; }
+#dMic.rec, #fMic.rec { color: #fff; background: var(--danger); border-color: var(--danger); opacity: 1; animation: micPulse 1.2s ease-in-out infinite; }
 #dMic.wait { opacity: .6; cursor: progress; }
 @keyframes micPulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--danger) 30%, transparent); } }
-@media (prefers-reduced-motion: reduce) { #dMic.rec { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #dMic.rec, #fMic.rec { animation: none; } }
 
 /* Takip sekmesi */
 .fu-head { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
@@ -1127,3 +1127,8 @@ html.selecting .codex-card { opacity: .5; }
   .card:not(.codex-card)[data-lane="idle"]:not(.open) :is(.path, .abj-chip, .proj-multi, .last, .tool, .ctx, .model-slot, .kind-badge, .reason, .age, .conv-btn, .card-actions .sp) { display: none; }
   .card:not(.codex-card)[data-lane="idle"]:not(.open) .name { font-size: 15px; }
 }
+
+/* Yeni oturum penceresi: görev kutusunun altında 📎 Dosya ekle + 🎤 Sesle yaz (0.29.0) */
+.prompt-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: -4px; }
+.prompt-tools .btn { display: inline-flex; align-items: center; gap: 6px; }
+#fMic.wait { opacity: .7; }

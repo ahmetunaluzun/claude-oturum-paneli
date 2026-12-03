@@ -458,6 +458,11 @@
       <label><span data-i18n="task"></span>
         <textarea id="fPrompt" rows="5" required data-i18n-ph="taskPh"></textarea>
       </label>
+      <div class="prompt-tools">
+        <button type="button" class="btn small" id="fAttach"><span class="ic" aria-hidden="true">📎</span> <span data-i18n="pastePath"></span></button>
+        <input type="file" id="fFile" multiple hidden>
+        <button type="button" class="btn small" id="fMic" data-i18n-title="mic"><span class="ic" aria-hidden="true">🎤</span> <span data-i18n="mic"></span></button>
+      </div>
       <div class="seg local-only" id="fWhere">
         <button type="button" data-where="panel" class="active"><b data-i18n="wherePanel"></b><small data-i18n="wherePanelHint"></small></button>
         <button type="button" data-where="bg"><b data-i18n="whereBg"></b><small data-i18n="whereBgHint"></small></button>

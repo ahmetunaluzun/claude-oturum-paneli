@@ -1813,13 +1813,14 @@
   // Ses tarayıcıda ham olarak kaydedilir, 16 kHz tek kanal WAV'a çevrilip panele gönderilir; panel bu bilgisayarda
   // Whisper ile yazıya çevirir (ses dış servise gitmez, her cihazda aynı motor). Model ilk kullanımda bir kez iner.
   const DICT_MAX_MS = 290_000; // sunucu sınırı 5 dk
-  const dict = { state: "idle", ctx: null, stream: null, chunks: [], rate: 48000, timer: 0, poll: 0 };
+  // btn/target: hangi 🎤 basıldı, yazı hangi kutuya düşecek (konuşma kutusu dInput ya da yeni oturum görevi fPrompt).
+  const dict = { state: "idle", ctx: null, stream: null, chunks: [], rate: 48000, timer: 0, poll: 0, btn: null, target: null };
   function setMic(state) {
     dict.state = state;
-    const b = $("dMic");
+    const b = dict.btn || $("dMic");
     b.classList.toggle("rec", state === "rec");
     b.classList.toggle("wait", state === "wait");
-    b.textContent = state === "rec" ? "⏹" : state === "wait" ? "⏳" : "🎤";
+    (b.querySelector(".ic") || b).textContent = state === "rec" ? "⏹" : state === "wait" ? "⏳" : "🎤";
     b.title = t(state === "rec" ? "micStop" : state === "wait" ? "micWorking" : "mic");
   }
   function wavFrom(chunks, inRate) {
@@ -1858,7 +1859,7 @@
     dict.poll = setInterval(async () => {
       let s2;
       try { s2 = await getJson("/api/dictation"); } catch { return; }
-      if (s2.downloading) { $("dMic").title = t("micDownloading", pct(s2)); return; }
+      if (s2.downloading) { (dict.btn || $("dMic")).title = t("micDownloading", pct(s2)); return; }
       clearInterval(dict.poll);
       setMic("idle");
       toast(s2.ready ? t("micModelDone") : t("micModelFail", s2.error || ""), s2.ready ? "ok" : "warn");
@@ -1904,17 +1905,25 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { toast(t(data.error === "model" ? "micModelFail" : "micError", ""), "warn"); return; }
-      const el = $("dInput"), text = (data.text || "").trim();
+      const el = dict.target || $("dInput"), text = (data.text || "").trim();
       if (!text) { toast(t("micEmpty"), "warn"); return; }
       const before = el.value.slice(0, el.selectionStart ?? el.value.length);
       insertAtCursor(el, (before && !/\s$/.test(before) ? " " : "") + text);
     } catch { toast(t("micError", ""), "warn"); }
     finally { setMic("idle"); }
   }
-  $("dMic").addEventListener("click", () => {
-    if (dict.state === "rec") micStop();
-    else if (dict.state === "idle") micStart().catch(() => { micRelease(); setMic("idle"); toast(t("micError", ""), "warn"); });
-  });
+  function bindMic(btn, target) {
+    btn.addEventListener("click", () => {
+      if (dict.state === "rec") { if (dict.btn === btn) micStop(); return; }
+      if (dict.state !== "idle") return;
+      dict.btn = btn; dict.target = target;
+      micStart().catch(() => { micRelease(); setMic("idle"); toast(t("micError", ""), "warn"); });
+    });
+  }
+  bindMic($("dMic"), $("dInput"));
+  bindMic($("fMic"), $("fPrompt"));
+  // Yeni oturum penceresi kayıt sürerken kapanırsa mikrofon bırakılır.
+  $("dlgNew").addEventListener("close", () => { if (dict.btn === $("fMic") && dict.state === "rec") { micRelease(); setMic("idle"); } });
   async function pastePaths(el) {
     const r = await api("/api/clipboard-paths");
     const paths = r.data?.paths || [];
@@ -1925,7 +1934,7 @@
     }
     return false;
   }
-  $("dInput").addEventListener("paste", async (e) => {
+  const onPaste = (box) => async (e) => {
     const items = [...(e.clipboardData?.items || [])];
     const img = items.find(i => i.kind === "file" && i.type.startsWith("image/"));
     const text = e.clipboardData?.getData("text");
@@ -1933,12 +1942,14 @@
       e.preventDefault();
       const file = img.getAsFile();
       const res = await fetch("/api/paste-image", { method: "POST", headers: { "X-Panel-Token": TOKEN, "Content-Type": file.type }, body: file });
-      if (res.ok) { const d = await res.json(); insertAtCursor($("dInput"), quote(d.path) + " "); toast(t("imageSaved")); }
+      if (res.ok) { const d = await res.json(); insertAtCursor(box, quote(d.path) + " "); toast(t("imageSaved")); }
       else toast(t("err_generic"), "warn");
       return;
     }
-    if (!text) { e.preventDefault(); if (!(await pastePaths($("dInput")))) toast(t("nothingToPaste"), "warn"); }
-  });
+    if (!text) { e.preventDefault(); if (!(await pastePaths(box))) toast(t("nothingToPaste"), "warn"); }
+  };
+  $("dInput").addEventListener("paste", onPaste($("dInput")));
+  $("fPrompt").addEventListener("paste", onPaste($("fPrompt")));
   // 📎: dosya seçici (masaüstü ve telefon). Seçilen dosyalar panel veri klasörüne (pastes) özgün adıyla kopyalanır,
   // yolları mesaja eklenir; Claude dosyayı yoldan okur. Panodaki yol/resim yapıştırma Ctrl+V ile sürer.
   const MAX_UPLOAD = 20_000_000; // sunucudaki /api/paste-image sınırıyla aynı
@@ -1949,19 +1960,20 @@
     if (!res.ok) { toast(t("err_generic"), "warn"); return null; }
     return (await res.json()).path;
   }
-  $("dFile").addEventListener("change", async (e) => {
-    const files = [...(e.target.files || [])];
-    e.target.value = "";
-    const paths = [];
-    for (const f of files) { const p = await uploadFile(f); if (p) paths.push(p); }
-    if (!paths.length) return;
-    insertAtCursor($("dInput"), paths.map(quote).join(" ") + " ");
-    toast(t("filesAttached", paths.length));
-  });
-  $("dPastePath").addEventListener("click", () => $("dFile").click());
-  $("fPrompt").addEventListener("paste", async (e) => {
-    if (!e.clipboardData?.getData("text")) { e.preventDefault(); await pastePaths($("fPrompt")); }
-  });
+  function bindAttach(btn, input, box) {
+    input.addEventListener("change", async (e) => {
+      const files = [...(e.target.files || [])];
+      e.target.value = "";
+      const paths = [];
+      for (const f of files) { const p = await uploadFile(f); if (p) paths.push(p); }
+      if (!paths.length) return;
+      insertAtCursor(box, paths.map(quote).join(" ") + " ");
+      toast(t("filesAttached", paths.length));
+    });
+    btn.addEventListener("click", () => input.click());
+  }
+  bindAttach($("dPastePath"), $("dFile"), $("dInput"));
+  bindAttach($("fAttach"), $("fFile"), $("fPrompt"));
 
   // ---- Gece modu ----
   let night = null; // sunucudaki ayar + olaylar (/api/night)

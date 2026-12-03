@@ -11,6 +11,7 @@ Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içinde
 - **Telefonda kota bölümü açılır-kapanır.** Varsayılan kapalı: tek satırda her hesabın en az kalan yüzdesi (azalınca sarı/kırmızı). Dokununca halkalar açılır; tercih tarayıcıda saklanır. Bilgisayar görünümü değişmedi.
 - **Telefonda bekleyen oturum kartı tek satır.** Proje adı, ne kadar beklediği ve ana düğme (Devam et / Panele al) yan yana; son mesaj, bağlam çubuğu ve diğer düğmeler kartın ⌄ okuyla açılır. Karta dokunmak eskisi gibi konuşmayı açar.
 - **Telefonda bölümler açılır-kapanır.** Sizi bekliyor, Çalışıyor ve Codex başlığına dokununca bölüm kapanır, sayaç görünür kalır; tercih tarayıcıda saklanır. Test: `tools/codex_ui_test.sh` (390 px tek satır kart ve kapalı şerit, 1280 px'te değişiklik yok).
+- **Yeni oturum penceresinde 📎 Dosya ekle ve 🎤 Sesle yaz.** Görev kutusunun altındaki düğmeler konuşma kutusundakilerle aynı çalışır: seçilen dosya panel klasörüne kopyalanıp yolu göreve yazılır, dikte bu bilgisayarda yazıya çevrilip göreve eklenir. Görev kutusuna resim yapıştırmak da artık resmi kaydedip yolunu ekliyor. Test: `tools/codex_ui_test.sh` (390 px).
 
 ## 0.28.0 — 2026-12-02
 - **Ana ekran: tüm yapay zekâ kotaları üstte aynı biçimde.** Codex ve Gemini kotası, Claude hesaplarının yanında aynı küçük halkalarla (kalan %, pencere, yenilenmeye kalan süre; üzerine gelince yenilenme saati) görünür. Codex'in eski ayrı halkası kaldırıldı; yenilenme anı geçmiş bayat yüzde dolu sayılır.

@@ -217,7 +217,33 @@ check("390 şerit kapandı: kartlar gizli, sayaç görünür, tercih kalıcı", 
 await ev(`window.scrollTo(0, 0); document.body.scrollTop = 0`);
 await shot("390_serit_kapali");
 await ev(`document.querySelector('.lane-fold[data-fold="idle"]').click(); document.querySelector('.lane-fold[data-fold="codex"]').click()`);
-check("390 şerit yeniden açıldı", await ev(`document.querySelector("#cardsIdle").getBoundingClientRect().height > 0 && document.querySelector("#cardsCodex").getBoundingClientRect().height > 0`), true);
+// ---- 5c. Yeni oturum penceresi: 📎 Dosya ekle + 🎤 Sesle yaz (0.29.0) ----
+await ev(`document.getElementById("btnNew").click()`);
+await until(`document.getElementById("dlgNew").open`, 5000);
+await ev(`document.getElementById("fPrompt").value = "Şuna bak: "`);
+check("390 yeni oturum: 📎 ve 🎤 görünür, ekran içinde, dokunma hedefi ≥ 40 px", await ev(`["fAttach", "fMic"].map(i => { const r = document.getElementById(i).getBoundingClientRect();
+  return r.height >= 40 && r.left >= 0 && r.right <= 390 && document.getElementById(i).textContent.trim(); })`), ["📎 Dosya ekle", "🎤 Sesle yaz"]);
+await ev(`(() => { const dt = new DataTransfer(); dt.items.add(new File(["merhaba"], "not dosyası.txt", { type: "text/plain" }));
+  const f = document.getElementById("fFile"); f.files = dt.files; f.dispatchEvent(new Event("change")); })()`);
+check("390 yeni oturum: seçilen dosyanın yolu görev kutusuna eklendi (tırnaklı, konuşma kutusu boş)", await until(`/^Şuna bak: ".*not dosyası\\.txt" $/.test(document.getElementById("fPrompt").value) && !document.getElementById("dInput").value`, 6000), true);
+// Dikte: model hazır sayılır, ses sahte (osilatör), panelin yazıya çevirmesi taklit edilir; yazı fPrompt'a düşmeli.
+await ev(`(() => { const rf = window.fetch, J = (o) => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json" } });
+  window.fetch = async (u, o = {}) => { const s = String(u);
+    if (s === "/api/dictation" && (o.method || "GET") === "GET") return J({ ready: true });
+    if (s.startsWith("/api/dictation/warm")) return J({});
+    if (s.startsWith("/api/dictation?")) return J({ text: "testi koş" });
+    return rf(u, o); };
+  navigator.mediaDevices.getUserMedia = async () => { const c = new AudioContext(), o = c.createOscillator(), d = c.createMediaStreamDestination(); o.connect(d); o.start(); return d.stream; };
+})()`);
+const gesture = (expr) => send("Runtime.evaluate", { expression: expr, userGesture: true, awaitPromise: true });
+await gesture(`document.getElementById("fMic").click()`);
+check("390 yeni oturum: 🎤 kayıtta (⏹, kırmızı)", await until(`document.getElementById("fMic").classList.contains("rec") && document.querySelector("#fMic .ic").textContent === "⏹"`, 5000), true);
+await sleep(1500);
+await gesture(`document.getElementById("fMic").click()`);
+check("390 yeni oturum: söylenen görev kutusuna yazıldı, düğme 🎤'a döndü, konuşma 🎤'ı etkilenmedi", await until(`document.getElementById("fPrompt").value.endsWith(" testi koş") && document.querySelector("#fMic .ic").textContent === "🎤" && document.getElementById("dMic").textContent === "🎤"`, 6000), true);
+await shot("390_yeni_oturum_ek");
+await ev(`document.getElementById("btnCancel").click()`);
+check("390 şerit yeniden açıldı",await ev(`document.querySelector("#cardsIdle").getBoundingClientRect().height > 0 && document.querySelector("#cardsCodex").getBoundingClientRect().height > 0`), true);
 
 // ---- 6. Kota yenilenmiş: bayat yüzde gösterilmez ----
 ortam("kota", "reset");
