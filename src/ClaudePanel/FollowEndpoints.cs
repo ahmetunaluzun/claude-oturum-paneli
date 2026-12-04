@@ -47,7 +47,7 @@ public static class FollowEndpoints
         object? body = null;
         var (key, repeated) = StartOnce.Run("hosted:" + mode, cwd, req.Prompt, req.ResumeId, () =>
         {
-            var others = guard.SessionsIn(ProjectRoots.Of(cwd), req.ResumeId);
+            var others = guard.SessionsAt(cwd, req.ResumeId);
             if (others.Count == 0 || mode == "force") return hosted.Start(cwd, req.Prompt, model, req.Name, req.ResumeId, account: req.Account);
             var panels = others.Where(s => s.Kind == "panel" && s.Key is not null).ToList();
             if (mode == "send" && hasPrompt && panels.FirstOrDefault(s => s.Status == "idle") is { } idle && hosted.Send(idle.Key!, req.Prompt!))

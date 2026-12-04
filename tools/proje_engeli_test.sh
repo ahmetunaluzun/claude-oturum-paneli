@@ -132,6 +132,32 @@ check "hook: bozuk veri → engelleme yok" "$(hook B Edit "")" 0
 rm "$T/hook/project-sessions.json"
 check "hook: veri dosyası yok → engelleme yok" "$(hook B Edit "")" 0
 
+# ---- tek depoda bağımsız alt klasörler (belge deposu): kardeşler çakışmaz, iç içe olanlar çakışır ----
+BEL=$(esc "$T/projeler/Belgeler"); BA=$(esc "$T/projeler/Belgeler/Ürün A"); BB=$(esc "$T/projeler/Belgeler/Ürün B")
+mkdir -p "$T/projeler/Belgeler/Ürün A/alt" "$T/projeler/Belgeler/Ürün B" "$T/projeler/Belgeler/Ürün AB"
+"${G[@]}" -C "$T/projeler/Belgeler" init -q; echo x > "$T/projeler/Belgeler/Ürün A/a.md"; echo y > "$T/projeler/Belgeler/Ürün B/b.md"
+"${G[@]}" -C "$T/projeler/Belgeler" add -A; "${G[@]}" -C "$T/projeler/Belgeler" commit -q -m "İlk commit"
+check "belge deposu: Ürün A'da oturum açılır" "$(post /api/hosted "{\"cwd\":\"$BA\",\"prompt\":\"BEKLE A işi\"}")" 200
+check "belge deposu: kardeş klasör Ürün B'de oturum açılır (409 değil)" "$(post /api/hosted "{\"cwd\":\"$BB\",\"prompt\":\"BEKLE B işi\"}")" 200
+check "belge deposu: adı benzeyen kardeş (Ürün AB) da açılır" "$(post /api/hosted "{\"cwd\":\"$(esc "$T/projeler/Belgeler/Ürün AB")\",\"prompt\":\"AB işi\"}")" 200
+check "belge deposu: Ürün A'nın alt klasörü 409, listede yalnız Ürün A" "$(post /api/hosted "{\"cwd\":\"$(esc "$T/projeler/Belgeler/Ürün A/alt")\",\"prompt\":\"alt işi\"}") $(j "[s['cwd'].endswith('Ürün A') for s in d['sessions']]")" "409 [True]"
+check "belge deposu: depo kökü 409 (üç oturumu da kapsar)" "$(post /api/hosted "{\"cwd\":\"$BEL\",\"prompt\":\"kök işi\"}") $(j "len(d['sessions'])")" "409 3"
+# 200 yolu terminal penceresi açar; yalnız çakışma yolu denenir.
+check "belge deposu: arka plan oturumu (/api/sessions) iç içe klasörde 409, yalnız Ürün A listede" "$(post /api/sessions "{\"cwd\":\"$(esc "$T/projeler/Belgeler/Ürün A/alt")\",\"prompt\":\"x\"}") $(j "len(d['sessions'])")" "409 1"
+sleep 2.5
+check "project-sessions.json: oturum klasörü (cwd) yazılı" "$(j "all(s.get('cwd') for s in d['sessions'])" "$T/data/project-sessions.json")" True
+kardes() { # A: Ürün A (önce başladı), B: Ürün B, K: depo kökünde (boşta)
+  printf '{"at":%s,"pid":%s,"sessions":[{"id":"A","root":"%s","cwd":"%s","name":"Ürün A oturumu","busySince":1000},{"id":"B","root":"%s","cwd":"%s","name":"Ürün B oturumu","busySince":2000},{"id":"K","root":"%s","cwd":"%s","name":"Kök","busySince":%s}]}' \
+    "$(date +%s)" "$WINPID" "$BEL" "$BA" "$BEL" "$BB" "$BEL" "$BEL" "${1:-0}" > "$T/hook/project-sessions.json"
+}
+kardes
+check "hook: kardeş klasördeki oturumun Edit'i serbest" "$(hook B Edit "" "$BB")" 0
+check "hook: kardeş klasörde de git commit bekletilir (depo ortak)" "$(hook B Bash "git commit -m x" "$BB")" 2
+check "hook: listede olmayan oturum Ürün A'nın alt klasöründe bekletilir" "$(hook YENI Write "" "$(esc "$T/projeler/Belgeler/Ürün A/alt")")" 2
+kardes 500
+check "hook: depo kökünde daha önce başlamış oturum varken kardeşler de bekler" "$(hook A Edit "" "$BA") $(hook B Edit "" "$BB")" "2 2"
+for k in $(curl -s "$B/api/state" | grep -o '"key":"[0-9a-f]*"' | cut -d'"' -f4); do post "/api/hosted/$k/stop" "" /dev/null >/dev/null; done
+
 # ---- temizlik ----
 for k in $(curl -s "$B/api/state" | grep -o '"key":"[0-9a-f]*"' | cut -d'"' -f4); do post "/api/hosted/$k/stop" "" /dev/null >/dev/null; done
 check "oturumlar kapatıldı" "$(hosted)" 0

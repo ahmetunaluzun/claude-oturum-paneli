@@ -357,8 +357,8 @@
     badge.textContent = kindLabel(s);
     badge.hidden = !badge.textContent;
     badge.dataset.kind = s.kind;
-    // Aynı projede (git kökü) birden çok oturum: çakışma riski kartta görünür.
-    const same = s.root ? items.filter(x => x.root === s.root && x.status !== "ended").length : 1;
+    // Aynı projede (git kökü) iç içe klasörde birden çok oturum: çakışma riski kartta görünür.
+    const same = s.root ? items.filter(x => x.status !== "ended" && window.PanelSameWork(x, s)).length : 1;
     const pm = card.querySelector(".proj-multi");
     pm.hidden = same < 2;
     pm.textContent = same < 2 ? "" : t("projMulti", same);
@@ -386,7 +386,7 @@
   function projectMenu(anchor, s) {
     if (!s?.root) return;
     const L = [];
-    for (const x of items.filter(x => x.root === s.root && x.status !== "ended")) {
+    for (const x of items.filter(x => x.status !== "ended" && window.PanelSameWork(x, s))) {
       if (x.kind === "panel" && x.key && !x.task)
         L.push({ label: t(x.lane === "busy" ? "pmLaterClose" : "pmSaveClose", x.name), run: async () => {
           const r = await api(`/api/hosted/${x.key}/wrap`, { close: true });
@@ -395,7 +395,7 @@
       else if (x.kind === "terminal" && x.lane === "idle" && !REMOTE) L.push({ label: t("pmAdopt", x.name), run: () => adopt(x) });
     }
     if (L.length) L.push(null);
-    for (const x of items.filter(x => x.root === s.root && x.status !== "ended"))
+    for (const x of items.filter(x => x.status !== "ended" && window.PanelSameWork(x, s)))
       L.push({ label: t("pmOpen", x.name), run: () => openDrawer(x) });
     A.openMenu(anchor, L, { alignStart: true });
   }

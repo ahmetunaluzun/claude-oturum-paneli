@@ -342,7 +342,7 @@ app.MapPost("/api/sessions", async (HttpContext ctx, ProjectGuard guard) =>
     object? conflict = null;
     StartOnce.Run("bg:" + req!.Mode, req.Cwd, req.Prompt, req.Name, () =>
     {
-        var others = guard.SessionsIn(ProjectRoots.Of(req.Cwd!));
+        var others = guard.SessionsAt(req.Cwd!);
         if (others.Count > 0 && req.Mode != "force") { conflict = FollowEndpoints.Conflict(others, true, req.Cwd!, null, worktree: false); return null; }
         Launcher.StartSession(req);
         return "ok";

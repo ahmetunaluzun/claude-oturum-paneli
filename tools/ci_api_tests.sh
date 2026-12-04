@@ -20,6 +20,7 @@ EXE="src/ClaudePanel/bin/Release/net10.0-windows/win-x64/ClaudePanel.exe"
 TESTS=(
   "remote_guvenlik_ci.sh"
   "indir_test.sh"
+  "ayni_is_test.sh"
   "anahtar_test.sh"
   "arkaplan_test.sh"
   "cift_baslatma_test.sh"

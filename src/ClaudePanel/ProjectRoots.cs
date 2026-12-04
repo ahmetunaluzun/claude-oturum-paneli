@@ -38,6 +38,22 @@ public static class ProjectRoots
 
     public static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// İki klasör aynı iş alanı mı: biri ötekinin içinde (ya da aynı). Tek depoda birbirinden bağımsız alt klasörler olabilir
+    /// (ör. belge deposunda her ürünün klasörü): kardeş alt klasörlerdeki oturumlar aynı dosyalara yazmaz, çakışma sayılmaz.
+    /// </summary>
+    public static bool Nested(string a, string b)
+    {
+        var x = Normalize(a); var y = Normalize(b);
+        if (x.Length == 0 || y.Length == 0) return true; // klasör bilinmiyorsa temkinli: çakışma say
+        if (Same(x, y)) return true;
+        var (s, l) = x.Length < y.Length ? (x, y) : (y, x);
+        return l.StartsWith(s, StringComparison.OrdinalIgnoreCase) && (l[s.Length] is '\\' or '/' || s.EndsWith(':'));
+    }
+
+    /// <summary>Aynı projede aynı iş alanı: aynı kök ve iç içe klasör.</summary>
+    public static bool SameWork(string rootA, string cwdA, string rootB, string cwdB) => Same(rootA, rootB) && Nested(cwdA, cwdB);
+
     /// <summary>Yeni depo/çalışma kopyası oluşturulunca eski "depo yok" sonucu kalmasın.</summary>
     public static void Forget() => Cache.Clear();
 }

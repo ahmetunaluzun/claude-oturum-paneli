@@ -6,6 +6,16 @@
 // followup-state.js'te (localStorage["panel.follow"]).
 // Commit / gönder / kütüğü kapat düğmeleri oturum AÇMAZ: sunucudaki arka plan işini başlatır (/api/follow/*), sonuç satırda görünür.
 // Projesinde açık oturum olan depo ve planlar gizlenir (oturum zaten o işi yapıyor); karar bekleyenler her zaman görünür.
+// Aynı projede (kök) ve iç içe klasörde iki oturum: aynı dosyalara yazabilir (ProjectRoots.SameWork ile aynı kural).
+// Tek depodaki kardeş alt klasörler (ör. belge deposunda ayrı ürün klasörleri) çakışma sayılmaz.
+window.PanelSameWork = function (a, b) {
+  if (!a?.root || a.root !== b?.root) return false;
+  const n = (p) => String(p || "").toLowerCase().replace(/\//g, "\\").replace(/\\+$/, "");
+  const x = n(a.cwd), y = n(b.cwd);
+  if (!x || !y || x === y) return true;
+  const [s, l] = x.length < y.length ? [x, y] : [y, x];
+  return l.startsWith(s + "\\");
+};
 window.PanelFollowUp = function (d) {
   "use strict";
   const { t, api, getJson, toast, esc, dur, openDrawer, items, setView, now, isOpen, startHosted, confirmBox, ask, lang, openMenu, REMOTE, restart } = d;
@@ -140,6 +150,8 @@ window.PanelFollowUp = function (d) {
   function conflictItems() {
     const groups = new Map();
     for (const s of items()) if (s.root && s.status !== "ended") groups.set(s.root, [...(groups.get(s.root) || []), s]);
+    // Yalnız iç içe klasörde çalışanlar çakışır (kardeş alt klasörler değil).
+    for (const [root, list] of groups) groups.set(root, list.filter(s => list.some(o => o !== s && window.PanelSameWork(s, o))));
     return [...groups].filter(([, list]) => list.length > 1).map(([root, list]) => ({ id: "conf:" + root, type: "conflict", root, rank: 1,
       rootPath: list[0].rootPath || list[0].cwd, title: folder(list[0].rootPath || list[0].cwd), tags: tag(t("projMulti", list.length), "warn"),
       what: t("fuConflictWhat", list.length, list.map(s => s.name + (s.kind === "terminal" ? ` (${t("terminal")})` : "")).join(", ")),

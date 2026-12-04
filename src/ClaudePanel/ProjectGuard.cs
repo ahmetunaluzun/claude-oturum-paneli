@@ -56,6 +56,19 @@ public sealed class ProjectGuard(SessionStore store, HostedSessions hosted, ILog
         All().Where(x => ProjectRoots.Same(x.Root, root) && (exceptSessionId is null || x.Session.SessionId != exceptSessionId))
             .Select(x => x.Session).ToList();
 
+    /// <summary>
+    /// Bu klasörde çalışmayla çakışan oturumlar: aynı projede ve klasörü iç içe olanlar. Oturum başlatırken kullanılır;
+    /// aynı depodaki kardeş alt klasörler (ör. belge deposunda ayrı ürün klasörleri) birbirini engellemez.
+    /// Depoyu bütün olarak değiştiren işler (commit, birleştirme) <see cref="SessionsIn"/> ile depo geneline bakar.
+    /// </summary>
+    public IReadOnlyList<ProjectSession> SessionsAt(string cwd, string? exceptSessionId = null)
+    {
+        var root = ProjectRoots.Of(cwd);
+        return All().Where(x => ProjectRoots.SameWork(x.Root, x.Session.Cwd, root, cwd)
+                && (exceptSessionId is null || x.Session.SessionId != exceptSessionId))
+            .Select(x => x.Session).ToList();
+    }
+
     // ---- Hook'un okuduğu dosya ----
 
     public void Start() => _timer = new Timer(_ => Write(), null, TimeSpan.Zero, WriteEvery);
@@ -70,7 +83,7 @@ public sealed class ProjectGuard(SessionStore store, HostedSessions hosted, ILog
                 ["pid"] = Environment.ProcessId,
                 ["sessions"] = new JsonArray(All().Where(x => !string.IsNullOrEmpty(x.Session.SessionId)).Select(x => (JsonNode)new JsonObject
                 {
-                    ["id"] = x.Session.SessionId, ["root"] = x.Root, ["name"] = x.Session.Name, ["busySince"] = x.Session.BusySince
+                    ["id"] = x.Session.SessionId, ["root"] = x.Root, ["cwd"] = x.Session.Cwd, ["name"] = x.Session.Name, ["busySince"] = x.Session.BusySince
                 }).ToArray())
             };
             Directory.CreateDirectory(Handoff.DataDir);
@@ -97,8 +110,11 @@ public sealed class ProjectGuard(SessionStore store, HostedSessions hosted, ILog
         WriteTools.Contains(tool)
         || (tool is "Bash" or "PowerShell" && GitWrite.IsMatch(input?["command"]?.GetValue<string>() ?? ""));
 
-    /// <summary>Engelleyen oturumun adı; engel yoksa null. state: project-sessions.json içeriği.</summary>
-    public static string? BlockedBy(JsonNode? state, string sessionId, string cwd, long nowSeconds, Func<int, bool> alive)
+    /// <summary>
+    /// Engelleyen oturumun adı; engel yoksa null. state: project-sessions.json içeriği.
+    /// git: depoyu değiştiren git komutu (depo genelinde bekletilir); değilse dosya yazma (yalnız iç içe klasördeki oturum bekletir).
+    /// </summary>
+    public static string? BlockedBy(JsonNode? state, string sessionId, string cwd, long nowSeconds, Func<int, bool> alive, bool git = true)
     {
         if (state is null) return null;
         var at = state["at"]?.GetValue<long>() ?? 0;
@@ -108,12 +124,15 @@ public sealed class ProjectGuard(SessionStore store, HostedSessions hosted, ILog
         var me = sessions.FirstOrDefault(s => s["id"]?.GetValue<string>() == sessionId);
         var root = me?["root"]?.GetValue<string>() ?? (cwd.Length > 0 ? ProjectRoots.Of(cwd) : null);
         if (root is null) return null;
+        var myCwd = me?["cwd"]?.GetValue<string>() is { Length: > 0 } mc ? mc : cwd;
         // Kendi başlangıcım dosyaya henüz yansımadıysa (2 sn'lik gecikme) "şimdi başladım" sayılır.
         var mine = me?["busySince"]?.GetValue<long>() is > 0 and var b ? b : long.MaxValue;
         foreach (var o in sessions)
         {
             var id = o["id"]?.GetValue<string>() ?? "";
             if (id == sessionId || !ProjectRoots.Same(o["root"]?.GetValue<string>() ?? "", root)) continue;
+            // Dosya yazmada kardeş alt klasördeki oturum engel değil (eski dosyada cwd yoksa temkinli: engel say).
+            if (!git && !ProjectRoots.Nested(o["cwd"]?.GetValue<string>() ?? "", myCwd)) continue;
             var since = o["busySince"]?.GetValue<long>() ?? 0;
             if (since <= 0) continue; // boşta: yazmıyor
             if (since < mine || (since == mine && string.CompareOrdinal(id, sessionId) < 0))
@@ -130,10 +149,11 @@ public sealed class ProjectGuard(SessionStore store, HostedSessions hosted, ILog
             // Claude Code olayı UTF-8 yazar; Console.In Windows'ta konsol kod sayfasıyla okur, Türkçe harfli klasör yolu bozulurdu.
             using var stdin = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
             var ev = JsonNode.Parse(stdin.ReadToEnd());
-            if (!IsWrite(ev?["tool_name"]?.GetValue<string>() ?? "", ev?["tool_input"])) return 0;
+            var tool = ev?["tool_name"]?.GetValue<string>() ?? "";
+            if (!IsWrite(tool, ev?["tool_input"])) return 0;
             var state = JsonNode.Parse(File.ReadAllText(StateFile));
             var by = BlockedBy(state, ev?["session_id"]?.GetValue<string>() ?? "", ev?["cwd"]?.GetValue<string>() ?? "",
-                DateTimeOffset.UtcNow.ToUnixTimeSeconds(), Alive);
+                DateTimeOffset.UtcNow.ToUnixTimeSeconds(), Alive, git: !WriteTools.Contains(tool));
             if (by is null) return 0;
             var msg = $"Bu projede başka bir oturum şu an çalışıyor ({by}). İki oturum aynı dosyalara yazmasın diye dosya yazma ve " +
                       "git commit/push/rebase/merge/pull bekletildi; okuma serbest. Yazmadan yapabileceğin iş varsa sürdür; " +

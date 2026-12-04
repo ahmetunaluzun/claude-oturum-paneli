@@ -208,7 +208,7 @@ public sealed partial class PlannedJobs(HostedSessions hosted, ProjectGuard guar
     string? TryRun(PlanJob j, bool manual)
     {
         if (QuotaWait() is { } q && j.Kind != "warmup") return q;
-        if (j.Kind == "session" && guard.SessionsIn(ProjectRoots.Of(j.Cwd!)).Count > 0) return "insession";
+        if (j.Kind == "session" && guard.SessionsAt(j.Cwd!).Count > 0) return "insession";
         var run = new PlanRun { At = Now(), State = "running" };
         lock (_lock) j.Last = run;
         log.LogInformation("Planlı iş başlıyor {Id} tür={Kind} elle={Manual}", j.Id, j.Kind, manual);
