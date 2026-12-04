@@ -16,6 +16,8 @@ public sealed class NightSettings
     public int WeeklyFloor { get; set; } = 10;
     /// <summary>5 saatlik kota bu yüzdeye ulaşınca sıfırlanma beklenir (ekstra ücretli kullanıma kaymasın).</summary>
     public int FiveHourMax { get; set; } = 95;
+    /// <summary>Kota dolunca duran panel oturumları kota açılınca kendiliğinden sürsün (gece penceresi dışında da; QuotaResume.cs).</summary>
+    public bool ResumeAfterQuota { get; set; } = true;
 }
 
 public sealed record NightEvent(long At, string Kind, string? Name, string? Cwd, string? Text);
@@ -147,10 +149,47 @@ public sealed class NightMode(HostedSessions hosted, ILogger<NightMode> log) : I
         finally { Monitor.Exit(_lock); }
     }
 
+    /// <summary>Kota bekleyen oturum sürdürülmeden önce en az bu kadar boşta kalır (test: CLAUDE_PANEL_QUOTA_RESUME_IDLE_SEC).</summary>
+    static readonly long ResumeIdleMs =
+        (long.TryParse(Environment.GetEnvironmentVariable("CLAUDE_PANEL_QUOTA_RESUME_IDLE_SEC"), out var sec) && sec is >= 1 and <= 3600 ? sec : 120) * 1000;
+    readonly Dictionary<string, int> _resumes = []; // oturum anahtarı → art arda kota sürdürmesi (geri çekilme için)
+
+    /// <summary>
+    /// Kota dolunca duran oturumlar (hosted.Night == "quota"), hesabın kotası açılınca sürdürülür. Gece penceresi içinde de
+    /// dışında da çalışır; art arda yine kotada durursa bekleme süresi ikiye katlanır (en çok 1 saat).
+    /// </summary>
+    void ResumeQuotaStopped(NightSettings s, long nowMs)
+    {
+        var sessions = hosted.List();
+        foreach (var k in _resumes.Keys.ToList())
+            if (sessions.FirstOrDefault(h => h.Key == k) is not { } x || x.Night != QuotaResume.State && x.Status == "idle")
+                _resumes.Remove(k); // oturum kapandı ya da kotada durmadan bitti
+        if (!s.ResumeAfterQuota) return;
+        var due = sessions.Where(h => h.Night == QuotaResume.State && h.Status == "idle" && h.Task is null
+            && nowMs - h.StatusSince >= QuotaResume.BackoffMs(_resumes.GetValueOrDefault(h.Key), ResumeIdleMs)).ToList();
+        foreach (var g in due.GroupBy(h => h.Account ?? "", StringComparer.OrdinalIgnoreCase))
+        {
+            var acct = Accounts.Find(g.Key);
+            var q = acct is { IsDefault: false }
+                ? Quota.Read(acct.Dir, fetch: true, msg => log.LogDebug("{Msg}", msg))
+                : Quota.Read(fetch: true, msg => log.LogDebug("{Msg}", msg));
+            if (QuotaResume.Wait(q, Local) is not null) continue;
+            foreach (var h in g)
+            {
+                // Rozet gönderimden önce kalkar: yanıt hızlı gelip yine kotada durursa yeni "quota" işareti silinmesin.
+                hosted.SetNight(h.Key, null);
+                if (!hosted.Send(h.Key, QuotaResume.Prompt, night: true)) { hosted.SetNight(h.Key, QuotaResume.State); continue; }
+                _resumes[h.Key] = _resumes.GetValueOrDefault(h.Key) + 1;
+                Event("resume", h.Name, h.Cwd, "Kota açıldı, oturum kaldığı yerden sürdürüldü.");
+            }
+        }
+    }
+
     void TickCore()
     {
         var s = _settings;
         var now = DateTimeOffset.Now;
+        ResumeQuotaStopped(s, now.ToUnixTimeMilliseconds());
         var active = s.Enabled && TryTime(s.Start, out var start) && TryTime(s.End, out var end)
                      && InWindow(now.TimeOfDay, start, end);
         if (!active)
@@ -180,7 +219,9 @@ public sealed class NightMode(HostedSessions hosted, ILogger<NightMode> log) : I
         var candidates = new List<HostedInfo>();
         foreach (var h in sessions)
         {
-            if (h.Status != "idle" || h.Task is not null || h.Night is not null) continue;
+            // Kota bekleyen oturum (ResumeQuotaStopped henüz sürdürmediyse) gece de aday: karar/bitti işareti rozetin önüne geçer,
+            // kota beklemesinin nedeni gece olaylarına yazılır.
+            if (h.Status != "idle" || h.Task is not null || h.Night is not null and not QuotaResume.State) continue;
             var last = hosted.LastResultOf(h.Key) ?? "";
             if (Marked(last, DecisionMark))
             {

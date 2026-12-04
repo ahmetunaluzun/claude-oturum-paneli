@@ -225,7 +225,13 @@ public static partial class GitOps
     {
         if (oldHead.Length == 0) return 0;
         var c = Run(root, LocalTimeoutMs, "rev-list", "--count", $"{oldHead}..HEAD");
-        return c.Ok && int.TryParse(c.StdOut.Trim(), out var n) ? n : 0;
+        if (!(c.Ok && int.TryParse(c.StdOut.Trim(), out var n)))
+        {
+            // Sayılamazsa 0 döner (planlı iş "değişiklik yok" sayılır); neden log'da görünsün.
+            RemoteLog.Info($"git rev-list sayılamadı: çıkış {c.Exit}, zaman aşımı {c.TimedOut}, {Scrub(c.StdErr.Trim())}");
+            return 0;
+        }
+        return n;
     }
 
     // ---- Ayrı çalışma kopyası ----

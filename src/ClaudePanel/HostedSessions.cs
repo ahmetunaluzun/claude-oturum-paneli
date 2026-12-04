@@ -344,6 +344,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
                 // Kullanıcının durdurduğu iş hata sayılmaz.
                 var failed = false;
                 h.LastFailed = false;
+                var interrupted = h.Interrupting;
                 if (h.Interrupting) h.Interrupting = false;
                 else if (r.TryGetProperty("is_error", out var err) && err.ValueKind == JsonValueKind.True)
                 {
@@ -351,6 +352,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
                     failed = true;
                     h.LastFailed = true;
                 }
+                MarkQuotaStop(h, r, interrupted, failed);
                 SetStatus(h, "idle");
                 // Kayıt başarısızsa oturum kapatılmaz/temizlenmez; hata kartta görünür.
                 if (failed) CancelChain(h);
@@ -397,6 +399,26 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
     public void SetNight(string key, string? state)
     {
         if (_sessions.TryGetValue(key, out var h)) h.Night = state;
+    }
+
+    /// <summary>
+    /// Yanıt kota yüzünden mi bitti (QuotaResume.cs): öyleyse oturum "kota bekliyor" olur, kota açılınca NightMode sürdürür.
+    /// Kullanıcı durdurduysa, zincir (kaydet/kapat) sürüyorsa ya da karar bekliyorsa işaretlenmez.
+    /// </summary>
+    void MarkQuotaStop(Hosted h, JsonElement r, bool interrupted, bool isError)
+    {
+        if (h.Hidden || h.Mail || h.Task is not null || h.Night is not null and not QuotaResume.State) return;
+        if (interrupted) { h.Night = null; return; }
+        var text = r.TryGetProperty("result", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
+        var stopped = QuotaResume.LooksLimited(text, isError);
+        if (!stopped)
+        {
+            var acct = Accounts.Find(h.Account);
+            var q = acct is { IsDefault: false } ? Quota.Read(acct.Dir, fetch: false) : Quota.Read(fetch: false);
+            stopped = QuotaResume.Exhausted(q);
+        }
+        h.Night = stopped ? QuotaResume.State : null;
+        if (stopped) log.LogInformation("Oturum kota yüzünden durdu, kota açılınca sürdürülecek: {Key} {Cwd}", h.Key, h.Cwd);
     }
 
     static long Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();

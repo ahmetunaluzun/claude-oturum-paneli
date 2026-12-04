@@ -93,8 +93,10 @@ def plan(text):
     time.sleep(DELAY)
     with open(os.path.join(CWD, target), "w", encoding="utf-8", newline="\n") as f:
         f.write("planlı işin yazdığı satır\n")
-    subprocess.run(GIT + ["add", "-A"], cwd=CWD, capture_output=True)
-    subprocess.run(GIT + ["commit", "-q", "-m", "Planlı iş: " + target], cwd=CWD, capture_output=True)
+    a = subprocess.run(GIT + ["add", "-A"], cwd=CWD, capture_output=True, text=True)
+    c = subprocess.run(GIT + ["commit", "-q", "-m", "Planlı iş: " + target], cwd=CWD, capture_output=True, text=True)
+    if a.returncode or c.returncode:  # testte "nochange" çıkarsa nedeni log'da görünsün
+        log("GIT", SID, str(a.returncode), str(c.returncode), " ".join((a.stderr + c.stderr + c.stdout).split())[:400])
     return f"[GECE-BITTI]\n- {target} yazıldı ve commit edildi"
 
 
@@ -102,10 +104,19 @@ log("ACILIS", SID, CWD)
 # Hangi Claude hesabıyla açıldı (hesap_test.sh: öteki hesapta devam)
 log("HESAP", SID, os.environ.get("CLAUDE_CONFIG_DIR") or "-")
 first = True
+bekleyen = None
 for line in sys.stdin:
     try:
         msg = json.loads(line)
     except json.JSONDecodeError:
+        continue
+    if msg.get("type") == "control_request" and msg.get("request", {}).get("subtype") == "interrupt":
+        # Bekleyen işi durdur (kota_devam_test.sh: durdurulan iş sınır metniyle bitse de kota durması sayılmamalı)
+        if bekleyen is not None:
+            hata = "You've hit your limit · resets 5pm" if "KOTA-DOLDU" in bekleyen else "Request interrupted by user"
+            out({"type": "result", "subtype": "error_during_execution", "is_error": True, "result": hata,
+                 "session_id": SID, "total_cost_usd": 0})
+            bekleyen = None
         continue
     if msg.get("type") != "user":
         continue
@@ -115,6 +126,7 @@ for line in sys.stdin:
         out({"type": "system", "subtype": "init", "session_id": SID, "model": "claude-sahte-1", "slash_commands": []})
         first = False
     if "BEKLE" in text:
+        bekleyen = text
         continue
     if text.startswith(("[Planlı iş", "[Planned task")):
         reply = plan(text)
@@ -142,6 +154,12 @@ for line in sys.stdin:
             subprocess.run(GIT + ["add", "-A"], cwd=CWD, capture_output=True)
             r = subprocess.run(GIT + ["commit", "-q", "-m", "Sahte commit"], cwd=CWD, capture_output=True)
             reply = "Değişiklikler commit edildi.\n[PANEL-TAMAM]" if r.returncode == 0 else "Commit yapılamadı.\n[PANEL-KARAR]"
+    elif "KOTA-DOLDU" in text:  # kota_devam_test.sh: claude CLI'nin sınır hatası
+        out({"type": "result", "subtype": "success", "is_error": True, "result": "You've hit your limit · resets 5pm",
+             "session_id": SID, "total_cost_usd": 0})
+        continue
+    elif "UZUN-RATE" in text:  # kota_devam_test.sh: konu olarak "rate limit" geçen uzun normal yanıt
+        reply = "API istemcisine rate limit reached durumunda yeniden deneme ekledim. " + "Ayrıntı. " * 60
     elif "ZAMANLA" in text:
         zamanla()
         reply = "zamanlandı"

@@ -2,6 +2,9 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## Yayınlanmamış (0.32.0)
+- **Kota açılınca devam.** Kota dolduğu için duran panel oturumu kartında "Kota bekleniyor" rozetiyle bekler. Hesabın kotası açılınca (5 saatlikte %5'ten, haftalıkta %1'den fazla kalınca) oturum gündüz de NEXT_SESSION.md'den kendiliğinden sürer. Durma iki yoldan anlaşılır: claude'un sınır hatası ya da iş bittiğinde kotanın eşikte olması. Kullanıcı durdurması ve sınırdan söz eden uzun normal yanıt sayılmaz. Art arda yine kotada durursa bekleme ikiye katlanır (en çok 1 saat). Siz yazarsanız rozet kalkar. Ayarlar → Gece modu'nda aç/kapa (varsayılan açık), gece modundan bağımsız. Yalnız panel oturumları. Test: `tools/kota_devam_test.sh` (17/17).
+
 ## 0.31.0 — 2026-12-04
 - **Düzeltme: tek depodaki ayrı klasörlerde oturum açılamıyordu.** Panel aynı git deposundaki her alt klasörü aynı proje sayıyordu. Belge deposunda bir ürün klasöründe oturum açıkken başka bir ürün klasöründe oturum açmak "Bu projede zaten oturum açık" uyarısı veriyordu. "Yine de aç" denirse sonra başlayan oturumun dosya yazması da bekletiliyordu. Artık yalnız iç içe klasörler (biri ötekinin içinde ya da aynı klasör) çakışma sayılır. Kardeş alt klasörler serbest. Git commit/push/merge koruması depo genelinde kalır. Kart rozeti "Bu projede N oturum açık" ve Takip'teki "Çakışma riski" de aynı kuralı izler. Test: `tools/proje_engeli_test.sh` (belge deposu durumları), `tools/ayni_is_test.sh`.
 

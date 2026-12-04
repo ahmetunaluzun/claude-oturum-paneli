@@ -367,7 +367,7 @@
     nb.textContent = s.night ? t("night_" + s.night) : "";
     nb.hidden = !s.night;
     nb.dataset.night = s.night || "";
-    nb.title = s.night === "decision" ? t("nightDecisionHint") : "";
+    nb.title = s.night === "decision" ? t("nightDecisionHint") : s.night === "quota" ? t("nightQuotaHint") : "";
     B.paintCard(card, s);
     updateCardDetails(card, s);
     paintFold(card);
@@ -1990,18 +1990,20 @@
     $("nEnabled").checked = night.settings.enabled;
     $("nStart").value = night.settings.start; $("nEnd").value = night.settings.end;
     $("nAutostart").checked = night.autostart;
+    $("nResume").checked = night.settings.resumeAfterQuota !== false;
     $("nAutoRow").hidden = !night.autostartSupported;
     $("nWaiting").hidden = !night.waiting; $("nWaiting").textContent = night.waiting || "";
   }
   async function loadNight() {
     try { night = await getJson("/api/night"); fillNight(); } catch { /* panel kapanıyor olabilir */ }
   }
-  async function saveNight(autostart) {
+  async function saveNight(autostart, okMsg) {
     if (!night) return;
-    const s = { ...night.settings, enabled: $("nEnabled").checked, start: $("nStart").value, end: $("nEnd").value };
+    const s = { ...night.settings, enabled: $("nEnabled").checked, start: $("nStart").value, end: $("nEnd").value,
+      resumeAfterQuota: $("nResume").checked };
     if (!s.start || !s.end) return;
     const r = await api("/api/night", { settings: s, autostart });
-    if (r.ok) { night = r.data; fillNight(); toast(t(s.enabled ? "nightSaved" : "nightOff")); }
+    if (r.ok) { night = r.data; fillNight(); toast(t(okMsg || (s.enabled ? "nightSaved" : "nightOff"))); }
     else toast(t("nightSaveFail"), "warn");
   }
   // Gece modu açılınca Windows açılışında başlatma da açılır; kapatılması ayrı kutudan.
@@ -2009,7 +2011,8 @@
   $("nStart").addEventListener("change", () => saveNight());
   $("nEnd").addEventListener("change", () => saveNight());
   $("nAutostart").addEventListener("change", (e) => saveNight(e.target.checked));
-  const NIGHT_KIND = { start: "evStart", end: "evEnd", nudge: "evNudge", decision: "evDecision", done: "evDone", limit: "evLimit", quota: "evQuota" };
+  $("nResume").addEventListener("change", (e) => saveNight(undefined, e.target.checked ? "nResumeOn" : "nResumeOff"));
+  const NIGHT_KIND = { start: "evStart", end: "evEnd", nudge: "evNudge", decision: "evDecision", done: "evDone", limit: "evLimit", quota: "evQuota", resume: "evResume" };
   $("btnNightLog").addEventListener("click", async () => {
     await loadNight();
     const box = $("nightLog");

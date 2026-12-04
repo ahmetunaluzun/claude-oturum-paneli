@@ -28,6 +28,7 @@ TESTS=(
   "github_test.sh"
   "gizli_izin_test.sh"
   "hesap_test.sh"
+  "kota_devam_test.sh"
   "kota_test.sh"
   "mail_imap_test.sh"
   "mail_ozet_test.sh"
