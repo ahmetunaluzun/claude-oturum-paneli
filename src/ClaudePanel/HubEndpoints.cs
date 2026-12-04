@@ -58,6 +58,16 @@ public static class HubEndpoints
             return Results.Json(new { accounts = AccountCards(store, night) });
         });
 
+        // Hesabın girişini yeniler: o hesabın klasörüyle terminalde `claude auth login` (ClaudeAuth.cs). Yalnız bilgisayardan.
+        app.MapPost("/api/hub/account/login", async (HttpContext ctx, SessionStore store, NightMode night) =>
+        {
+            if (!Admin(ctx)) return Results.StatusCode(403);
+            var req = await ctx.Request.ReadFromJsonAsync<HubAccountRequest>();
+            if (req?.Id is not { } id || Accounts.Find(id) is not { } account) return Results.NotFound();
+            if (!ClaudeAuth.OpenLogin(account)) return Results.Json(new { error = "terminal" }, statusCode: 500);
+            return Results.Json(new { accounts = AccountCards(store, night) });
+        });
+
         // ---- Yapay zekâ işçileri (Workers.cs) ve iş yönlendirme (Routing.cs) ----
         app.MapGet("/api/workers", () => Results.Json(WorkerCards()));
 
@@ -229,6 +239,7 @@ public static class HubEndpoints
         {
             id = a.Id, label = a.Label, isDefault = a.IsDefault, orgLabel = a.OrgLabel, custom = a.Custom, quotaGuard = QuotaGuard.IsOn(a),
             usage = a.IsDefault ? store.Usage(night.RefreshUsageSoon) : store.Usage(a.Dir, () => night.RefreshUsageSoon(a.Dir)),
+            login = ClaudeAuth.Get(a) is { } l ? new { state = l.State, expiresAt = l.ExpiresAt } : null,
             // Varsayılan hesapta kayıt tutulmaz: kaydı olmayan her proje onundur.
             projects = a.IsDefault ? [] : byAccount.GetValueOrDefault(a.Id) ?? []
         }).ToList();

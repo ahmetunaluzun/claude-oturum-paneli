@@ -46,7 +46,8 @@ await send("Emulation.setDeviceMetricsOverride", { width: 1500, height: 900, dev
 await send("Page.navigate", { url });
 await sleep(3500);
 for (const light of [false, true]) {
-  await ev(`localStorage.setItem("panel.settings", JSON.stringify(Object.assign(JSON.parse(localStorage.getItem("panel.settings")||"{}"), {light:${light}, lang:"tr"}))); location.reload()`);
+  // 0.29.0: telefonda kota bölümü varsayılan kapalı (tek satır özet); halkaları ölçmek için açık başlatılır
+  await ev(`localStorage.setItem("panel.settings", JSON.stringify(Object.assign(JSON.parse(localStorage.getItem("panel.settings")||"{}"), {light:${light}, lang:"tr", usageOpen:true}))); location.reload()`);
   await sleep(3500);
   const theme = light ? "acik" : "koyu";
   for (const [w, h, mob, n] of [[1500, 900, false, "genis"], [1100, 900, false, "dar"], [390, 844, true, "telefon"]]) {

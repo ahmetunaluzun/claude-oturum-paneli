@@ -3,6 +3,11 @@
 (() => {
   "use strict";
   Object.assign(window.I18N.tr, {
+    setLoginTitle: "Claude girişi", setLoginBtn: "Giriş yap", setLoginNeeded: "Giriş gerekli", setLoginSoonBadge: "Giriş bitiyor",
+    setLoginReading: "Giriş durumu okunuyor…", setLoginOut: "Bu hesapta giriş yok. Giriş yap'a basın.",
+    setLoginExpired: "Girişin süresi doldu ({0}). Bu hesapla oturum açılamaz; Giriş yap'a basın.",
+    setLoginSoon: "Giriş {0} tarihinde bitiyor. Şimdi yenilerseniz iş yarıda kalmaz.", setLoginOk: "Giriş geçerli, bitiş: {0}", setLoginOkNoDate: "Giriş geçerli",
+    setLoginOpened: "Giriş penceresi açıldı. Tarayıcıda açılan sayfada hesabı onaylayın; kart kendiliğinden güncellenir.", setLoginFail: "Giriş penceresi açılamadı",
     setAccEdit: "Düzenle", setAccSave: "Kaydet", setAccNameLabel: "Görünen ad", setAccNameHint: "Kartta, oturum rozetinde ve terminal satırında bu ad görünür. Boş bırakılırsa Claude'daki ad: {0}",
     setQGTitle: "Kota koruması", setQGNote: "Açıkken 5 saatlik kota %5'in altına düşünce Claude yeni iş başlatmaz.", setQGOff: "Kota koruması kapalı", setQGRemote: "Yalnız bilgisayardan değiştirilir",
     setAccProjTitle: "Bu hesaba kayıtlı projeler", setAccProjRemove: "Hesaptan çıkar",
@@ -123,6 +128,11 @@
     ggFoot: "Google hesabı kişisel. Şirket ya da müşteri verisi bu araçlara gönderilmez; şirket işinde bu araçlar iş yönlendirmede atlanır.",
   });
   Object.assign(window.I18N.en, {
+    setLoginTitle: "Claude sign-in", setLoginBtn: "Sign in", setLoginNeeded: "Sign-in needed", setLoginSoonBadge: "Sign-in expiring",
+    setLoginReading: "Reading sign-in status…", setLoginOut: "This account isn't signed in. Press Sign in.",
+    setLoginExpired: "The sign-in expired ({0}). Sessions can't start with this account; press Sign in.",
+    setLoginSoon: "The sign-in ends on {0}. Renew it now so work isn't interrupted.", setLoginOk: "Signed in, expires: {0}", setLoginOkNoDate: "Signed in",
+    setLoginOpened: "The sign-in window opened. Approve the account on the page that opens in the browser; the card updates by itself.", setLoginFail: "Couldn't open the sign-in window",
     setAccEdit: "Edit", setAccSave: "Save", setAccNameLabel: "Display name", setAccNameHint: "This name shows on the card, the session badge and the terminal line. If left empty, the name from Claude: {0}",
     setQGTitle: "Quota protection", setQGNote: "When on, Claude won't start new work when the 5-hour quota drops below 5%.", setQGOff: "Quota protection off", setQGRemote: "Can only be changed on the computer",
     setAccProjTitle: "Projects assigned to this account", setAccProjRemove: "Remove from account",

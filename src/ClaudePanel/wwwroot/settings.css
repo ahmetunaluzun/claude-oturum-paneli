@@ -42,8 +42,8 @@
 /* Hesaplar: hesap ve bağlantı kartları */
 .set-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
 .set-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.set-card-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.set-card-id { min-width: 0; flex: 1; }
+.set-card-top { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.set-card-id { min-width: 120px; flex: 1 1 120px; }
 .set-logo { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 700; flex: none; background: var(--bg-2); border: 1px solid var(--line); color: var(--text); }
 .set-logo-a { background: var(--accent); border-color: var(--accent); color: #1a120e; }
 .set-logo-b { background: var(--busy); border-color: var(--busy); color: #0b1a24; }
@@ -149,6 +149,12 @@
 .acct-qg-title { font-size: 13px; font-weight: 600; }
 .acct-qg small { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; }
 .acct-qg-remote { color: var(--idle) !important; }
+.acct-login-badge { border-radius: 99px; padding: 3px 8px; background: color-mix(in srgb, var(--idle) 18%, transparent); color: var(--idle); font-size: 11px; white-space: nowrap; }
+.acct-login-badge.bad, .acct-login.bad small:first-of-type { color: var(--danger); }
+.acct-login-badge.bad { background: color-mix(in srgb, var(--danger) 15%, transparent); }
+.acct-login .btn { flex: none; }
+[data-theme="light"] .acct-login-badge { color: #9A6400; }
+[data-theme="light"] .acct-login-badge.bad, [data-theme="light"] .acct-login.bad small:first-of-type { color: #B3261E; }
 .acct-qg-badge { border-radius: 99px; padding: 3px 8px; background: color-mix(in srgb, var(--idle) 18%, transparent); color: var(--idle); font-size: 11px; }
 @media (prefers-reduced-motion: reduce) { .wk-switch, .wk-switch i { transition: none; } }
 

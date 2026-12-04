@@ -100,11 +100,19 @@ window.PanelSettingsHub = function (d) {
     const list = names.length ? `<details class="set-proj"><summary>${esc(t("setAccProjectsBtn", names.length))}</summary>
       <ul>${a.projects.map(p => `<li>${esc(p)}</li>`).join("")}</ul></details>` : "";
     const ed = editing.get(a.id);
+    const lg = a.login, lgBad = lg?.state === "expired" || lg?.state === "out", lgSoon = lg?.state === "soon";
+    const lgBadge = lgBad ? `<span class="acct-login-badge bad">${esc(t("setLoginNeeded"))}</span>`
+      : lgSoon ? `<span class="acct-login-badge">${esc(t("setLoginSoonBadge"))}</span>` : "";
+    const lgDate = when(lg?.expiresAt);
+    const lgText = !lg ? t("setLoginReading") : lg.state === "out" ? t("setLoginOut") : lg.state === "expired" ? t("setLoginExpired", lgDate || "")
+      : lg.state === "soon" ? t("setLoginSoon", lgDate || "") : lgDate ? t("setLoginOk", lgDate) : t("setLoginOkNoDate");
+    const lgRow = `<div class="acct-qg acct-login${lgBad ? " bad" : lgSoon ? " soon" : ""}"><div><div class="acct-qg-title">${esc(t("setLoginTitle"))}</div><small>${esc(lgText)}</small>${REMOTE ? `<small class="acct-qg-remote">${esc(t("setQGRemote"))}</small>` : ""}</div>
+        <button type="button" class="btn small${lgBad || lgSoon ? " primary" : ""}" data-act="acct-login" ${REMOTE ? "disabled" : ""}>${esc(t("setLoginBtn"))}</button></div>`;
     return `<div class="set-card" data-acct="${esc(a.id)}">
       <div class="set-card-top"><span class="set-logo set-logo-${i % 2 ? "b" : "a"}">C</span>
-        <div class="set-card-id"><div class="set-name">${esc(accountName(a))}</div><div class="set-who">${esc(t(a.isDefault ? "setAccWhoDefault" : "setAccWho", a.id))}</div></div>${!a.quotaGuard ? `<span class="acct-qg-badge">${esc(t("setQGOff"))}</span>` : ""}${state}</div>
+        <div class="set-card-id"><div class="set-name">${esc(accountName(a))}</div><div class="set-who">${esc(t(a.isDefault ? "setAccWhoDefault" : "setAccWho", a.id))}</div></div>${!a.quotaGuard ? `<span class="acct-qg-badge">${esc(t("setQGOff"))}</span>` : ""}${lgBadge}${state}</div>
       ${meter}<div class="set-meta"><span>${esc(meta[0])}</span><span>${esc(meta[1])}</span></div>
-      <div class="set-uses">${esc(uses)}</div><div class="acct-qg"><div><div class="acct-qg-title">${esc(t("setQGTitle"))}</div><small>${esc(t("setQGNote"))}</small>${REMOTE ? `<small class="acct-qg-remote">${esc(t("setQGRemote"))}</small>` : ""}</div>
+      <div class="set-uses">${esc(uses)}</div>${lgRow}<div class="acct-qg"><div><div class="acct-qg-title">${esc(t("setQGTitle"))}</div><small>${esc(t("setQGNote"))}</small>${REMOTE ? `<small class="acct-qg-remote">${esc(t("setQGRemote"))}</small>` : ""}</div>
         <button type="button" class="wk-switch" data-act="acct-qg" role="switch" aria-checked="${!!a.quotaGuard}" aria-label="${esc(t("setQGTitle"))}" ${REMOTE ? "disabled" : ""}><i></i></button></div>${ed ? editForm(a, ed) : list +
         `<div class="set-btns"><button type="button" class="btn small" data-act="acct-edit">${esc(t("setAccEdit"))}</button></div>`}</div>`;
   }
@@ -140,6 +148,15 @@ window.PanelSettingsHub = function (d) {
       if (r.ok) { hub.accounts = r.data.accounts; render(); }
       else { btn.disabled = false; d.toast?.(t(r.status === 403 ? "setQGRemote" : "setAccSaveFail")); }
       return;
+    }
+    if (act === "acct-login") {
+      btn.disabled = true;
+      const r = await api("/api/hub/account/login", { id: a.id });
+      btn.disabled = false;
+      if (!r.ok) return d.toast?.(t(r.status === 403 ? "setQGRemote" : "setLoginFail"));
+      hub.accounts = r.data.accounts; render();
+      d.toast?.(t("setLoginOpened"));
+      return watchLogin();
     }
     const ed = editing.get(a.id); if (!ed) return;
     btn.disabled = true;
@@ -201,12 +218,23 @@ window.PanelSettingsHub = function (d) {
     subs.forEach(f => f(hub));
   }
 
+  // Giriş durumu arka planda okunur: ilk açılışta bilinmeyen hesap varsa kısa süre sonra bir kez daha sor.
+  // Giriş penceresi açılınca 10 dakika boyunca 10 sn'de bir yenile, sorunlu hesap kalmayınca dur.
+  let loginTimer = 0, loginUntil = 0, unknownRetried = false;
+  const loginTrouble = () => (hub?.accounts || []).some(a => !a.login || a.login.state === "expired" || a.login.state === "out");
+  function watchLogin() { loginUntil = Date.now() + 600_000; schedLogin(); }
+  function schedLogin() {
+    clearTimeout(loginTimer);
+    loginTimer = setTimeout(async () => { await load(); if (Date.now() < loginUntil && loginTrouble()) schedLogin(); }, 10_000);
+  }
+
   async function load() {
     const get = (p) => getJson(p).catch(() => null);
     const [h, m, g] = await Promise.all([get("/api/hub"), get("/api/mail"), get("/api/github")]);
     if (h) hub = h;
     mail = m || mail; github = g || github; ghNote = "";
     render();
+    if (!unknownRetried && (hub?.accounts || []).some(a => !a.login)) { unknownRetried = true; setTimeout(load, 4000); }
   }
 
   async function tryGithub() {

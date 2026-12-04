@@ -2,6 +2,9 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## Yayınlanmamış (0.30.0)
+- **Ayarlar → Hesaplar: hesap başına Claude girişi.** Her hesap kartında "Claude girişi" satırı girişin bitiş tarihini gösterir (`claude auth status`, hesabın kendi klasörüyle, arka planda 10 dakikada bir). Süresi dolan ya da giriş yapılmamış hesapta "Giriş gerekli", 3 günden az kalanda "Giriş bitiyor" rozeti çıkar. "Giriş yap" o hesabın klasörüyle yeni terminalde `claude auth login` açar (bilinen e-posta giriş sayfasına doldurulur); giriş bitince kart kendiliğinden düzelir. "this login reached its time limit" hatasında artık terminalde klasör ayarlamak gerekmez. Yalnız bilgisayardan; yanıta ve log'a e-posta girmez (`tools/giris_test.sh`).
+
 ## 0.29.0 — 2026-12-03
 - **Düzeltme: agy yanıt vermeyince panel onu durmadan yeniden çalıştırıyordu.** Zaman aşımından sonra bir dakika beklenmesi gerekirken her durum isteğinde yeni `agy --version` başlıyor, "Yeniden dene" de asılı denemeyi bekliyordu. Test: `tools/yonlendirme_test.sh` (34/34).
 - **Ayarlar → Yapay zekâ işçileri: hangi hesap bağlı.** Codex ve Gemini kartlarının ilk satırı "Hesap: <e-posta>". Codex'te e-posta `~/.codex/auth.json` kimlik belirtecinden okunur (belirteç API'ye ve log'a girmez), aşama satırı da "Giriş: <e-posta>" olur; Gemini'de girişli agy hesabı, giriş yoksa "Giriş yok". Test: `tools/ayarlar_ui_test.sh` (sahte auth.json).

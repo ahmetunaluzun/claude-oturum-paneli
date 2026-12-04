@@ -59,6 +59,19 @@ public static partial class Launcher
         Sh.Osa(script, [cmd]);
     }
 
+    /// <summary>Hesabın klasörüyle Terminal/iTerm2'de claude komutu açar (ör. `auth login`); başlık Windows içindir.</summary>
+    public static bool OpenClaudeCommand(Account account, string title, IReadOnlyList<string> args)
+    {
+        static string Q(string s) => "'" + s.Replace("'", "'\\''") + "'";
+        var env = account.IsDefault ? "unset CLAUDE_CONFIG_DIR; " : $"export CLAUDE_CONFIG_DIR={Q(account.Dir)}; ";
+        var cmd = env + Q(ClaudeExe()) + " " + string.Join(' ', args.Select(Q));
+        var iterm = Sh.ProcessTable().Values.Any(v => v.Name == "iTerm2");
+        var script = iterm
+            ? "on run argv\ntell application \"iTerm2\"\ncreate window with default profile command (item 1 of argv)\nactivate\nend tell\nend run"
+            : "on run argv\ntell application \"Terminal\"\ndo script (item 1 of argv)\nactivate\nend tell\nend run";
+        return Sh.Osa(script, [cmd]).Exit == 0;
+    }
+
     /// <summary>claude'un yolu. Finder'dan açılan uygulamanın PATH'i kısadır; bilinen kurulum yerlerine önce bakılır.</summary>
     public static string ClaudeExe()
     {

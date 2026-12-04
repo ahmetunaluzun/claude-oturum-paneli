@@ -121,6 +121,23 @@ public static partial class Launcher
         Process.Start(psi);
     }
 
+    /// <summary>
+    /// Hesabın klasörüyle (ProjectAccounts.ApplyEnv) yeni konsolda claude komutu açar (ör. `auth login`); pencere açık kalır.
+    /// Ortam değişkeni süreç bloğundan geçer: wt.exe yeni sekmede ortamı sistemden yeniden yüklediği için kullanılmaz.
+    /// Testte (CLAUDE_PANEL_CLAUDE_EXE) pencere açılmaz, komut bitince kapanır.
+    /// </summary>
+    public static bool OpenClaudeCommand(Account account, string title, IReadOnlyList<string> args)
+    {
+        var test = Environment.GetEnvironmentVariable("CLAUDE_PANEL_CLAUDE_EXE") is { Length: > 0 };
+        static string Q(string s) => s.Length > 0 && !s.Any(c => char.IsWhiteSpace(c) || c is '"' or '&' or '|' or '<' or '>' or '^' or '%') ? s
+            : "\"" + s.Replace("\"", "") + "\"";
+        var cmd = $"title {title.Replace("&", "").Replace("|", "")} & {Q(ClaudeExe())} {string.Join(' ', args.Select(Q))}";
+        var psi = new ProcessStartInfo("cmd.exe") { Arguments = $"/s {(test ? "/c" : "/k")} \"{cmd}\"", UseShellExecute = false, CreateNoWindow = test };
+        ProjectAccounts.ApplyEnv(psi, account);
+        try { using var p = Process.Start(psi); return p is not null; }
+        catch (System.ComponentModel.Win32Exception ex) { RemoteLog.Info($"Terminal açılamadı: {ex.Message}"); return false; }
+    }
+
     public static string ClaudeExe()
     {
         // Test: gerçek claude yerine zararsız bir süreç (CLAUDE_PANEL_CLAUDE_EXE); değişken yoksa davranış aynı.
