@@ -57,6 +57,18 @@ check "klasörü aç: bilinmeyen kimlik 404" "$(curl -s -o /dev/null -w '%{http_
 # Panel Codex klasörüne hiçbir şey yazmaz: yalnız ortam betiğinin yazdığı 3 oturum + 2 kilit
 check "Codex klasörüne yazılmadı" "$(cd "$T/codex" && find . -type f | sort | tr '\n' ' ')" "./sessions/2026/11/22/rollout-2026-11-22T01-00-00-bitti.jsonl ./sessions/2026/11/22/rollout-2026-11-22T02-00-00-acik.jsonl ./sessions/2026/11/22/rollout-2026-11-22T03-00-00-calisan.jsonl ./thread-writer-locks/$CAL.lock ./thread-writer-locks/019a2b3c-0000-7000-8000-0000000a91c0.lock "
 
+# ---- Codex kota kilidi (codex_isci.py codex-limit.json yazar): halkalar dolu, yenilenme kilit açılışı ----
+cq() { curl -s "$B/api/state" | py -3.13 -I -c "import json,sys; d=json.load(sys.stdin); c=[t for t in d.get('aiQuotas') or [] if t['id']=='codex']; print(' '.join(f\"{w['used']:g}|{(w['resetsAt'] or '')[:10]}\" for w in (c[0]['windows'] if c else [])))"; }
+ONCE=$(cq)
+check "kilit yokken Codex halkası var, dolu değil" "$( [ -n "$ONCE" ] && ! echo "$ONCE" | grep -q '^100|' && echo 1 || echo 0)" 1
+printf '{"kadar": "2099-01-01T10:17:00+03:00"}' > "$T/data/codex-limit.json"
+check "kilit varken her pencere %100, yenilenme kilit günü" "$(cq | tr ' ' '\n' | grep -vc '^100|2099-01-01$')" 0
+printf '{"kadar": "2001-01-01T00:00:00+03:00"}' > "$T/data/codex-limit.json"
+check "süresi geçmiş kilit yok sayılır" "$(cq)" "$ONCE"
+printf '{bozuk' > "$T/data/codex-limit.json"
+check "bozuk kilit dosyası yok sayılır" "$(cq)" "$ONCE"
+rm -f "$T/data/codex-limit.json"
+
 # ---- temizlik ----
 curl -s -o /dev/null -X POST "$B/api/quit?force=1" -H "X-Panel-Token: $TOK" -H "Origin: $B"
 for _ in $(seq 1 40); do curl -s -o /dev/null "$B/api/ping" || break; sleep 0.25; done

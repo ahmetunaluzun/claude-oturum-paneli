@@ -20,6 +20,8 @@ public static class AiQuotas
                 // Yenilenme anı geçtiyse kayıttaki yüzde bayattır: pencere yenilendi, dolu sayılır (Codex'in sonraki isteği düzeltir).
                 .Select(x => new Window(LabelOf(x!.WindowMinutes), x.ResetsAt is { } e && e <= DateTimeOffset.UtcNow.ToUnixTimeSeconds() ? 0 : x.UsedPercent,
                     x.ResetsAt is { } r ? DateTimeOffset.FromUnixTimeSeconds(r).ToString("o") : null, x.WindowMinutes * 60_000L)).ToList();
+            // codex_isci.py "usage limit" görünce codex-limit.json'a kota açılış anını yazar; kayıttaki son yüzde bunu bilmez (ör. %97 görünür).
+            if (CodexLockUntil(Path.Combine(Handoff.DataDir, "codex-limit.json"), DateTimeOffset.Now) is { } until) w = ApplyLock(w, until);
             if (w.Count > 0) list.Add(new("codex", q.PlanType is { Length: > 0 } p ? $"Codex {char.ToUpperInvariant(p[0])}{p[1..]}" : "Codex", null, w));
         }
         if (Workers.Gemini().Quota is { Count: > 0 } g)
@@ -32,6 +34,28 @@ public static class AiQuotas
         }
         return list;
     }
+
+    /// <summary>codex-limit.json ({"kadar": ISO}) süresi geçmemişse kota açılış anı; yok, bozuk ya da geçmişse null.</summary>
+    public static DateTimeOffset? CodexLockUntil(string file, DateTimeOffset now)
+    {
+        try
+        {
+            if (!File.Exists(file)) return null;
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file));
+            if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object && doc.RootElement.TryGetProperty("kadar", out var k)
+                && k.ValueKind == System.Text.Json.JsonValueKind.String && DateTimeOffset.TryParse(k.GetString(), out var t) && t > now) return t;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
+        return null;
+    }
+
+    /// <summary>Kota kilidi varken her pencere dolu (%100); yenilenme anı kilidin açılışından önceyse kilit açılış anı gösterilir.</summary>
+    public static List<Window> ApplyLock(List<Window> windows, DateTimeOffset until) =>
+        windows.Select(x => x with
+        {
+            Used = 100,
+            ResetsAt = x.ResetsAt is { } r && DateTimeOffset.TryParse(r, out var rt) && rt > until ? r : until.ToString("o")
+        }).ToList();
 
     /// <summary>Pencere uzunluğundan arayüz etiketi: five_hour | day | week | month (i18n anahtarı); diğerleri "<n> sa".</summary>
     static string LabelOf(int minutes) => minutes switch
