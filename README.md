@@ -199,6 +199,21 @@ browser tests: [CONTRIBUTING.md](CONTRIBUTING.md#tests). CI: `.github/workflows/
 
 **Regenerating the screenshots:** `pwsh -File tools\readme_gorsel_uret.ps1` (builds `docs/img/*.png` from a made-up `.claude` folder and a test copy of the panel; your real sessions and settings are not touched).
 
+## FAQ
+
+**Does working from the panel use more tokens than working in a terminal (cmd)?**
+No, it's practically the same. The panel runs the same `claude` program with the same model, CLAUDE.md, rules and
+hooks. It adds no extra system prompt or text. Sessions started from the panel get two guard hooks (night guard and
+project guard); they only write a short note to the model when they hold an action back. What does use extra tokens
+are the panel's own jobs: mail summary, Follow-up jobs and planned jobs. If you don't use them, they cost nothing.
+Resuming a session that sat idle for more than an hour rewrites the prompt cache; that is the same either way.
+
+**Why do I see "A session is already open in this project"?**
+Two sessions in the same folder, or in nested folders (one inside the other), can write the same files, so the panel
+warns. Since 0.31.0, sibling subfolders of one git repository (for example separate product folders in a documents
+repository) don't trigger the warning. Git commit, push and merge stay guarded repository-wide: while an earlier
+session is working in the repository, a later session's commit is held back.
+
 ## Troubleshooting
 
 - **Nothing opens / "port in use":** check whether a panel is already running: `curl http://127.0.0.1:8790/api/version`.

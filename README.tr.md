@@ -197,6 +197,21 @@ Git Bash; her betik uydurma veriyle panelin geçici bir kopyasını açar, topla
 
 **Görselleri yeniden üretmek:** `pwsh -File tools\readme_gorsel_uret.ps1` (uydurma `.claude` klasörü ve test kopyasıyla `docs/img/*.png`; gerçek oturum ve ayarlara dokunmaz).
 
+## Sıkça sorulan sorular
+
+**Panelden çalışmak, terminalden (cmd) çalışmaktan daha çok token harcar mı?**
+Hayır, neredeyse aynı. Panel de aynı `claude` programını aynı model, CLAUDE.md, kural ve hook'larla çalıştırır. Modele
+fazladan sistem talimatı ya da metin eklemez. Panelden açılan oturuma yalnız iki koruma hook'u bağlanır (gece koruması
+ve proje çakışma koruması). Bunlar ancak bir işlemi beklettiklerinde modele birkaç satırlık bir not yazar. Ayrıca token
+harcayanlar panelin kendi başlattığı işlerdir: mail özeti, Takip işleri ve planlı işler. Bunları kullanmazsan harcama
+olmaz. 1 saatten uzun beklemiş bir oturumu sürdürmek önbelleği baştan yazar; bu iki yolda da aynıdır.
+
+**"Bu projede zaten oturum açık" uyarısı neden çıkıyor?**
+Aynı klasörde ya da iç içe klasörlerde (biri ötekinin içinde) iki oturum aynı dosyalara yazabilir. Panel bu yüzden
+uyarır. Aynı git deposunda yan yana duran alt klasörler (ör. bir belge deposunda ayrı ürün klasörleri) 0.31.0'dan bu
+yana uyarı vermez. Git commit, push ve merge ise depo genelinde korunur: depoda önce başlamış bir oturum çalışırken sonraki oturumun
+commit'i bekletilir.
+
 ## Sorun giderme
 
 - **Hiçbir şey açılmıyor / "port kullanımda":** panel zaten açık mı: `curl http://127.0.0.1:8790/api/version`.
