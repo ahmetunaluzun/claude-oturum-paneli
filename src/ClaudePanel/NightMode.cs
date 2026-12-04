@@ -276,8 +276,11 @@ public sealed class NightMode(HostedSessions hosted, ILogger<NightMode> log) : I
         $"Şu durumlarda DUR, yanıtının İLK satırına {DecisionMark} yaz, altına kararı ve seçenekleri kısaca yaz:\n" +
         "- dışarıya giden ya da para harcatan işlem (push, yayın, deploy, mail/mesaj, paylaşım, satın alma)\n" +
         "- geri alınamaz silme/üzerine yazma, git geçmişini değiştirme\n" +
-        "- kullanıcının tercihine bağlı ürün, tasarım ya da kapsam kararı; önceki mesajında kullanıcıya sorduğun ve cevabı gelmemiş soru\n" +
+        "- yön seçmeni gerektiren ürün, tasarım ya da kapsam kararı ve hiçbir seçenek önermediysen\n" +
         "- aynı hatayı iki denemede çözemediysen\n" +
+        "Önceki mesajında kullanıcıya bir soru sorduysan ve bir seçenek önerdiysen (ya da biri açıkça en makulse) cevabı bekleme: " +
+        "o seçenekle ilerle, geri alınabilir tut (ayrı commit), seçimi ve gerekçesini NEXT_SESSION.md'ye yaz. " +
+        "Seçenekler arasında kalan kısım varsa onu sabaha bırak, ondan bağımsız işleri yap. " +
         "Küçük ve geri alınabilir teknik kararlarda en makul yolu seç, gerekçesini NEXT_SESSION.md'ye yaz, devam et. " +
         ScheduledJobs.PromiseRule + " " +
         "AskUserQuestion ve plan modunu kullanma (cevap veren olmaz). " +

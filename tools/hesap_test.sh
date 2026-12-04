@@ -177,6 +177,11 @@ sleep 3
 dur() { grep "^MESAJ" "$LOGF" | grep "Gece modu" | cut -f3 | tr -d '\r' | grep -cF "$1"; }
 check "şirket hesabındaki oturumlar dürtüldü (2)" "$(dur "$(cygpath -w "$T/proje")")" 2
 check "kişisel hesaptaki oturum dürtülmedi (kota)" "$(dur "$(cygpath -w "$T/baska")")" 0
+# Gece istemi: önerdiği seçenek varsa cevapsız soruda durmaz (kullanıcı 05.12); dış/geri alınamaz işlemde yine durur.
+GM=$(grep "^MESAJ" "$LOGF" | grep "Gece modu" | head -1)
+case "$GM" in *"cevabı bekleme: o seçenekle ilerle"*) check "gece istemi: önerilen seçenekle ilerler" 1 1;; *) check "gece istemi: önerilen seçenekle ilerler" 0 1;; esac
+case "$GM" in *"cevabı gelmemiş soru"*) check "gece istemi: cevapsız soruda durma kuralı kalktı" 0 1;; *) check "gece istemi: cevapsız soruda durma kuralı kalktı" 1 1;; esac
+case "$GM" in *"push, yayın, deploy"*) check "gece istemi: dış işlemde durma kuralı duruyor" 1 1;; *) check "gece istemi: dış işlemde durma kuralı duruyor" 0 1;; esac
 case "$(curl -s "$B/api/night")" in *'Haftalık kotadan %1 kaldı'*) check "gece olayında kişisel kota nedeni" 1 1;; *) check "gece olayında kişisel kota nedeni" 0 1;; esac
 post /api/night '{"settings":{"enabled":false}}' >/dev/null
 curl -s -o /dev/null -X POST "$B/api/quit?force=1" -H "X-Panel-Token: $TOK" -H "Origin: $B"
