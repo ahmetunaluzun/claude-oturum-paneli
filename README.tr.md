@@ -204,7 +204,7 @@ Hayır, neredeyse aynı. Panel de aynı `claude` programını aynı model, CLAUD
 fazladan sistem talimatı ya da metin eklemez. Panelden açılan oturuma yalnız iki koruma hook'u bağlanır (gece koruması
 ve proje çakışma koruması). Bunlar ancak bir işlemi beklettiklerinde modele birkaç satırlık bir not yazar. Ayrıca token
 harcayanlar panelin kendi başlattığı işlerdir: mail özeti, Takip işleri ve planlı işler. Bunları kullanmazsan harcama
-olmaz. 1 saatten uzun beklemiş bir oturumu sürdürmek önbelleği baştan yazar; bu iki yolda da aynıdır.
+olmaz. 1 saatten uzun beklemiş bir oturumu sürdürmek önbelleği baştan yazar. Bu iki yolda da aynıdır.
 
 **"Bu projede zaten oturum açık" uyarısı neden çıkıyor?**
 Aynı klasörde ya da iç içe klasörlerde (biri ötekinin içinde) iki oturum aynı dosyalara yazabilir. Panel bu yüzden
