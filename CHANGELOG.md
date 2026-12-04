@@ -2,7 +2,7 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
-## Yayınlanmamış (0.30.0)
+## 0.30.0 — 2026-12-04
 - **Ayarlar → Hesaplar: hesap başına Claude girişi.** Her hesap kartında "Claude girişi" satırı girişin bitiş tarihini gösterir (`claude auth status`, hesabın kendi klasörüyle, arka planda 10 dakikada bir). Süresi dolan ya da giriş yapılmamış hesapta "Giriş gerekli", 3 günden az kalanda "Giriş bitiyor" rozeti çıkar. "Giriş yap" o hesabın klasörüyle yeni terminalde `claude auth login` açar (bilinen e-posta giriş sayfasına doldurulur); giriş bitince kart kendiliğinden düzelir. "this login reached its time limit" hatasında artık terminalde klasör ayarlamak gerekmez. Yalnız bilgisayardan; yanıta ve log'a e-posta girmez (`tools/giris_test.sh`).
 
 ## 0.29.0 — 2026-12-03
