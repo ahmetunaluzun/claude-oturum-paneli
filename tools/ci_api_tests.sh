@@ -27,6 +27,7 @@ TESTS=(
   "claude_guncelle_test.sh"
   "github_test.sh"
   "gizli_izin_test.sh"
+  "havuz_tikanma_test.sh"
   "hesap_test.sh"
   "kota_devam_test.sh"
   "kota_test.sh"

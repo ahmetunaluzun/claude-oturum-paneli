@@ -136,8 +136,10 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
         };
         _sessions[h.Key] = h;
         Persist();
-        _ = Task.Run(() => PumpStdout(h));
-        _ = Task.Run(() => PumpStderr(h));
+        // Anonim boru eşzamansız okunamaz: ReadLineAsync her oturumda bir havuz iş parçacığını kalıcı tutuyordu, birkaç oturumda
+        // havuz tükenip tüm istekler (telefon dahil) saniyelerce bekliyordu (05.12.2026, dotnet-dump). Okuma adanmış iş parçacığında.
+        StartPump(() => PumpStdout(h), "out " + h.Key);
+        StartPump(() => PumpStderr(h), "err " + h.Key);
         log.LogInformation("Panel oturumu başladı {Key} klasör={Cwd} model={Model} resume={Resume} hesap={Account}", h.Key, cwd, model, resumeId, h.Account ?? "varsayılan");
         if (!string.IsNullOrWhiteSpace(prompt)) Send(h.Key, prompt);
         // Başlatma süresi dosya loguna: yanıtın geciktiği durumda nedeni (süreç açılışı mı) ölçülebilsin.
@@ -289,12 +291,14 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
         return true;
     }
 
-    async Task PumpStdout(Hosted h)
+    static void StartPump(Action pump, string name) => new Thread(() => pump()) { IsBackground = true, Name = "Oturum " + name }.Start();
+
+    void PumpStdout(Hosted h)
     {
         try
         {
             string? line;
-            while ((line = await h.Proc.StandardOutput.ReadLineAsync()) is not null)
+            while ((line = h.Proc.StandardOutput.ReadLine()) is not null)
                 Handle(h, line);
         }
         catch (Exception ex) when (ex is IOException or ObjectDisposedException)
@@ -304,12 +308,12 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
         SetStatus(h, "ended");
     }
 
-    async Task PumpStderr(Hosted h)
+    void PumpStderr(Hosted h)
     {
         try
         {
             string? line;
-            while ((line = await h.Proc.StandardError.ReadLineAsync()) is not null)
+            while ((line = h.Proc.StandardError.ReadLine()) is not null)
                 if (!string.IsNullOrWhiteSpace(line)) h.LastError = line.Length > 400 ? line[..400] : line;
         }
         catch (Exception ex) when (ex is IOException or ObjectDisposedException) { }

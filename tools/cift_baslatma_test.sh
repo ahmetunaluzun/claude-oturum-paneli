@@ -22,7 +22,7 @@ starts() { [ -f "$T/baslatma.log" ] && grep -c x "$T/baslatma.log" || echo 0; }
 PORT=$(freeport); B="http://127.0.0.1:$PORT"
 CLAUDE_PANEL_PORT=$PORT CLAUDE_PANEL_DATA="$TW\\data" CLAUDE_PANEL_CLAUDE_DIR="$TW\\claude" CLAUDE_PANEL_CLAUDE_EXE="$TW\\sahte-claude.cmd" \
   TMP="$TW\\tmp" TEMP="$TW\\tmp" "$EXE" --no-window >/dev/null 2>&1 &
-PID=$!
+PID=$!; WP=$(cat /proc/$PID/winpid 2>/dev/null)
 for _ in $(seq 1 50); do [ -f "$T/data/panel-$PORT.token" ] && break; sleep 0.2; done
 TOK=$(cat "$T/data/panel-$PORT.token")
 CWD=$(cygpath -w "$T/projeler/Demo Mağaza" | sed 's/\\/\\\\/g')
@@ -97,10 +97,12 @@ before=$(hosted)
 post /api/hosted "$BODY" | grep -q '"repeated":false' && check "21 sn sonra aynı istek yineleme sayılmaz" 1 1 || check "21 sn sonra aynı istek yineleme sayılmaz" 0 1
 check "21 sn sonra yeni oturum" "$(( $(hosted) - before ))" 1
 
+# Teşhis: oturum başlatma süreleri (tarayıcı adımı zamanlamaya duyarlı; yavaşlık buradan görülür)
+grep -ho "Panel oturumu başlatıldı [0-9a-f]*: süreç açılışı [0-9]* ms, toplam [0-9]* ms" "$T"/data/logs/*.log | sed "s/^/  süre: /"
 # ---- temizlik: sahte oturumları kapat, paneli durdur ----
 for k in $(curl -s "$B/api/state" | grep -o '"key":"[0-9a-f]*"' | cut -d'"' -f4); do post "/api/hosted/$k/stop" "" >/dev/null; done
 check "oturumlar kapatıldı" "$(hosted)" 0
-kill $PID 2>/dev/null; wait $PID 2>/dev/null
+kill $PID 2>/dev/null; [ -n "$WP" ] && taskkill //PID $WP //T //F >/dev/null 2>&1; wait $PID 2>/dev/null
 sleep 1
 check "sahte süreç kalmadı" "$(pwsh -NoProfile -c "@(Get-CimInstance Win32_Process | Where-Object { \$_.Name -ne 'pwsh.exe' -and \$_.CommandLine -like '*$TW*' }).Count" | tr -d '\r')" 0
 rm -rf "$T"
