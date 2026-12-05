@@ -2,7 +2,7 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
-## Yayınlanmamış (0.32.0)
+## 0.32.0 — 2026-12-05
 - **Kota açılınca devam.** Kota dolduğu için duran panel oturumu kartında "Kota bekleniyor" rozetiyle bekler. Hesabın kotası açılınca (5 saatlikte %5'ten, haftalıkta %1'den fazla kalınca) oturum gündüz de NEXT_SESSION.md'den kendiliğinden sürer. Durma iki yoldan anlaşılır: claude'un sınır hatası ya da iş bittiğinde kotanın eşikte olması. Kullanıcı durdurması ve sınırdan söz eden uzun normal yanıt sayılmaz. Art arda yine kotada durursa bekleme ikiye katlanır (en çok 1 saat). Siz yazarsanız rozet kalkar. Ayarlar → Gece modu'nda aç/kapa (varsayılan açık), gece modundan bağımsız. Yalnız panel oturumları. Test: `tools/kota_devam_test.sh` (17/17).
 - **Gece modu cevapsız soruda durmuyor.** Oturum önceki mesajında bir soru sorup seçenek önerdiyse gece cevabı beklemez: önerdiği seçenekle ilerler, ayrı commit atar, seçimi ve gerekçesini NEXT_SESSION.md'ye yazar. Push, yayın, deploy, mail ve geri alınamaz silmede durma kuralı aynen duruyor.
 - **Codex kotası dolunca halka doğru görünüyor.** Codex işçisi "usage limit" görünce kota açılış anını kaydeder; panel o ana kadar Codex halkalarını dolu (%100) ve yenilenmeyi kilidin açıldığı gün olarak gösterir. Önceden son kayıttaki yüzde (ör. %97) kalıyordu.
