@@ -184,6 +184,19 @@ case "$GM" in *"cevabı gelmemiş soru"*) check "gece istemi: cevapsız soruda d
 case "$GM" in *"push, yayın, deploy"*) check "gece istemi: dış işlemde durma kuralı duruyor" 1 1;; *) check "gece istemi: dış işlemde durma kuralı duruyor" 0 1;; esac
 case "$(curl -s "$B/api/night")" in *'Haftalık kotadan %1 kaldı'*) check "gece olayında kişisel kota nedeni" 1 1;; *) check "gece olayında kişisel kota nedeni" 0 1;; esac
 post /api/night '{"settings":{"enabled":false}}' >/dev/null
+# ---- kayıtsız alt proje üst klasörün hesabını alır (commit/plan işleri kişisele düşmesin, kullanıcı 06.12) ----
+mkdir -p "$T/proje/alt"; ALT=$(cygpath -w "$T/proje/alt" | sed 's/\\/\\\\/g')
+check "kayıtsız alt projede hesapsız oturum 200" "$(post /api/hosted "{\"cwd\":\"$ALT\",\"prompt\":\"d\",\"mode\":\"force\"}")" 200
+K7=$(sed 's/.*"key":"\([^"]*\)".*/\1/' "$T/resp"); bekle_bos "$K7"
+check "alt proje üst klasörün (şirket) hesabıyla açıldı" "$(son_hesap)" "$(cygpath -w "$I")"
+check "alt projede kişisel seçilerek açıldı 200" "$(post /api/hosted "{\"cwd\":\"$ALT\",\"prompt\":\"e\",\"account\":\".claude\",\"mode\":\"force\"}")" 200
+K8=$(sed 's/.*"key":"\([^"]*\)".*/\1/' "$T/resp"); bekle_bos "$K8"
+check "seçilen kişisel hesapla açıldı" "$(son_hesap)" "-"
+check "alt projenin kişisel seçimi kaydedildi" "$(grep -c 'alt":".claude"' "$T/data/project-accounts.json")" 1
+check "alt projede hesapsız oturum (kişisel seçimden sonra) 200" "$(post /api/hosted "{\"cwd\":\"$ALT\",\"prompt\":\"f\",\"mode\":\"force\"}")" 200
+K9=$(sed 's/.*"key":"\([^"]*\)".*/\1/' "$T/resp"); bekle_bos "$K9"
+check "alt projenin kendi kaydı üst klasörün önüne geçer" "$(son_hesap)" "-"
+check "üst proje hâlâ şirket hesabında" "$(grep -c 'proje":".claude-is"' "$T/data/project-accounts.json")" 1
 curl -s -o /dev/null -X POST "$B/api/quit?force=1" -H "X-Panel-Token: $TOK" -H "Origin: $B"
 kill $PID 2>/dev/null; wait $PID 2>/dev/null
 taskkill //F //PID "$W1" //PID "$W2" >/dev/null 2>&1

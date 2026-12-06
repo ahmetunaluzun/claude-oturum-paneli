@@ -27,12 +27,35 @@ public static class ProjectAccounts
 
     static string Key(string cwd) => ProjectRoots.Of(cwd).TrimEnd('\\', '/').ToLowerInvariant();
 
-    /// <summary>Projenin kayıtlı hesabı; kayıt yoksa ya da hesap artık yoksa null (varsayılan hesap).</summary>
+    /// <summary>Projenin kayıtlı hesabı; kayıt yoksa ya da hesap artık yoksa null (varsayılan hesap).
+    /// Projenin kendi kaydı yoksa üst klasörlerin kaydına bakılır (ör. "C:\AI Projeleri" şirket hesabına kayıtlıysa altındaki
+    /// kayıtsız projeler de o hesapla açılır): commit/kütük işleri ve planlı işler seçilen hesaptan kişisele düşmesin
+    /// (kullanıcı 06.12.2026). En yakın kayıt kazanır; projenin kendi kaydı her zaman üsttekinin önüne geçer.</summary>
     public static string? Of(string? cwd)
     {
         if (string.IsNullOrWhiteSpace(cwd)) return null;
-        lock (Lock)
-            return Load().TryGetValue(Key(cwd), out var id) && Accounts.Find(id) is { IsDefault: false } a ? a.Id : null;
+        lock (Lock) return Resolve(Load(), Key(cwd));
+    }
+
+    /// <summary>Saf arama (test edilebilir): anahtardan köke doğru ilk kayıt. Varsayılan hesaba ait ya da artık olmayan
+    /// hesap kaydı "kayıt yok" sayılır, aramaya üst klasörle devam edilir.</summary>
+    static string? Resolve(Dictionary<string, string> d, string key)
+    {
+        for (var k = key; !string.IsNullOrEmpty(k); k = Parent(k))
+            if (d.TryGetValue(k, out var id))
+            {
+                if (Accounts.Find(id) is { IsDefault: false } a) return a.Id;
+                if (Accounts.Find(id) is { IsDefault: true }) return null; // açıkça varsayılana bağlanmış: üste bakma
+            }
+        return null;
+    }
+
+    static string? Parent(string k)
+    {
+        var i = k.TrimEnd('\\', '/').LastIndexOfAny(['\\', '/']);
+        if (i <= 0) return null;
+        var p = k[..i];
+        return p.EndsWith(':') ? null : p; // sürücü kökü ("c:") kayıt anahtarı olmaz
     }
 
     /// <summary>Tüm kayıtlar (arayüz: yeni oturum penceresinde seçili hesap).</summary>
@@ -63,8 +86,16 @@ public static class ProjectAccounts
         {
             var d = Load();
             var key = Key(cwd);
-            if (Accounts.Find(accountId) is { IsDefault: false } a) d[key] = a.Id;
-            else if (!d.Remove(key)) return;
+            var before = d.GetValueOrDefault(key);
+            if (Accounts.Find(accountId) is not { } a) return;
+            if (!a.IsDefault) d[key] = a.Id;
+            else
+            {
+                d.Remove(key);
+                // üst klasör başka hesaba kayıtlıysa varsayılan seçimi açıkça yazılır, yoksa üst kayıt geri gelirdi
+                if (Resolve(d, key) is not null) d[key] = a.Id;
+            }
+            if (d.GetValueOrDefault(key) == before) return;
             Save(d);
         }
     }
