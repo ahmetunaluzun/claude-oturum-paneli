@@ -32,6 +32,12 @@ sealed class Tray(string baseUrl, SessionStore store, HostedSessions hosted, IHo
         t.SetApartmentState(ApartmentState.STA);
         t.Start();
         life.ApplicationStopping.Register(() => _ui?.Post(_ => Application.ExitThread(), null));
+        // Oturum kapatma / bilgisayarı kapatma: Windows süreci düzgün durdurmadan öldürebilir, satır hemen yazılır.
+        Microsoft.Win32.SystemEvents.SessionEnding += (_, e) =>
+        {
+            ExitLog.Reason($"Windows oturumu kapanıyor ({e.Reason})");
+            RemoteLog.Info($"Windows oturumu kapanıyor ({e.Reason})");
+        };
     }
 
     void Run()
@@ -77,7 +83,10 @@ sealed class Tray(string baseUrl, SessionStore store, HostedSessions hosted, IHo
             ? "Panelde çalışan oturum var. Kapatırsanız o iş yarıda kalır; oturumlar panel yeniden açılınca geri gelir.\n\nYine de kapatılsın mı?"
             : "Panel kapatılsın mı? Panelde açık oturumlar sonraki açılışta geri gelir.";
         if (MessageBox.Show(text, "Claude Oturum Paneli", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+        {
+            ExitLog.Reason("tepsiden Kapat");
             life.StopApplication();
+        }
     }
 
     /// <summary>Çalışıyordan bekliyora geçen oturumu bildirir.</summary>

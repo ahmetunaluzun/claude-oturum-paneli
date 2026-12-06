@@ -24,6 +24,7 @@ TESTS=(
   "anahtar_test.sh"
   "arkaplan_test.sh"
   "cift_baslatma_test.sh"
+  "cikis_log_test.sh"
   "claude_guncelle_test.sh"
   "github_test.sh"
   "gizli_izin_test.sh"

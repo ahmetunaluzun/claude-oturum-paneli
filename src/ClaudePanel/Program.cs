@@ -73,6 +73,7 @@ builder.Services.AddSingleton(sp => new Tray(baseUrl, sp.GetRequiredService<Sess
     sp.GetRequiredService<ILogger<Tray>>()));
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 var app = builder.Build();
+ExitLog.Install(Handoff.Mine.ToString()); // açılış/kapanış satırı, kapanma nedeni (ExitLog.cs)
 
 var remote = app.Services.GetRequiredService<RemoteAccess>();
 
@@ -459,6 +460,7 @@ app.MapPost("/api/quit", (HttpContext ctx, IHostApplicationLifetime life, Hosted
         if (hosted.AnyBusy || bg.Count > 0) return Results.Json(Restart.BusyBody(hosted.BusyNames, bg), statusCode: 409);
     }
     Restart.MarkHandingOver(); // yeniden başlatma sürüyorsa bu istek yeni süreçten: uygulama penceresi açık kalır
+    ExitLog.Reason($"/api/quit ({(IsLocal(ctx) ? "bilgisayar" : "telefon")}{(Restart.HandingOver ? ", yeniden başlatma" : "")}{(ctx.Request.Query["force"] == "1" ? ", zorla" : "")})");
     _ = Task.Delay(300).ContinueWith(_ => life.StopApplication());
     return Results.Ok();
 });
@@ -683,6 +685,7 @@ Handoff.WriteToken(port, token); // yeni sürüm açılınca bu paneli kapatabil
 app.Lifetime.ApplicationStopping.Register(() => Handoff.DeleteToken(port));
 // Paneli kapat / yeni sürüme devir: pencere de kapanır (sayfanın window.close()'u Edge uygulama penceresinde yetmiyordu).
 app.Lifetime.ApplicationStopping.Register(() => { if (!Restart.HandingOver) Launcher.CloseAppWindow(baseUrl); });
+app.Lifetime.ApplicationStopping.Register(() => ExitLog.Closing(null)); // nedeni ExitLog.Reason ile önceden bildirilir
 app.Services.GetRequiredService<HostedSessions>().Restore();
 app.Services.GetRequiredService<Tray>().Start();
 app.Services.GetRequiredService<NightMode>().Start();
