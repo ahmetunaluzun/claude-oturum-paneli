@@ -36,6 +36,7 @@ to the network.
 ```
 dotnet build src/ClaudePanel -c Release -f net10.0-windows
 bash tools/ci_api_tests.sh            # all server/API tests, ~25 minutes; logs in test-logs/
+bash tools/hizli_test.sh              # only the tests whose header names a changed file (HIZLI=1 skips long waits), ~1 minute
 bash tools/indir_test.sh              # one script
 bash tools/confirm_test.sh            # a browser (UI) test: headless Chrome through CDP, needs Node
 ```
@@ -48,6 +49,8 @@ Rules for new tests:
 - Synthetic data only. Never copy real session files, transcripts, keys or mail into the repository.
 - Use a temp folder and a free port (see `tools/indir_test.sh` for the pattern), and stop the test copy at the end.
 - Point the panel at fakes through its `CLAUDE_PANEL_*` environment variables instead of real services.
+- Name the files a test covers in its first lines (e.g. `(Accounts.cs, ProjectAccounts.cs)`): `tools/hizli_test.sh` picks tests by these names.
+- Put long waits (over ~30 s) behind `if [ "${HIZLI:-}" = 1 ]` so the quick run skips them; the full run still covers them.
 
 ## Pull requests
 

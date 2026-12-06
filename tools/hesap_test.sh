@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# İki Claude hesabı testi (Accounts.cs): ek hesap klasörü (.claude-*) bulunur, her hesabın kotası ayrı okunur,
+# İki Claude hesabı testi (Accounts.cs, ProjectAccounts.cs): ek hesap klasörü (.claude-*) bulunur, her hesabın kotası ayrı okunur,
 # --statusline / --quota-guard oturumun CLAUDE_CONFIG_DIR'indeki hesabı kullanır.
 # Gerçek ~/.claude'a dokunmaz: geçici klasörde iki sahte hesap; önbellek taze olduğu için API'ye gidilmez.
 # Kullanım: tools/hesap_test.sh [exe]   (varsayılan: Release derlemesi)
@@ -168,6 +168,7 @@ check "başka projede hesapsız oturum 200" "$(post /api/hosted "{\"cwd\":\"$BAS
 K6=$(sed 's/.*"key":"\([^"]*\)".*/\1/' "$T/resp"); bekle_bos "$K6"
 check "başka proje varsayılan hesapta" "$(son_hesap)" "-"
 # ---- gece modu kotayı oturumun hesabından okur: kişisel haftalık %1 → K6 bekler; şirket %70/%95 → K4, K5 devam alır ----
+if [ "${HIZLI:-}" = 1 ]; then echo "  HIZLI=1: gece modu bölümü atlandı (~4 dk; tam koşuda çalışır)"; else
 now=$(date +%s); cache "$P" 10 99; cache "$I" 30 5
 bas=$(date -d "@$((now - 120))" +%H:%M); bit=$(date -d "@$((now + 1800))" +%H:%M)
 check "gece modu açıldı" "$(post /api/night "{\"settings\":{\"enabled\":true,\"start\":\"$bas\",\"end\":\"$bit\",\"maxNudges\":3,\"weeklyFloor\":10,\"fiveHourMax\":95}}")" 200
@@ -184,6 +185,7 @@ case "$GM" in *"cevabı gelmemiş soru"*) check "gece istemi: cevapsız soruda d
 case "$GM" in *"push, yayın, deploy"*) check "gece istemi: dış işlemde durma kuralı duruyor" 1 1;; *) check "gece istemi: dış işlemde durma kuralı duruyor" 0 1;; esac
 case "$(curl -s "$B/api/night")" in *'Haftalık kotadan %1 kaldı'*) check "gece olayında kişisel kota nedeni" 1 1;; *) check "gece olayında kişisel kota nedeni" 0 1;; esac
 post /api/night '{"settings":{"enabled":false}}' >/dev/null
+fi
 # ---- kayıtsız alt proje üst klasörün hesabını alır (commit/plan işleri kişisele düşmesin, kullanıcı 06.12) ----
 mkdir -p "$T/proje/alt"; ALT=$(cygpath -w "$T/proje/alt" | sed 's/\\/\\\\/g')
 check "kayıtsız alt projede hesapsız oturum 200" "$(post /api/hosted "{\"cwd\":\"$ALT\",\"prompt\":\"d\",\"mode\":\"force\"}")" 200
