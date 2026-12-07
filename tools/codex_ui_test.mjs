@@ -51,6 +51,11 @@ const INJECT = (lang, light) => `(() => {
         { id: ".claude-protel", label: "Protel A.Ş.", isDefault: false, usage: { five_hour: { used: 0, resetsAt: at(4) }, seven_day: { used: 3, resetsAt: at(100) } } }];
       d.aiQuotas = [{ id: "gemini", name: "Gemini", account: null, windows: [{ label: "week", used: 3, resetsAt: at(166), windowMs: 604800000 }, { label: "five_hour", used: 4, resetsAt: at(4.8), windowMs: 18000000 }] },
         ...(d.aiQuotas || []).filter(x => x.id !== "gemini")];
+      // Boşa giden kota: Gemini haftası 30 saat sonra yenilenir, %90 boş → uyarı; aynı durumdaki Claude hesabı uyarılmaz.
+      if (window.__waste) {
+        d.aiQuotas[0].windows[0] = { label: "week", used: 10, resetsAt: at(30), windowMs: 604800000 };
+        d.accounts[1].usage.seven_day = { used: 3, resetsAt: at(30) };
+      }
     }
     return new Response(JSON.stringify(d), { status: r.status, headers: { "Content-Type": "application/json" } });
   };
@@ -193,6 +198,24 @@ await shot("390_kalabalik_kota");
 await ev(`document.querySelector("#usage .usage-sum").click()`);
 check("390 kalabalık kota kapalı: özet tek satır", await ev(`[...document.querySelectorAll("#usage .us-list > span")].map(x => x.textContent).join(" · ") + " / " + (document.querySelector("#usage .usage-sum").getBoundingClientRect().height <= 48)`), "Kişisel %58 · Protel A.Ş. %97 · Gemini %96 · Codex Plus %25 / true");
 await shot("390_kota_kapali");
+// ---- Boşa giden kota uyarısı (Codex/Gemini): sınır değerler saf fonksiyonda, sonra halka ve özet ----
+const W = 604800000, D = 86400000, NOW = Date.UTC(2026, 11, 7);
+const wq = (used, leftMs, len) => ev(`window.__quotaWaste({ used: ${used}, resetsAt: new Date(${NOW + leftMs}).toISOString() }, ${len}, ${NOW})`);
+check("boşa kota: hafta, 42 sa kala %50 boş → uyarı", await wq(50, W / 4, W), true);
+check("boşa kota: hafta, 42 sa + 1 dk kala → uyarı yok", await wq(10, W / 4 + 60000, W), false);
+check("boşa kota: hafta, %51 kullanılmış → uyarı yok", await wq(51, 3600000, W), false);
+check("boşa kota: yenilenme geçmiş → uyarı yok", await wq(0, -1000, W), false);
+check("boşa kota: gün penceresi 6 sa kala %80 boş → uyarı", await wq(20, D / 4, D), true);
+check("boşa kota: 5 saatlik pencere sayılmaz", await wq(0, 60000, 18000000), false);
+check("boşa kota: yenilenme anı yok / kullanım yok → uyarı yok", await ev(`[window.__quotaWaste({ used: 0, resetsAt: null }, ${W}, ${NOW}), window.__quotaWaste({ used: null, resetsAt: new Date(${NOW + 1000}).toISOString() }, ${W}, ${NOW})]`), [false, false]);
+await ev(`window.__waste = true`);
+await until(`!!document.querySelector('#usage [data-acct="ai:gemini"] .ring.waste')`, 8000);
+check("boşa kota: yalnız Gemini haftası işaretli (Claude hesabı aynı durumda işaretsiz)", await ev(`[...document.querySelectorAll("#usage .ring.waste")].map(r => r.closest(".acct").dataset.acct + ":" + r.querySelector("small").textContent)`), ["ai:gemini:Hafta"]);
+check("boşa kota: halkada kısa uyarı ve açıklama", await ev(`(() => { const r = document.querySelector("#usage .ring.waste"); return [r.querySelector("small.waste").textContent, r.title.includes("işi bu araca")]; })()`), ["Boşa gidiyor", true]);
+check("boşa kota: telefon özetinde Gemini yanında", await ev(`[...document.querySelectorAll("#usage .us-list .us-waste")].map(e => e.parentElement.textContent)`), ["Gemini %90 Boşa gidiyor"]);
+await ev(`document.querySelector("#usage").scrollIntoView()`);
+await shot("390_bosa_kota");
+await ev(`window.__waste = false`);
 await ev(`window.__crowd = false`);
 
 // ---- 5b. Telefon: tek satır bekleyen kart + açılır-kapanır şeritler (0.29.0) ----

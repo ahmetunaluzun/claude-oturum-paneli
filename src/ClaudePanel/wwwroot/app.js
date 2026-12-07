@@ -518,7 +518,8 @@
         ? accounts.filter(a => a.usage && (a.usage.five_hour || a.usage.seven_day)).map(a => ({ id: a.id, name: accountName(a), rings: claudeRings(a.usage) }))
         : u && (u.five_hour || u.seven_day) ? [{ id: "claude", name: "Claude", rings: claudeRings(u) }] : [];
       const others = tools.map(x => ({ id: "ai:" + x.id, name: x.name, title: x.account || "",
-        rings: x.windows.map(w => [WIN_LABEL[w.label] ? t(WIN_LABEL[w.label]) : w.label, { used: w.used, resetsAt: w.resetsAt }, w.windowMs]) }));
+        rings: x.windows.map(w => [WIN_LABEL[w.label] ? t(WIN_LABEL[w.label]) : w.label, { used: w.used, resetsAt: w.resetsAt }, w.windowMs, true]),
+        waste: x.windows.some(w => quotaWaste(w, w.windowMs, Date.now() + serverOffset)) }));
       const groups = [...claude, ...others];
       if (!groups.length) { box.hidden = true; return; }
       box.hidden = false;
@@ -528,7 +529,7 @@
       const lvl = (l) => l < 15 ? "crit" : l < 40 ? "warn" : "ok";
       box.classList.toggle("open", !!settings.usageOpen);
       box.innerHTML = `<button type="button" class="usage-sum" data-usage-toggle aria-expanded="${!!settings.usageOpen}" title="${esc(t("usageToggle"))}"><span class="us-list">${
-        groups.filter(g => isFinite(lowest(g))).map(g => `<span class="us-${lvl(lowest(g))}">${esc(g.name)} <b>${esc(t("pct", lowest(g)))}</b></span>`).join("")}</span><i class="fu-chev" aria-hidden="true"></i></button>` +
+        groups.filter(g => isFinite(lowest(g))).map(g => `<span class="us-${lvl(lowest(g))}">${esc(g.name)} <b>${esc(t("pct", lowest(g)))}</b>${g.waste ? ` <em class="us-waste">${esc(t("waste"))}</em>` : ""}</span>`).join("")}</span><i class="fu-chev" aria-hidden="true"></i></button>` +
         groups.map(g => `<div class="acct" data-acct="${esc(g.id)}"><span class="acct-name"${g.title ? ` title="${esc(g.title)}"` : ""}>${esc(g.name)}</span>
         <div class="acct-rings">${g.rings.map(r => miniRing(...r)).join("")}</div></div>`).join("");
       box.querySelectorAll(".ring").forEach(r => r.querySelector(".fg").style.strokeDasharray = `${r.dataset.p} 100`);
@@ -577,7 +578,16 @@
     paintLanes();
   }));
   paintLanes();
-  function miniRing(label, w, len) {
+  // Boşa giden kota (yalnız Codex/Gemini): gün ya da daha uzun pencerede yenilenmeye pencerenin dörtte biri kalmış ve
+  // kotanın yarısından fazlası kullanılmamışsa uyarılır; iş o araca verilebilir (kota yenilenince kullanılmayan kısım yanar).
+  // 5 saatlik pencere sayılmaz: araç kullanılmadıkça başlamaz, uyarı sürekli yanardı.
+  function quotaWaste(w, len, now) {
+    if (!w || w.used == null || !(len >= 86_400_000) || !w.resetsAt) return false;
+    const leftMs = new Date(w.resetsAt).getTime() - now;
+    return leftMs > 0 && leftMs <= len / 4 && 100 - w.used >= 50;
+  }
+  window.__quotaWaste = quotaWaste; // tools/codex_ui_test.mjs sınır değerleri dener
+  function miniRing(label, w, len, ai) {
     if (!w || w.used == null) return "";
     const left = Math.max(0, Math.min(100, 100 - w.used));
     const level = left < 15 ? "crit" : left < 40 ? "warn" : "ok";
@@ -585,10 +595,12 @@
     const valid = at && !isNaN(at), past = valid && at.getTime() <= Date.now();
     const when = valid ? at.toLocaleString(settings.lang, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
     const paceText = valid && !past ? (pace(w, len, at).replace(/<[^>]+>/g, "")) : "";
+    const waste = ai && quotaWaste(w, len, Date.now() + serverOffset);
     const title = [t("left", Math.round(left)), when ? t(past ? "resetDone" : "resetAt", when) : "",
-      valid && !past ? resetIn(at.getTime()) : "", paceText].filter(Boolean).join(" · ");
-    return `<div class="ring ${level}" data-p="${left}" title="${esc(title)}"><svg viewBox="0 0 36 36"><circle class="bgc" cx="18" cy="18" r="15.9"/><circle class="fg" cx="18" cy="18" r="15.9" pathLength="100"/></svg>
-      <div><b>${t("pct", Math.round(left))}</b><small>${label}</small>${valid && !past ? `<small class="reset-in" data-at="${at.getTime()}">${esc(resetIn(at.getTime()))}</small>` : ""}</div></div>`;
+      valid && !past ? resetIn(at.getTime()) : "", paceText, waste ? t("wasteHint") : ""].filter(Boolean).join(" · ");
+    return `<div class="ring ${level}${waste ? " waste" : ""}" data-p="${left}" title="${esc(title)}"><svg viewBox="0 0 36 36"><circle class="bgc" cx="18" cy="18" r="15.9"/><circle class="fg" cx="18" cy="18" r="15.9" pathLength="100"/></svg>
+      <div><b>${t("pct", Math.round(left))}</b><small>${label}</small>${valid && !past ? `<small class="reset-in" data-at="${at.getTime()}">${esc(resetIn(at.getTime()))}</small>` : ""}${
+      waste ? `<small class="waste">${esc(t("waste"))}</small>` : ""}</div></div>`;
   }
 
   // ---- Eylemler ----
