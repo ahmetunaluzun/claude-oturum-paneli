@@ -33,11 +33,9 @@ sealed class Tray(string baseUrl, SessionStore store, HostedSessions hosted, IHo
         t.Start();
         life.ApplicationStopping.Register(() => _ui?.Post(_ => Application.ExitThread(), null));
         // Oturum kapatma / bilgisayarı kapatma: Windows süreci düzgün durdurmadan öldürebilir, satır hemen yazılır.
-        Microsoft.Win32.SystemEvents.SessionEnding += (_, e) =>
-        {
-            ExitLog.Reason($"Windows oturumu kapanıyor ({e.Reason})");
-            RemoteLog.Info($"Windows oturumu kapanıyor ({e.Reason})");
-        };
+        // Neden yalnız SessionEnded'de kaydedilir: kapatma başka uygulamaca iptal edilirse sonraki kapanış yanlış nedenle yazılmasın.
+        Microsoft.Win32.SystemEvents.SessionEnding += (_, e) => RemoteLog.Info($"Windows oturumu kapanmak üzere ({e.Reason})");
+        Microsoft.Win32.SystemEvents.SessionEnded += (_, e) => ExitLog.Closing($"Windows oturumu kapandı ({e.Reason})");
     }
 
     void Run()

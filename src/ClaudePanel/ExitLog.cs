@@ -16,7 +16,10 @@ public static class ExitLog
     {
         RemoteLog.Info($"Panel açıldı: sürüm {version}");
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
-            Closing($"yakalanmayan hata: {Describe(e.ExceptionObject)}", warn: true);
+        {
+            if (e.IsTerminating) Closing($"yakalanmayan hata: {Describe(e.ExceptionObject)}", warn: true);
+            else RemoteLog.Warn($"Yakalanmayan hata (süreç sürüyor): {Describe(e.ExceptionObject)}");
+        };
         AppDomain.CurrentDomain.ProcessExit += (_, _) => Closing(null);
     }
 
