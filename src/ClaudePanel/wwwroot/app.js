@@ -1192,6 +1192,9 @@
     try { recent = await getJson("/api/recent"); } catch { recent = []; }
     renderRecent();
   }
+  // Toplanmış satırın eski oturumları da tek tek seçilip açılabilir: aramalar düz listede yapılır.
+  const flatRecent = list => list.flatMap(r => [r, ...(r.older || []).map(o => ({ ...r, ...o, older: null }))]);
+  const recentOpen = new Set(); // eski oturumları açık gösterilen satırlar (en yeni oturumun kimliği)
   // Çoklu seçim: kapalı oturumların kimlikleri; canlı olanlar seçilemez.
   const picked = new Set();
   function updateRecentBar() {
@@ -1209,7 +1212,7 @@
   }
   async function openPickedNow() {
     const liveIds = new Set(items.map(s => s.sessionId));
-    const sel = recent.filter(r => picked.has(r.sessionId) && !liveIds.has(r.sessionId));
+    const sel = flatRecent(recent).filter(r => picked.has(r.sessionId) && !liveIds.has(r.sessionId));
     if (!sel.length) { picked.clear(); renderRecent(); return; }
     const v = await ask(t("recentOpenTitle"), t("recentOpenText"), sel.map(r => r.title),
       [{ value: "go", label: t("recentOpen"), cls: "primary" }]);
@@ -1235,35 +1238,66 @@
     box.innerHTML = list.length ? "" : `<p class="muted">${t("emptyRecent")}</p>`;
     const now = Date.now() + serverOffset;
     updateRecentBar();
+    // Listede toplanmış satır varsa öbür satırlara ×N düğmesi genişliğinde boş yer: sağ kenarlar hizalı kalır.
+    const anyGroup = list.some(r => r.older?.length);
+    const slot = item => { if (anyGroup) item.appendChild(Object.assign(document.createElement("span"), { className: "r-more r-more-empty" })); };
     list.forEach((r, i) => {
-      if (r.codex) { box.appendChild(C.recentRow(r, i)); return; }
-      const item = document.createElement("div");
-      item.className = "recent-item";
-      item.style.setProperty("--i", Math.min(i, 20));
-      const isLive = liveIds.has(r.sessionId);
-      const pick = document.createElement("input");
-      pick.type = "checkbox";
-      pick.className = "r-pick";
-      pick.disabled = isLive;
-      pick.checked = picked.has(r.sessionId);
-      pick.title = t(isLive ? "recentPickLive" : "recentPick");
-      pick.setAttribute("aria-label", `${t("recentPick")}: ${r.title}`);
-      pick.addEventListener("change", () => {
-        if (pick.checked) picked.add(r.sessionId); else picked.delete(r.sessionId);
-        updateRecentBar();
-      });
-      const row = document.createElement("button");
-      row.className = "recent-row";
-      item.append(pick, row);
-      row.innerHTML = `<span class="r-dot ${isLive ? "live" : ""}"></span>
-        <span class="r-main"><b>${esc(r.title)}</b><small>${esc(r.cwd)}</small></span>
-        <span class="r-side">${isLive ? `<em>${t("live")}</em>` : ""}<small>${t("since", dur(now - r.updatedAt))}</small></span>`;
-      row.addEventListener("click", () => {
-        const live = items.find(s => s.sessionId === r.sessionId);
-        openDrawer(live ? { ...live, title: r.title } : { id: "r:" + r.sessionId, kind: "closed", sessionId: r.sessionId, cwd: r.cwd, name: r.title, title: r.title });
-      });
+      if (r.codex) { const c = C.recentRow(r, i); slot(c); box.appendChild(c); return; }
+      const item = recentItem(r, i, liveIds, now);
       box.appendChild(item);
+      // Aynı klasör + başlıktaki eski oturumlar (sunucu toplar): satırda ×N düğmesi, altında açılır liste.
+      if (!r.older?.length) { slot(item); return; }
+      const open = recentOpen.has(r.sessionId);
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "r-more";
+      more.textContent = `×${r.older.length + 1}`;
+      more.title = t(open ? "recentLess" : "recentMore", r.older.length);
+      more.setAttribute("aria-label", more.title);
+      more.setAttribute("aria-expanded", String(open));
+      more.addEventListener("click", () => {
+        if (recentOpen.has(r.sessionId)) recentOpen.delete(r.sessionId); else recentOpen.add(r.sessionId);
+        renderRecent();
+        box.querySelector(`.r-more[data-id="${r.sessionId}"]`)?.focus({ preventScroll: true });
+      });
+      more.dataset.id = r.sessionId;
+      item.appendChild(more);
+      if (!open) return;
+      const sub = document.createElement("div");
+      sub.className = "recent-sub";
+      r.older.forEach((o, j) => { const it = recentItem({ ...r, ...o, older: null }, j, liveIds, now); slot(it); sub.appendChild(it); });
+      box.appendChild(sub);
     });
+  }
+  /** Son oturumlar satırı: seçim kutusu + oturumu açan satır. */
+  function recentItem(r, i, liveIds, now) {
+    const item = document.createElement("div");
+    item.className = "recent-item";
+    item.dataset.id = r.sessionId;
+    item.style.setProperty("--i", Math.min(i, 20));
+    const isLive = liveIds.has(r.sessionId);
+    const pick = document.createElement("input");
+    pick.type = "checkbox";
+    pick.className = "r-pick";
+    pick.disabled = isLive;
+    pick.checked = picked.has(r.sessionId);
+    pick.title = t(isLive ? "recentPickLive" : "recentPick");
+    pick.setAttribute("aria-label", `${t("recentPick")}: ${r.title}`);
+    pick.addEventListener("change", () => {
+      if (pick.checked) picked.add(r.sessionId); else picked.delete(r.sessionId);
+      updateRecentBar();
+    });
+    const row = document.createElement("button");
+    row.className = "recent-row";
+    item.append(pick, row);
+    row.innerHTML = `<span class="r-dot ${isLive ? "live" : ""}"></span>
+      <span class="r-main"><b>${esc(r.title)}</b><small>${esc(r.cwd)}</small></span>
+      <span class="r-side">${isLive ? `<em>${t("live")}</em>` : ""}<small>${t("since", dur(now - r.updatedAt))}</small></span>`;
+    row.addEventListener("click", () => {
+      const live = items.find(s => s.sessionId === r.sessionId);
+      openDrawer(live ? { ...live, title: r.title } : { id: "r:" + r.sessionId, kind: "closed", sessionId: r.sessionId, cwd: r.cwd, name: r.title, title: r.title });
+    });
+    return item;
   }
 
   // ---- Skill kütüphanesi ----
@@ -2313,7 +2347,7 @@
   const openId = qs.get("open");
   if (openId && /^[0-9a-f-]{36}$/i.test(openId)) {
     getJson("/api/recent").then(list => {
-      const r = list.find(x => x.sessionId === openId);
+      const r = flatRecent(list).find(x => x.sessionId === openId);
       if (r) openDrawer({ id: "r:" + r.sessionId, kind: "closed", sessionId: r.sessionId, cwd: r.cwd, name: r.title, title: r.title });
     }).catch(() => { /* bulunamadı */ });
   }

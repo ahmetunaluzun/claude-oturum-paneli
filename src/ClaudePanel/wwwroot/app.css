@@ -370,6 +370,15 @@ input[type=checkbox] { accent-color: var(--accent); width: 17px; height: 17px; }
 .r-main small, .r-side small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .r-side { display: grid; justify-items: end; flex: none; }
 .r-side em { font-style: normal; font-size: 11px; color: var(--ok); }
+/* Aynı işin eski oturumları: ×N düğmesi ve altındaki girintili liste */
+.r-more {
+  flex: none; min-width: 52px; min-height: 44px; padding: 0 10px; border-radius: 12px; cursor: pointer; font: inherit; font-size: 13px;
+  font-weight: 600; color: var(--muted); background: var(--card); border: 1px solid var(--line); transition: background .2s, color .2s, border-color .2s;
+}
+.r-more:hover, .r-more[aria-expanded="true"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); background: var(--card-hover); }
+.r-more-empty { visibility: hidden; border: 0; }
+.recent-sub { display: grid; gap: 6px; margin-left: 28px; padding-left: 12px; border-left: 2px solid color-mix(in srgb, var(--accent) 30%, var(--line)); }
+.recent-sub .recent-row { padding: 8px 14px; }
 
 /* Skill kütüphanesi */
 .chips { display: flex; gap: 8px; margin-bottom: 10px; }

@@ -2,6 +2,10 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.34.0 — yayınlanmadı
+- **Son oturumlar: aynı işin oturumları tek satırda.** Aynı klasörde aynı başlıkla açılan oturumlar (Takip'teki commit işleri, tekrarlanan otomatik işler) en yenisinin satırında toplanır. Satırın sağındaki ×N düğmesi eski oturumları altında açar; her biri yine tek tek açılabilir ve seçilebilir. Liste 40 satırı farklı işlerle doldurmak için daha fazla kayıt tarar. Test: `tools/son_oturumlar_test.sh`.
+- **Düzeltme: Takip'te kaydırınca sayfa başa atlıyordu.** İş sürerken liste 1,2 saniyede bir yeniden çiziliyor, odak bir çipe ya da bölüm başlığına geri verilirken sayfa en üste kayıyordu. Kaydırma artık korunuyor. Test: `tools/takip4_ui_test.sh`.
+
 ## 0.33.0 — 2026-12-06
 - **Düzeltme: commit ve planlı işler seçilen hesaptan kişisel hesaba düşüyordu.** Panel, hesabı belirtilmeyen işi (Takip'teki commit/kütük işleri, planlı işler, hesapsız açılan oturum) yalnız projenin kendi kaydına bakarak başlatıyordu. Projenin kaydı yoksa varsayılan (kişisel) hesap kullanılıyordu: `C:\AI Projeleri` şirket hesabına kayıtlıyken altındaki projelerin commit işleri kişisel hesapta açıldı. Artık projenin kaydı yoksa üst klasörlerin kaydına bakılır, en yakın kayıt kazanır (yeni oturum penceresindeki seçili hesap zaten böyle çalışıyordu). Alt projede varsayılan hesap seçilirse bu seçim kaydedilir ve üst kaydın önüne geçer. Test: `tools/hesap_test.sh`.
 - **Log'da açılış ve kapanış nedeni.** Panel açılınca `logs\remote-*.log`'a sürümüyle "Panel açıldı", kapanırken nedeniyle "Panel kapanıyor" yazar: `/api/quit` (bilgisayar ya da telefon, yeniden başlatma, zorla), tepsiden Kapat, Windows oturumunun kapanması, yakalanmayan hata (yalnız hata türü ve iletinin ilk satırı). Açılış satırı olup kapanış satırı olmayan süreç dışarıdan zorla kapatılmıştır. 05.12'de panel iz bırakmadan kapanmış, nedeni bulunamamıştı. Kapatma başka uygulamaca iptal edilirse neden kaydedilmez; süreci kapatmayan yakalanmayan hata uyarı olarak yazılır. Test: `tools/cikis_log_test.sh`.

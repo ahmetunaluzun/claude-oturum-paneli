@@ -7,8 +7,12 @@ namespace ClaudePanel;
 /// <summary>Bir konuşma kaydındaki gösterilebilir öğe.</summary>
 public sealed record TranscriptItem(string Id, string Kind, string Text, string? Tool, long Ts);
 
-/// <summary>Son oturumlar listesindeki satır.</summary>
-public sealed record RecentSession(string SessionId, string Cwd, string Title, long UpdatedAt, long SizeKb);
+/// <summary>Son oturumlar listesindeki satır. Older: aynı klasör ve başlıktaki eski oturumlar (en yeni üstte; yoksa null).</summary>
+public sealed record RecentSession(string SessionId, string Cwd, string Title, long UpdatedAt, long SizeKb,
+    IReadOnlyList<RecentCopy>? Older = null);
+
+/// <summary>Son oturumlar satırının altında toplanan eski oturum.</summary>
+public sealed record RecentCopy(string SessionId, long UpdatedAt, long SizeKb);
 
 /// <summary>
 /// ~/.claude/projects/*/&lt;oturum&gt;.jsonl konuşma kayıtlarını okur. Dosya büyüdükçe yalnız eklenen kısım ayrıştırılır.
@@ -81,17 +85,19 @@ public sealed class Transcripts(ILogger<Transcripts> log)
         }
     }
 
-    /// <summary>Son N gün içinde güncellenen oturumlar (en yeni üstte).</summary>
+    /// <summary>Son N gün içinde güncellenen oturumlar (en yeni üstte). Aynı klasör ve başlıktaki oturumlar tek satırda toplanır.</summary>
     public IReadOnlyList<RecentSession> Recent(int days = 14, int max = 40)
     {
         if (!Directory.Exists(ProjectsDir)) return [];
         var since = DateTime.UtcNow.AddDays(-days);
+        // 07.12.2026: otomatik işler (panel commit'i, soru üretimi) aynı başlıkla 20 satır kaplıyordu. Toplanan satırlar yer
+        // açtığı için daha çok dosya taranır; her kayıt önbellekte tutulduğundan sınır 4 katta kalır.
         var files = Directory.EnumerateDirectories(ProjectsDir)
             .SelectMany(d => Directory.EnumerateFiles(d, "*.jsonl"))
             .Select(f => new FileInfo(f))
             .Where(f => f.LastWriteTimeUtc >= since && Guid.TryParse(Path.GetFileNameWithoutExtension(f.Name), out _))
             .OrderByDescending(f => f.LastWriteTimeUtc)
-            .Take(max * 2);
+            .Take(max * 4);
 
         var list = new List<RecentSession>();
         foreach (var f in files)
@@ -102,9 +108,30 @@ public sealed class Transcripts(ILogger<Transcripts> log)
             list.Add(new RecentSession(Path.GetFileNameWithoutExtension(f.Name), c.Cwd,
                 c.Title ?? c.Items.First(i => i.Kind == "user").Text.Split('\n')[0],
                 new DateTimeOffset(f.LastWriteTimeUtc).ToUnixTimeMilliseconds(), f.Length / 1024));
-            if (list.Count >= max) break;
         }
-        return list;
+        return Collapse(list, max);
+    }
+
+    /// <summary>
+    /// Aynı klasör (büyük/küçük harf duyarsız) ve aynı başlıktaki oturumları en yenisinin satırında toplar; eskiler Older'a
+    /// en yeni üstte girer. Girdi en yeni üstte sıralı olmalı. En fazla max satır; sınır dolduktan sonra gelen oturum
+    /// var olan bir satıra aitse yine Older'a eklenir, yeni satır açmaz.
+    /// </summary>
+    public static List<RecentSession> Collapse(IEnumerable<RecentSession> newestFirst, int max)
+    {
+        var heads = new List<RecentSession>();
+        var older = new List<List<RecentCopy>>();
+        var index = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var r in newestFirst)
+        {
+            var key = r.Cwd.TrimEnd('\\', '/').ToUpperInvariant() + "\n" + r.Title.Trim();
+            if (index.TryGetValue(key, out var i)) { older[i].Add(new RecentCopy(r.SessionId, r.UpdatedAt, r.SizeKb)); continue; }
+            if (heads.Count >= max) continue;
+            index[key] = heads.Count;
+            heads.Add(r);
+            older.Add([]);
+        }
+        return heads.Select((h, i) => older[i].Count == 0 ? h : h with { Older = older[i] }).ToList();
     }
 
     public sealed record ProjectInfo(string Cwd, string Name, int Sessions, long LastUsed);
