@@ -429,11 +429,16 @@ window.PanelFollowUp = function (d) {
     fold.textContent = t(anyCollapsed ? "fuOpenAll" : "fuCloseAll");
     fold.dataset.open = anyCollapsed ? "1" : "0";
     // Odak yeniden çizimde kaybolmasın: odaktaki başlık/çip kimliğiyle geri verilir.
+    // Kaydırma da korunur: focus() varsayılanda sayfayı odaktaki öğeye kaydırır; iş sürerken 1,2 sn'de bir çizildiği için
+    // aşağı kaydıran kullanıcı sürekli başa atlıyordu (07.12.2026). preventScroll + çizim öncesi konum geri yüklenir.
     const act = document.activeElement, focusSec = act?.closest?.(".fu-sec")?.id, wasFold = act?.classList?.contains("fu-fold");
     const chip = act?.dataset?.filter ? `[data-filter="${act.dataset.filter}"]` : act?.dataset?.mode ? `.fu-mode[data-mode="${act.dataset.mode}"]` : null;
+    const scroller = document.scrollingElement, top = document.body.scrollTop, docTop = scroller?.scrollTop ?? 0;
     body.replaceChildren(...V.draw(model));
-    if (focusSec && wasFold) document.getElementById(focusSec)?.querySelector(".fu-fold")?.focus();
-    else if (chip) body.querySelector(chip)?.focus();
+    if (focusSec && wasFold) document.getElementById(focusSec)?.querySelector(".fu-fold")?.focus({ preventScroll: true });
+    else if (chip) body.querySelector(chip)?.focus({ preventScroll: true });
+    if (document.body.scrollTop !== top) document.body.scrollTop = top;
+    if (scroller && scroller.scrollTop !== docTop) scroller.scrollTop = docTop;
     itemSig = liveSig();
   }
 

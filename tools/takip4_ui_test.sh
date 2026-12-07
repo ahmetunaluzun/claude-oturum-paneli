@@ -44,8 +44,14 @@ for k in $(curl -s "http://127.0.0.1:$PORT/api/state" | grep -o '"key":"[0-9a-f]
   curl -s -o /dev/null -X POST "http://127.0.0.1:$PORT/api/hosted/$k/stop" -H "X-Panel-Token: $TOK" -H "Origin: http://127.0.0.1:$PORT"; done
 kill $PID 2>/dev/null; wait $PID 2>/dev/null
 pwsh -NoProfile -c "Get-CimInstance Win32_Process | Where-Object { \$_.Name -ne 'pwsh.exe' -and \$_.CommandLine -like '*$TW*' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }"
-sleep 1
-check "test süreci kalmadı" "$(pwsh -NoProfile -c "@(Get-CimInstance Win32_Process | Where-Object { \$_.Name -ne 'pwsh.exe' -and (\$_.CommandLine -like '*$TW*' -or \$_.CommandLine -like '*sahte_claude.py*') }).Count" | tr -d '\r')" 0
+# 07.12.2026: Chrome'un alt süreçleri 1 sn'de kapanmayabiliyor (6 süreç sayıldı, birkaç sn sonra yoktu); 10 sn'ye kadar beklenir.
+left=""
+for _ in $(seq 1 20); do
+  sleep 0.5
+  left=$(pwsh -NoProfile -c "@(Get-CimInstance Win32_Process | Where-Object { \$_.Name -ne 'pwsh.exe' -and (\$_.CommandLine -like '*$TW*' -or \$_.CommandLine -like '*sahte_claude.py*') }).Count" | tr -d '\r')
+  [ "$left" = 0 ] && break
+done
+check "test süreci kalmadı" "$left" 0
 rm -rf "$T"
 [ $fail = 0 ] && echo "TÜMÜ GEÇTİ" || echo "HATA VAR"
 exit $fail

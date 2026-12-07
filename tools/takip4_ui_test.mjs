@@ -248,6 +248,21 @@ check("tekrarlı iş ertelenemez / gizlenemez (her zaman görünür)", await ev(
 await openAllRows();
 await sleep(400);
 check("1280 koyu, tüm satırlar açık: taşma yok", await measure(), CLEAN);
+
+// ---- yeniden çizimde kaydırma korunur (07.12.2026: çip/başlık odaktayken iş sürerken 1,2 sn'de bir sayfa başa atlıyordu) ----
+// render() odağı geri verirken focus() sayfayı odaktaki öğeye (en üstteki çip) kaydırıyordu. visibilitychange → load(false) → render().
+const scrollKept = async (focusExpr) => {
+  await ev(`${focusExpr}.focus({ preventScroll: true })`);
+  await ev(`document.body.scrollTop = document.body.scrollHeight; 1`);
+  const before = await ev(`document.body.scrollTop`);
+  await ev(`document.dispatchEvent(new Event("visibilitychange")); 1`);
+  await sleep(1500);
+  return [before > 300, await ev(`document.body.scrollTop`) === before, await ev(`document.activeElement === ${focusExpr}`)];
+};
+check("kaydırma testi için sayfa uzun", await ev(`document.body.scrollHeight - document.body.clientHeight > 300`), true);
+check("çip odaktayken yeniden çizim: kaydırma yerinde, odak çipte", await scrollKept(`document.querySelector('.fu-chip[aria-pressed="true"]')`), [true, true, true]);
+check("bölüm başlığı odaktayken yeniden çizim: kaydırma yerinde, odak başlıkta", await scrollKept(`document.querySelector('#fu-sched .fu-fold')`), [true, true, true]);
+await ev(`document.body.scrollTop = 0; document.activeElement?.blur(); 1`);
 await open(1280, { light: true, extra: TERM });
 await openCont(SEC);
 check("1280 açık tema: taşma yok", await measure(), CLEAN);
