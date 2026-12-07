@@ -23,8 +23,15 @@ start_panel() {
     TMP="$TW\\tmp" TEMP="$TW\\tmp" "$EXE" --no-window >/dev/null 2>&1 &
   PID=$!; WP=""
   for _ in $(seq 1 25); do WP=$(cat /proc/$PID/winpid 2>/dev/null); [ -n "$WP" ] && break; sleep 0.2; done
-  for _ in $(seq 1 50); do [ -f "$T/data/panel-$PORT.token" ] && break; sleep 0.2; done
-  TOK=$(cat "$T/data/panel-$PORT.token")
+  # 07.12.2026: derlemeden sonraki ilk koşu bir kez kaldı. Yeni exe'nin ilk açılışı (Defender taraması) 10 sn'yi aşabiliyor,
+  # WriteAllText dosyayı önce boş açıyor. Token dolu ve /api/version yanıt verene kadar 30 sn beklenir; hazırlık ayrı denetimdir.
+  TOK=""; local ready=hayır
+  for _ in $(seq 1 150); do
+    [ -s "$T/data/panel-$PORT.token" ] && TOK=$(tr -d '\r\n' < "$T/data/panel-$PORT.token")
+    [ -n "$TOK" ] && [ "$(curl -s -o /dev/null -w '%{http_code}' -m 2 "$B/api/version")" = 200 ] && { ready=evet; break; }
+    sleep 0.2
+  done
+  check "panel hazır (token + /api/version)" "$ready" evet
 }
 logs() { cat "$T"/data/logs/remote-*.log 2>/dev/null; }
 count() { logs | grep -F "[pid $WP]" | grep -cF "$1"; }
@@ -54,6 +61,6 @@ check "zorla öldürülen süreç kapanış yazmadı" "$(count "Panel kapanıyor
 # ---- temizlik ----
 sleep 1
 check "sahte süreç kalmadı" "$(pwsh -NoProfile -c "@(Get-CimInstance Win32_Process | Where-Object { \$_.Name -ne 'pwsh.exe' -and \$_.CommandLine -like '*$TW*' }).Count" | tr -d '\r')" 0
-rm -rf "${T:?}"
+if [ $fail = 0 ]; then rm -rf "${T:?}"; else echo "--- panel log'u (klasör saklandı: $TW) ---"; logs; fi
 [ $fail = 0 ] && echo "TÜMÜ GEÇTİ" || echo "HATA VAR"
 exit $fail
