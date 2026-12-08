@@ -32,7 +32,12 @@ const measure = `(() => {
     title: rings[0]?.title || "",
     // Yenilenme süresi ipucuna (title) bırakılmaz: telefonda fare yok, her halkada görünür metin olmalı
     resetIn: [...box.querySelectorAll(".ring .reset-in")].filter(e => { const r = e.getBoundingClientRect();
-      return r.width > 0 && r.right <= innerWidth + 1 && /\d/.test(e.textContent) && e.contains(document.elementFromPoint(r.left + 2, r.top + r.height / 2)); }).length };
+      return r.width > 0 && r.right <= innerWidth + 1 && /\d/.test(e.textContent) && e.contains(document.elementFromPoint(r.left + 2, r.top + r.height / 2)); }).length,
+    // Yenilenme tarih-saati: telefonda her halkada görünür ("Yenilenme bugün 23:10"), masaüstünde ipucunda kalır
+    resetAt: [...box.querySelectorAll(".ring .reset-at")].filter(e => { const r = e.getBoundingClientRect();
+      return r.width > 0 && r.right <= innerWidth + 1 && /^Yenilenme .*\\d\\d[.:]\\d\\d/.test(e.textContent) && e.contains(document.elementFromPoint(r.left + 2, r.top + r.height / 2)); }).length,
+    // Her hesapta ilk halka haftalık (kapalı özet çoğunlukla haftalığı gösterir)
+    firstLabel: [...box.querySelectorAll(".acct")].map(a => a.querySelector(".ring small")?.textContent) };
 })()`;
 async function shot(w, h, mobile, name) {
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile });
@@ -56,12 +61,19 @@ for (const light of [false, true]) {
     check(`${theme} ${n}: 4 halka, hepsi görünür`, [m.rings, m.visible], [4, 4]);
     check(`${theme} ${n}: üst çubuk taşmıyor, metin kesilmiyor`, [m.overflow, m.clipped], [false, 0]);
     check(`${theme} ${n}: 4 halkada yenilenme süresi görünür`, m.resetIn, 4);
+    check(`${theme} ${n}: her hesapta ilk halka haftalık`, m.firstLabel, ["Hafta", "Hafta"]);
+    check(`${theme} ${n}: yenilenme tarih-saati ${mob ? "4 halkada görünür" : "masaüstünde gizli"}`, m.resetAt, mob ? 4 : 0);
     if (n === "genis") {
       check(`${theme}: kişisel haftalık %1 kırmızı`, m.crit, 1);
       check(`${theme}: halkanın üstünde yenilenme saati`, m.title.includes("Yenilenme:"), true);
     }
   }
 }
+// Yenilenme anı biçimi: aynı gün "bugün", ertesi gün "yarın" (gece yarısı sınırı), daha ilerisi gün.ay
+check("yenilenme biçimi: bugün / yarın / ileri tarih / gece yarısı sınırı", await ev(`(() => {
+  const now = new Date(2026, 11, 8, 21, 45), f = (y, mo, d, h, mi) => window.__resetWhen(new Date(y, mo, d, h, mi), now);
+  return [f(2026, 11, 8, 23, 59), f(2026, 11, 9, 0, 0), f(2026, 11, 9, 23, 59), f(2026, 11, 10, 0, 0), f(2027, 0, 1, 9, 5)];
+})()`), ["bugün 23:59", "yarın 00:00", "yarın 23:59", "10.12 00:00", "01.01 09:05"]);
 // Kart: rozet hesap adını taşır, ⋯ menüsünde öteki hesaba geçiş
 await send("Emulation.setDeviceMetricsOverride", { width: 1500, height: 900, deviceScaleFactor: 1, mobile: false });
 await ev(`localStorage.setItem("panel.settings", JSON.stringify(Object.assign(JSON.parse(localStorage.getItem("panel.settings")||"{}"), {light:false}))); location.reload()`);

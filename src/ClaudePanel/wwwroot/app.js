@@ -513,12 +513,13 @@
     const box = $("usage");
     const tools = (aiQuotas || []).filter(x => x.windows?.length);
     if (accounts?.length > 1 || tools.length) {
-      const claudeRings = (us) => [[t("fiveHour"), us.five_hour, WINDOW_MS.five_hour], [t("week"), us.seven_day, WINDOW_MS.seven_day]];
+      // Uzun pencere önde (hafta, sonra 5 saat): kapalı özet çoğunlukla haftalığı gösterir, açılınca ilk halka o olsun.
+      const claudeRings = (us) => [[t("week"), us.seven_day, WINDOW_MS.seven_day], [t("fiveHour"), us.five_hour, WINDOW_MS.five_hour]];
       const claude = accounts?.length > 1
         ? accounts.filter(a => a.usage && (a.usage.five_hour || a.usage.seven_day)).map(a => ({ id: a.id, name: accountName(a), rings: claudeRings(a.usage) }))
         : u && (u.five_hour || u.seven_day) ? [{ id: "claude", name: "Claude", rings: claudeRings(u) }] : [];
       const others = tools.map(x => ({ id: "ai:" + x.id, name: x.name, title: x.account || "",
-        rings: x.windows.map(w => [WIN_LABEL[w.label] ? t(WIN_LABEL[w.label]) : w.label, { used: w.used, resetsAt: w.resetsAt }, w.windowMs, true]),
+        rings: [...x.windows].sort((a, b) => (b.windowMs || 0) - (a.windowMs || 0)).map(w => [WIN_LABEL[w.label] ? t(WIN_LABEL[w.label]) : w.label, { used: w.used, resetsAt: w.resetsAt }, w.windowMs, true]),
         waste: x.windows.some(w => quotaWaste(w, w.windowMs, Date.now() + serverOffset)) }));
       const groups = [...claude, ...others];
       if (!groups.length) { box.hidden = true; return; }
@@ -587,6 +588,19 @@
     return leftMs > 0 && leftMs <= len / 4 && 100 - w.used >= 50;
   }
   window.__quotaWaste = quotaWaste; // tools/codex_ui_test.mjs sınır değerleri dener
+  // Yenilenme anı kısa: bugün/yarın + saat, daha ilerisi gün.ay saat (telefonda halkanın altında görünür; masaüstünde ipucunda).
+  function resetWhen(at, now = new Date(Date.now() + serverOffset)) {
+    const hm = at.toLocaleTimeString(settings.lang, { hour: "2-digit", minute: "2-digit" });
+    const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const diff = Math.round((day(at) - day(now)) / 86_400_000);
+    if (diff === 0) return `${t("today")} ${hm}`;
+    if (diff === 1) return `${t("tomorrow")} ${hm}`;
+    // Gün.ay elle: tarayıcının yerel biçimi Türkçede bile "10/12" verebiliyor (headless Chrome), cihaza göre değişmesin
+    const p2 = (n) => String(n).padStart(2, "0");
+    return settings.lang === "tr" ? `${p2(at.getDate())}.${p2(at.getMonth() + 1)} ${hm}`
+      : `${at.toLocaleDateString(settings.lang, { day: "2-digit", month: "2-digit" })} ${hm}`;
+  }
+  window.__resetWhen = resetWhen; // tools/hesap_ui_test.mjs bugün/yarın/ileri tarih sınırlarını dener
   function miniRing(label, w, len, ai) {
     if (!w || w.used == null) return "";
     const left = Math.max(0, Math.min(100, 100 - w.used));
@@ -599,7 +613,7 @@
     const title = [t("left", Math.round(left)), when ? t(past ? "resetDone" : "resetAt", when) : "",
       valid && !past ? resetIn(at.getTime()) : "", paceText, waste ? t("wasteHint") : ""].filter(Boolean).join(" · ");
     return `<div class="ring ${level}${waste ? " waste" : ""}" data-p="${left}" title="${esc(title)}"><svg viewBox="0 0 36 36"><circle class="bgc" cx="18" cy="18" r="15.9"/><circle class="fg" cx="18" cy="18" r="15.9" pathLength="100"/></svg>
-      <div><b>${t("pct", Math.round(left))}</b><small>${label}</small>${valid && !past ? `<small class="reset-in" data-at="${at.getTime()}">${esc(resetIn(at.getTime()))}</small>` : ""}${
+      <div><b>${t("pct", Math.round(left))}</b><small>${label}</small>${valid && !past ? `<small class="reset-at">${esc(t("resetAtShort", resetWhen(at)))}</small><small class="reset-in" data-at="${at.getTime()}">${esc(resetIn(at.getTime()))}</small>` : ""}${
       waste ? `<small class="waste">${esc(t("waste"))}</small>` : ""}</div></div>`;
   }
 

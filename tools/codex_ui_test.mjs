@@ -162,8 +162,8 @@ await setView("sessions");
 await load("tr", true);
 await until(`document.querySelectorAll(".codex-card").length === 2`);
 ortam("kota", "plus");
-check("kota: Plus 5 saat + hafta", await until(`document.querySelector('${CQ} .ring b')?.textContent === "%60"`), true);
-check("kota ayrıntısı (Plus)", await quota(), { name: "Codex Plus", rings: [["%60", "5 saat", "ok"], ["%25", "Hafta", "warn"]] });
+check("kota: Plus hafta + 5 saat (uzun pencere önde)", await until(`document.querySelector('${CQ} .ring b')?.textContent === "%25"`), true);
+check("kota ayrıntısı (Plus)", await quota(), { name: "Codex Plus", rings: [["%25", "Hafta", "warn"], ["%60", "5 saat", "ok"]] });
 await shot("1280_acik");
 
 // ---- 5. Telefon 390 ----
@@ -179,7 +179,7 @@ check("390: dokununca açılır, durum kalıcı", await ev(`[document.querySelec
 check("390: yatay taşma yok", await ev(`document.documentElement.scrollWidth <= 390`), true);
 check("390: kota ekranda ve görünür", await ev(`(() => { const r = document.querySelector('${CQ} .ring').getBoundingClientRect();
   const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.left >= 0 && r.right <= 390 && !!e?.closest('${CQ}'); })()`), true);
-check("390: aynı halkalar", await quota(), { name: "Codex Plus", rings: [["%60", "5 saat", "ok"], ["%25", "Hafta", "warn"]] });
+check("390: aynı halkalar", await quota(), { name: "Codex Plus", rings: [["%25", "Hafta", "warn"], ["%60", "5 saat", "ok"]] });
 check("390: kartlar ekran içinde", await ev(`[...document.querySelectorAll(".codex-card")].every(c => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= 390; })`), true);
 await ev(`document.querySelector("#codexLane").scrollIntoView()`);
 await shot("390");
