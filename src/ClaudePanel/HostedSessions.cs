@@ -63,6 +63,15 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
     /// <summary>Kayıt /smart-clear ile yapılıyorsa (istem bizim değil) verilmiş söz kuralı ayrı kısa mesajla, kayıttan SONRA gönderilir.</summary>
     const string PromisePrompt = ScheduledJobs.PromiseRule + " Başka iş yapma; satır eklediysen ya da sildiysen tek cümleyle söyle, yoksa yalnız \"söz yok\" yaz.";
 
+    /// <summary>Kayıttan sonra, kapatmadan/temizlemeden önce: oturum kendi bıraktığı geçici dosyaları ve arka plan süreçlerini toplar.</summary>
+    const string CleanupPrompt =
+        "Oturumu kapatmadan/temizlemeden önce bu oturumun bıraktığı izleri topla: bu oturumda kendin oluşturduğun geçici dosyaları " +
+        "(ör. .tmp-* dosyaları, _onizleme klasörü, tek seferlik betikler, test çıktıları) sil; kendin başlattığın arka plan süreçlerini " +
+        "(başsız tarayıcı, dev sunucusu, test kopyası, izleme döngüsü) kapat; git status'ta senin bıraktığın izlenmeyen dosya kalmasın. " +
+        "Yalnız bu oturumda oluşturduğunu bildiğin şeye dokun: kullanıcının dosyalarına, açık tarayıcısına, panele ve başka oturumların " +
+        "süreçlerine dokunma; NEXT_SESSION.md'deki sıradaki adım için gereken dosyayı silme; emin olmadığını silme, adını yaz. " +
+        "Başka iş yapma; ne temizlediğini tek cümleyle söyle, temizlenecek bir şey yoksa yalnız \"temizlik yok\" yaz.";
+
     public IReadOnlyList<string>? CommandsOf(string key) =>
         _sessions.TryGetValue(key, out var h) ? h.Commands : null;
 
@@ -168,7 +177,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
     }
 
     /// <summary>
-    /// Oturumu kaydettirir; ardından close ise kapatır, değilse /clear + "devam" ile temiz bağlamda sürdürür
+    /// Oturumu kaydettirir, kendi bıraktığı geçici dosya/süreçleri topladırır; ardından close ise kapatır, değilse /clear + "devam" ile temiz bağlamda sürdürür
     /// (yeni bağlam NEXT_SESSION.md'den devam eder). Oturum çalışıyorsa zincir o iş bitince başlar.
     /// </summary>
     public bool Wrap(string key, bool close)
@@ -180,6 +189,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
             h.Then.Clear();
             h.Then.Enqueue(save);
             if (save != SavePrompt) h.Then.Enqueue(PromisePrompt);
+            h.Then.Enqueue(CleanupPrompt);
             if (!close) { h.Then.Enqueue("/clear"); h.Then.Enqueue("devam"); }
             h.StopWhenDone = close;
             h.Task = close ? "closing" : "clearing";

@@ -152,6 +152,10 @@ for _ in $(seq 1 40); do grep -q 'CLAUDE_MEMORY.md' "$T/sahte.log" && break; sle
 check "kayıt isteminde söz satırı biçimi yazıyor" "$(grep '^MESAJ' "$T/sahte.log" | grep 'CLAUDE_MEMORY.md' | grep -c 'TAKİP: YYYY-AA-GG — yapılacak iş')" 1
 for _ in $(seq 1 40); do [ "$(curl -s "$B/api/state" | grep -c "\"key\":\"$KEY\"")" = 0 ] && break; sleep 0.3; done
 check "oturum kaydedip kapandı" "$(curl -s "$B/api/state" | grep -c "\"key\":\"$KEY\"")" 0
+# Kayıttan sonra, kapanmadan önce tek temizlik mesajı; yalnız oturumun kendi bıraktığına dokunma sınırını taşır.
+check "temizlik istemi tek kez gitti" "$(grep '^MESAJ' "$T/sahte.log" | grep -c 'temizlik yok')" 1
+check "temizlik istemi kayıttan sonra, son mesaj" "$(grep '^MESAJ' "$T/sahte.log" | tail -2 | sed -n '1{/CLAUDE_MEMORY.md/p};2{/temizlik yok/p}' | wc -l)" 2
+check "temizlik istemi sınırı: kullanıcının dosyasına/panele dokunma" "$(grep '^MESAJ' "$T/sahte.log" | grep 'temizlik yok' | grep -c "kullanıcının dosyalarına, açık tarayıcısına, panele ve başka oturumların")" 1
 
 # ---- terminal oturumu: listelenir, panel mesaj gönderemez ----
 WPID=$(cat /proc/$PID/winpid)

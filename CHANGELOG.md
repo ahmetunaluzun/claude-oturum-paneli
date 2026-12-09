@@ -2,6 +2,9 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.35.0 — yayınlanmadı
+- **Kaydet ve kapat / kaydet ve temizle artık geride iz bırakmaz.** Kayıttan sonra, kapanmadan (ya da konuşma temizlenmeden) önce oturuma tek bir temizlik mesajı gider: bu oturumda kendi oluşturduğu geçici dosyaları (`.tmp-*`, `_onizleme`, tek seferlik betikler, test çıktıları) siler, kendi başlattığı arka plan süreçlerini (başsız tarayıcı, dev sunucusu, test kopyası) kapatır. Kullanıcının dosyalarına, açık tarayıcısına, panele ve başka oturumların süreçlerine dokunmaz; sıradaki adım için gereken ya da emin olmadığı dosyayı silmez, adını yazar. "Hepsini kaydet ve kapat" da aynı yoldan geçer. Finansal Takvim'de 3 Aralık'tan kalan geçici dosya Takip'te günlerce "commit'lenmemiş" görünmüştü. Test: `tools/takip4_test.sh`.
+
 ## 0.34.0 — 2026-12-08
 - **Son oturumlar: aynı işin oturumları tek satırda.** Aynı klasörde aynı başlıkla açılan oturumlar (Takip'teki commit işleri, tekrarlanan otomatik işler) en yenisinin satırında toplanır. Satırın sağındaki ×N düğmesi eski oturumları altında açar; her biri yine tek tek açılabilir ve seçilebilir. Liste 40 satırı farklı işlerle doldurmak için daha fazla kayıt tarar. Test: `tools/son_oturumlar_test.sh`.
 - **Düzeltme: Takip'te kaydırınca sayfa başa atlıyordu.** İş sürerken liste 1,2 saniyede bir yeniden çiziliyor, odak bir çipe ya da bölüm başlığına geri verilirken sayfa en üste kayıyordu. Kaydırma artık korunuyor. Test: `tools/takip4_ui_test.sh`.
