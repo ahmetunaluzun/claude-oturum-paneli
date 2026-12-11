@@ -62,7 +62,7 @@ snap; check "tarama bitti" $? 0
 
 # ---- zamanlayıcı görevleri ----
 check "kaynak: test; okundu" "$(q "S['os']['kind'], S['os']['state']")" "test ok"
-check "ilgili 5 görev listede; sistem görevi ve ilgisiz program yok" "$(q "sorted(G)")" "['Demo Yedek', 'Kanca Temizliği', 'Kapalı Görev', 'Rapor Gönder', 'Yetkisiz Görev']"
+check "ilgili 5 görev listede; sistem görevi, ilgisiz program ve ana klasördeki tepsi uygulaması yok" "$(q "sorted(G)")" "['Demo Yedek', 'Kanca Temizliği', 'Kapalı Görev', 'Rapor Gönder', 'Yetkisiz Görev']"
 check "proje eşleşmesi: betik yolundan, cmd argümanından, çalışma klasöründen; ~/.claude betiği projesiz" \
   "$(q "[G[n]['project'] for n in sorted(G)]")" "['Demo Mağaza', None, 'Stok Sayım', 'Rapor Aracı', 'Örnek API']"
 check "proje kökü tam yol" "$(q "all(G[n]['root'] is None or os.path.isdir(G[n]['root']) for n in G)")" True
@@ -79,7 +79,7 @@ check "listede olmayan görev: 404" "$(post /api/schedule/disable '{"id":"\\Yok"
 check "Takip'in süzdüğü (ilgisiz) görev kapatılamaz: 404" "$(post /api/schedule/disable '{"id":"\\Disk Bakımı"}') $(j "d['error']")" "404 notask"
 check "sistem görevi kapatılamaz: 404" "$(post /api/schedule/disable '{"id":"\\Microsoft\\Windows\\Bakım\\Sistem Betiği"}') $(j "d['error']")" "404 notask"
 check "kaynak izin vermiyorsa: 400" "$(post /api/schedule/disable '{"id":"\\Yetkisiz Görev"}') $(j "d['error']")" "400 taskunsupported"
-check "dosya henüz değişmedi (reddedilen istekler yazmadı)" "$(j "[t['enabled'] for t in d]" "$T/gorevler.json")" "[True, True, True, True, True, False, True]"
+check "dosya henüz değişmedi (reddedilen istekler yazmadı)" "$(j "[t['enabled'] for t in d]" "$T/gorevler.json")" "[True, True, True, True, True, False, True, True]"
 check "devre dışı bırak: 200" "$(post /api/schedule/disable '{"id":"\\Demo Yedek"}') $(j "d['ok']")" "200 True"
 check "yalnız o görev kapandı" "$(j "[t['name'] for t in d if not t['enabled']]" "$T/gorevler.json")" "['Demo Yedek', 'Kapalı Görev']"
 for _ in $(seq 1 40); do snap; [ "$(q "G['Demo Yedek']['enabled']")" = False ] && break; sleep 0.3; done

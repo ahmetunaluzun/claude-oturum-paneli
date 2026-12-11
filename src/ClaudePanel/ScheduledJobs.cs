@@ -110,7 +110,9 @@ public sealed partial class ScheduledJobs(SessionStore store, HostedSessions hos
         // Göreli betik adı çalışma klasörüne göre çözülür.
         var full = paths.Select(p => Path.IsPathFullyQualified(p) ? p : t.WorkDir.Length > 0 ? Path.Combine(t.WorkDir, p) : p)
             .Select(ProjectRoots.Normalize).ToList();
-        var root = roots.Where(r => full.Any(p => Under(p, r))).OrderByDescending(r => r.Length).FirstOrDefault();
+        // Ana klasörde (ya da üstünde) açılmış oturum proje sayılmaz: çalışma klasörü ana klasör olan her başlangıç
+        // görevi (tepsi uygulaması, güncelleyici) Takip'e düşüyordu (NetAnalizer, MemoryPulse, Zoom; 2026-12-11).
+        var root = roots.Where(r => !Under(Home, r) && full.Any(p => Under(p, r))).OrderByDescending(r => r.Length).FirstOrDefault();
         var exe = Path.GetFileNameWithoutExtension(t.Command);
         var runner = Runners.Contains(exe) || exe.StartsWith("python", StringComparison.OrdinalIgnoreCase);
         var script = full.FirstOrDefault(IsScript);
@@ -120,6 +122,8 @@ public sealed partial class ScheduledJobs(SessionStore store, HostedSessions hos
         var reveal = script ?? full.Skip(1).FirstOrDefault(p => root is not null && Under(p, root)) ?? (t.WorkDir.Length > 0 ? t.WorkDir : t.Command);
         return (root, Path.IsPathFullyQualified(reveal) ? reveal : null, script is not null && Path.IsPathFullyQualified(script) ? script : null);
     }
+
+    static readonly string Home = ProjectRoots.Normalize(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
 
     static bool IsScript(string p) => ScriptExt.Any(e => p.EndsWith(e, StringComparison.OrdinalIgnoreCase));
 

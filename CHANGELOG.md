@@ -2,6 +2,9 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.37.0 — yayınlanmadı
+- **Düzeltme: Takip'in Zamanlanmış işler listesinde ilgisiz başlangıç uygulamaları görünüyordu.** Ana klasörde (`C:\Users\<ad>`) bir oturum açılınca panel ana klasörü proje sayıyor, çalışma klasörü orası olan her görevi (tepsi uygulamaları, güncelleyiciler) listeye alıyordu. Ana klasör ve üstü artık proje kökü sayılmaz. Test: `tools/takip4_test.sh` (Tepsi Uygulaması).
+
 ## 0.36.0 — 2026-12-11
 - **Düzeltme: Takip'te "Commit et" bitince depo listeden düşmüyordu.** Commit oturumu yalnız ilgili dosyaları commit edip geçici dosyayı, test çıktısını, izlenmeyen NEXT_SESSION.md'yi ya da yalnız satır sonu değişen dosyayı bırakıyor, yine "tamam" diyordu. Depo kirli kaldığı için satır listede duruyor, iş satırı ise "✓ Gönderilecek commit yok" yazıyordu. Artık oturumun hedefi temiz depo: üretilmiş çıktıyı, geçici kopyayı, devir notunu ve eşitleme artığını silmeden `.gitignore`'a ekler, satır sonu farkını `git add` ile yeniler, amacı belirsiz dosyayı tek satır nedeniyle sorar. Oturum "tamam" deyip yine de dosya bırakırsa iş satırında "N dosya commit'siz kaldı, nedeni Özet'te" yazar. Test: `tools/takip_is_test.sh`.
 - **Takip boşa iş göstermez.** Yalnız dosya damgası ya da satır sonu değişen izlenen dosya (içerik farkı yok) ve Drive eşitleme artıkları (`desktop.ini`, aslı duran "ad (1).md" kopyaları) artık commit'siz dosya sayılmaz; bu depolar listeye hiç düşmez, temizlemek için oturum açılmaz. Test: `tools/takip_is_test.sh` (Damga Depo).

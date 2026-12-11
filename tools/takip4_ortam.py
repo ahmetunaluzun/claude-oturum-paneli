@@ -85,3 +85,11 @@ yaz(os.path.join(T, "agents", "ornek.rapor.plist"), PL % (
 yaz(os.path.join(T, "agents", "ornek.baska.plist"), PL % "<key>Label</key><string>ornek.baska</string>\n<key>Program</key><string>/usr/bin/true</string>\n")
 with open(os.path.join(T, "agents", "ikili.plist"), "wb") as f:
     f.write(b"bplist00\xd1\x01\x02")
+
+# Ana klasörde açılmış oturum: ana klasör proje sayılmaz, çalışma klasörü ana klasör olan tepsi uygulaması listeye girmez (0.36.0).
+EV = os.path.expanduser("~")
+gorevler.append(gorev("Tepsi Uygulaması", r"C:\Araclar\Tepsi\Tepsi.exe", "--tray", workDir=EV, nextRun=None, lastResult=0x41301))
+yaz(os.path.join(T, "gorevler.json"), json.dumps(gorevler, ensure_ascii=False, indent=2))
+yaz(os.path.join(T, "claude", "projects", "ana-klasor", "ana-klasor-oturumu.jsonl"),
+    json.dumps({"type": "user", "uuid": "ana-klasor-1", "timestamp": "2026-11-18T09:00:00Z", "cwd": EV,
+                "message": {"role": "user", "content": "Ana klasörde oturum"}}, ensure_ascii=False, separators=(",", ":")) + "\n")
