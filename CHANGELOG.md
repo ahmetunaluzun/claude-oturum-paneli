@@ -2,7 +2,7 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
-## 0.37.0 — yayınlanmadı
+## 0.37.0 — 2026-12-11
 - **Düzeltme: Takip'in Zamanlanmış işler listesinde ilgisiz başlangıç uygulamaları görünüyordu.** Ana klasörde (`C:\Users\<ad>`) bir oturum açılınca panel ana klasörü proje sayıyor, çalışma klasörü orası olan her görevi (tepsi uygulamaları, güncelleyiciler) listeye alıyordu. Ana klasör ve üstü artık proje kökü sayılmaz. Test: `tools/takip4_test.sh` (Tepsi Uygulaması).
 
 ## 0.36.0 — 2026-12-11
