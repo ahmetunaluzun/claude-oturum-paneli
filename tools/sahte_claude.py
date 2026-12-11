@@ -152,6 +152,11 @@ for line in sys.stdin:
         else:
             time.sleep(DELAY)
             subprocess.run(GIT + ["add", "-A"], cwd=CWD, capture_output=True)
+            birak = os.path.join(CWD, ".sahte-birak")  # gerçek claude gibi bazı dosyaları atlayıp yine "tamam" der
+            if os.path.exists(birak):
+                with open(birak, encoding="utf-8") as f:
+                    for ad in filter(None, (s.strip() for s in f)):
+                        subprocess.run(GIT + ["reset", "-q", "--", ad], cwd=CWD, capture_output=True)
             r = subprocess.run(GIT + ["commit", "-q", "-m", "Sahte commit"], cwd=CWD, capture_output=True)
             reply = "Değişiklikler commit edildi.\n[PANEL-TAMAM]" if r.returncode == 0 else "Commit yapılamadı.\n[PANEL-KARAR]"
     elif "KOTA-DOLDU" in text:  # kota_devam_test.sh: claude CLI'nin sınır hatası

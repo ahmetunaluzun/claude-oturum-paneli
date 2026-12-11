@@ -20,6 +20,8 @@ public sealed class FollowJobItem
     public string? Code { get; set; }
     public int Committed { get; set; }
     public int Pushed { get; set; }
+    /// <summary>Commit oturumu "tamam" dedikten sonra depoda commit'siz kalan dosya sayısı (işaret satırı kanıt değildir).</summary>
+    public int Left { get; set; }
     public IReadOnlyList<SecretFinding> Findings { get; set; } = [];
     public string? Detail { get; set; }
     /// <summary>Commit oturumunun son yanıtı (işaret satırı atılmış, kısaltılmış).</summary>
@@ -56,14 +58,24 @@ public sealed class FollowJobs(HostedSessions hosted, ProjectGuard guard, Follow
     static string CommitPrompt(string? lang) => lang == "en"
         ? "Review the uncommitted changes in this repository and commit the relevant files with meaningful messages. " +
           "Do not add files that contain secrets (passwords, tokens, .env, .claude/settings.local.json). Do not push; do nothing else. " +
-          $"If everything went fine, write only {DoneMark} on the LAST line of your reply. If the user's decision is needed " +
-          "(possible secret, conflict, unclear what to commit), force nothing: explain briefly and write only " +
-          $"{DecisionMark} on the LAST line."
+          "Goal: `git status` is clean when you finish. For every file you do not commit: if it is generated output " +
+          "(test results, run reports, build output), a temporary copy (.tmp-*, scratch files), a session handover note that is " +
+          "not tracked (NEXT_SESSION.md) or a sync leftover (desktop.ini, \"name (1)\" copies), add a narrow pattern to the " +
+          "repository's .gitignore and commit that; delete nothing. If a tracked file shows as modified but `git diff` is empty " +
+          "(line endings only), refresh it with `git add <file>`; no commit is needed. " +
+          $"If the status is clean at the end, write only {DoneMark} on the LAST line of your reply. If the user's decision is " +
+          "needed (possible secret, conflict, a file whose purpose is unclear), force nothing: list the remaining files with one " +
+          $"line each on why, and write only {DecisionMark} on the LAST line."
         : "Bu depodaki commit'lenmemiş değişiklikleri incele ve ilgili dosyaları anlamlı mesajlarla commit et. " +
           "Gizli bilgi içeren dosyayı (parola, token, .env, .claude/settings.local.json) ekleme. Push etme; başka iş yapma. " +
-          $"Her şey yolundaysa yanıtının SON satırına yalnız {DoneMark} yaz. Kullanıcının kararı gerekiyorsa " +
-          "(gizli bilgi şüphesi, çakışma, neyin commit edileceği belirsiz) hiçbir şeyi zorlama: nedenini kısaca açıkla ve " +
-          $"SON satıra yalnız {DecisionMark} yaz.";
+          "Hedef: iş bitince `git status` temiz olsun. Commit etmediğin her dosya için: üretilmiş çıktıysa (test sonucu, " +
+          "koşu raporu, derleme çıktısı), geçici kopyaysa (.tmp-*, karalama dosyası), izlenmeyen oturum devir notuysa " +
+          "(NEXT_SESSION.md) ya da eşitleme artığıysa (desktop.ini, \"ad (1)\" kopyaları) deponun .gitignore'una dar bir kalıp " +
+          "ekle ve onu commit et; hiçbir dosyayı silme. İzlenen dosya değişmiş görünüp `git diff` boşsa (yalnız satır sonu), " +
+          "`git add <dosya>` ile yenile; commit gerekmez. " +
+          $"Sonunda durum temizse yanıtının SON satırına yalnız {DoneMark} yaz. Kullanıcının kararı gerekiyorsa " +
+          "(gizli bilgi şüphesi, çakışma, amacı belirsiz dosya) hiçbir şeyi zorlama: kalan dosyaları her biri tek satır " +
+          $"nedeniyle listele ve SON satıra yalnız {DecisionMark} yaz.";
 
     public IReadOnlyList<FollowJob> List()
     {
@@ -152,6 +164,10 @@ public sealed class FollowJobs(HostedSessions hosted, ProjectGuard guard, Follow
         {
             if (others.Count > 0) { Finish(item, "skipped", "insession"); return; }
             if (!CommitStep(item, before.Value.Head, lang)) return;
+            // Oturum "tamam" dese de depo temiz kalmayabilir (geçici dosya, test çıktısı, devir notu atlanır);
+            // Takip satırı o zaman listede kalır. Kalan sayı iş satırında gösterilir, "✓ tamam" gibi görünmez.
+            item.Left = GitOps.Status(item.Root)?.Dirty ?? 0;
+            if (item.Left > 0) RemoteLog.Info($"Takip: commit sonrası {item.Left} dosya commit'siz kaldı ({item.Root})");
         }
         if (!item.Push) { Finish(item, "done", "ok"); return; }
 

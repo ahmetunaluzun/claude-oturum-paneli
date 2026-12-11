@@ -2,6 +2,9 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.36.0 — yayınlanmadı
+- **Düzeltme: Takip'te "Commit et" bitince depo listeden düşmüyordu.** Commit oturumu yalnız ilgili dosyaları commit edip geçici dosyayı, test çıktısını, izlenmeyen NEXT_SESSION.md'yi ya da yalnız satır sonu değişen dosyayı bırakıyor, yine "tamam" diyordu. Depo kirli kaldığı için satır listede duruyor, iş satırı ise "✓ Gönderilecek commit yok" yazıyordu. Artık oturumun hedefi temiz depo: üretilmiş çıktıyı, geçici kopyayı, devir notunu ve eşitleme artığını silmeden `.gitignore`'a ekler, satır sonu farkını `git add` ile yeniler, amacı belirsiz dosyayı tek satır nedeniyle sorar. Oturum "tamam" deyip yine de dosya bırakırsa iş satırında "N dosya commit'siz kaldı, nedeni Özet'te" yazar. Test: `tools/takip_is_test.sh`.
+
 ## 0.35.0 — 2026-12-11
 - **Kaydet ve kapat / kaydet ve temizle artık geride iz bırakmaz.** Kayıttan sonra, kapanmadan (ya da konuşma temizlenmeden) önce oturuma tek bir temizlik mesajı gider: bu oturumda kendi oluşturduğu geçici dosyaları (`.tmp-*`, `_onizleme`, tek seferlik betikler, test çıktıları) siler, kendi başlattığı arka plan süreçlerini (başsız tarayıcı, dev sunucusu, test kopyası) kapatır. Kullanıcının dosyalarına, açık tarayıcısına, panele ve başka oturumların süreçlerine dokunmaz; sıradaki adım için gereken ya da emin olmadığı dosyayı silmez, adını yazar. "Hepsini kaydet ve kapat" da aynı yoldan geçer. Finansal Takvim'de 3 Aralık'tan kalan geçici dosya Takip'te günlerce "commit'lenmemiş" görünmüştü. Test: `tools/takip4_test.sh`.
 

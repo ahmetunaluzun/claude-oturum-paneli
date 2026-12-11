@@ -46,6 +46,8 @@ window.PanelFollowUp = function (d) {
     if (i.state === "decision") return t("fuNeedDecision");
     if (i.state === "done") {
       if (i.kind === "ledger") return t("fuLedgerDone");
+      // Oturum "tamam" dedi ama depoda commit'siz dosya kaldı: Takip satırı listede kalacak, "✓" gösterme.
+      if (i.left > 0) return (i.committed ? t("fuDoneCommit", i.committed) + " · " : "") + t("fuLeft", i.left);
       if (i.committed && i.pushed) return t("fuDoneBoth", i.committed, i.pushed);
       if (i.pushed) return t("fuDonePush", i.pushed);
       if (i.committed) return t("fuDoneCommit", i.committed);
