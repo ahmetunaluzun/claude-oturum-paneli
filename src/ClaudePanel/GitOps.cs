@@ -204,14 +204,68 @@ public static partial class GitOps
 
     // ---- Depo durumu (iş öncesi/sonrası) ----
 
+    /// <summary>status/diff yolları ham yazılsın (Türkçe karakter \303\274 diye kaçışlanmasın): iki çıktı karşılaştırılır, yol diskte aranır.</summary>
+    public static readonly string[] RawPaths = ["-c", "core.quotepath=false"];
+
+    [GeneratedRegex(@"^(?<ad>.+) \((?<n>\d+)\)(?<uzanti>\.[^.]+)?$")] private static partial Regex SyncCopy();
+
+    /// <summary>
+    /// `git status --porcelain=v2` dosya satırlarından commit bekleyen gerçek dosya sayısı. Token harcamadan, dosyaya
+    /// dokunmadan şunlar sayılmaz: (1) izlenen dosya "değişti" görünüp içeriği aynıysa (yalnız zaman damgası/satır sonu;
+    /// Takip git'i dizin kilidi almadan çalıştırdığı için git dizin kaydını tazelemez, dosya hep "M" kalıyordu, 11.12.2026),
+    /// (2) izlenmeyen eşitleme artığı: desktop.ini ve aslı yanında duran "ad (N)" kopyası (Drive). changedNames:
+    /// `git diff --name-only` çıktısı, yalnız gerekirse bir kez çağrılır; null dönerse (1) uygulanmaz.
+    /// </summary>
+    public static int CountDirty(string root, IEnumerable<string> lines, Func<string?> changedNames)
+    {
+        int n = 0;
+        HashSet<string>? changed = null;
+        var loaded = false;
+        foreach (var raw in lines)
+        {
+            var line = raw.TrimEnd('\r');
+            if (line.Length == 0 || line[0] == '#') continue;
+            if (line.StartsWith("? ", StringComparison.Ordinal))
+            {
+                if (!IsSyncLeftover(root, line[2..])) n++;
+                continue;
+            }
+            var p = line.Split(' ', 9);
+            if (line.StartsWith("1 ", StringComparison.Ordinal) && p.Length == 9 && p[1] == ".M" && !p[8].StartsWith('"'))
+            {
+                if (!loaded)
+                {
+                    loaded = true;
+                    if (changedNames() is { } o) changed = new(o.Split('\n').Select(s => s.TrimEnd('\r')).Where(s => s.Length > 0), StringComparer.Ordinal);
+                }
+                if (changed is not null && !changed.Contains(p[8])) continue;
+            }
+            n++;
+        }
+        return n;
+    }
+
+    static bool IsSyncLeftover(string root, string path)
+    {
+        if (path.StartsWith('"')) return false;
+        path = path.TrimEnd('/');
+        var name = path[(path.LastIndexOf('/') + 1)..];
+        if (name.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) return true;
+        var m = SyncCopy().Match(name);
+        if (!m.Success) return false;
+        var original = Path.Combine(root, path[..(path.Length - name.Length)], m.Groups["ad"].Value + m.Groups["uzanti"].Value);
+        return File.Exists(original) || Directory.Exists(original);
+    }
+
     /// <summary>(commit'lenmemiş dosya, gönderilmemiş commit, uzak depo var mı, HEAD); okunamazsa null.</summary>
     public static (int Dirty, int Ahead, bool HasRemote, string Head)? Status(string root)
     {
         try
         {
-            var st = Run(root, LocalTimeoutMs, "status", "--porcelain");
+            var st = Run(root, LocalTimeoutMs, [.. RawPaths, "status", "--porcelain=v2"]);
             if (!st.Ok) return null;
-            var dirty = st.StdOut.Split('\n').Count(l => l.Trim().Length > 0);
+            var dirty = CountDirty(root, st.StdOut.Split('\n'),
+                () => Run(root, LocalTimeoutMs, [.. RawPaths, "diff", "--name-only"]) is { Ok: true } d ? d.StdOut : null);
             var hasRemote = Run(root, LocalTimeoutMs, "remote").StdOut.Trim().Length > 0;
             var ahead = 0;
             if (hasRemote && Run(root, LocalTimeoutMs, ["rev-list", "--count", .. PushRange(root)]) is { Ok: true } c) int.TryParse(c.StdOut.Trim(), out ahead);

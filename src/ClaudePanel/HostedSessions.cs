@@ -70,7 +70,10 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
         "(başsız tarayıcı, dev sunucusu, test kopyası, izleme döngüsü) kapat; git status'ta senin bıraktığın izlenmeyen dosya kalmasın. " +
         "Yalnız bu oturumda oluşturduğunu bildiğin şeye dokun: kullanıcının dosyalarına, açık tarayıcısına, panele ve başka oturumların " +
         "süreçlerine dokunma; NEXT_SESSION.md'deki sıradaki adım için gereken dosyayı silme; emin olmadığını silme, adını yaz. " +
-        "Başka iş yapma; ne temizlediğini tek cümleyle söyle, temizlenecek bir şey yoksa yalnız \"temizlik yok\" yaz.";
+        "Proje bir git deposuysa ardından bu oturumda yaptığın, tamamlanmış değişiklikleri anlamlı mesajla commit et (push yok; " +
+        "gizli bilgi içeren dosya, yarım iş ve başka oturumun dosyası commit edilmez); silmemen gereken, senin ürettiğin çıktı " +
+        "(test raporu, derleme çıktısı) kalırsa deponun .gitignore'una dar bir kalıp ekle. Böylece depo Takip'te bekleyen iş bırakmaz. " +
+        "Başka iş yapma; ne temizlediğini ve commit ettiğini tek cümleyle söyle, ikisi de yoksa yalnız \"temizlik yok\" yaz.";
 
     public IReadOnlyList<string>? CommandsOf(string key) =>
         _sessions.TryGetValue(key, out var h) ? h.Commands : null;

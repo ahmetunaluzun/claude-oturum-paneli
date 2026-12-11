@@ -46,6 +46,8 @@ public sealed record FollowJob(string Id, long CreatedAt, IReadOnlyList<FollowJo
 public sealed class FollowJobs(HostedSessions hosted, ProjectGuard guard, FollowUp followUp, ILogger<FollowJobs> log)
 {
     public const string DoneMark = "[PANEL-TAMAM]", DecisionMark = "[PANEL-KARAR]";
+    /// <summary>Gizli commit/kütük oturumunun modeli: iş düz (git status, commit, kütük satırı); Opus gerekmez, kota korunur.</summary>
+    public const string HiddenModel = "sonnet";
     static readonly TimeSpan CommitTimeout = TimeSpan.FromMinutes(15), KeepFinished = TimeSpan.FromMinutes(30);
     const int SummaryMax = 600;
     readonly List<FollowJob> _jobs = [];
@@ -248,7 +250,7 @@ public sealed class FollowJobs(HostedSessions hosted, ProjectGuard guard, Follow
     /// <summary>Gizli oturumda tek istem çalıştırır. true: oturum işaret satırıyla "tamam" dedi ve kapatıldı.</summary>
     bool HiddenStep(FollowJobItem item, string cwd, string prompt, string title, Action? afterReply)
     {
-        var key = hosted.Start(cwd, prompt, null, title, null, hidden: true);
+        var key = hosted.Start(cwd, prompt, HiddenModel, title, null, hidden: true);
         var deadline = DateTime.UtcNow + CommitTimeout;
         (string Status, string? LastResult, bool Failed, string? LastError)? st;
         while (true)

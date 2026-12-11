@@ -100,14 +100,14 @@ public sealed partial class FollowUp(Transcripts transcripts, UpdateCheck update
         foreach (var root in roots)
         {
             string? status;
-            try { status = Git(root, "status", "--porcelain=v2", "--branch"); }
+            try { status = Git(root, [.. GitOps.RawPaths, "status", "--porcelain=v2", "--branch"]); }
             catch (Win32Exception)
             {
                 log.LogInformation("Takip: git bulunamadı, depo durumu gösterilmiyor");
                 return new FollowGit("nogit", [], 0, 0);
             }
             if (status is null) { failed++; continue; }
-            var repo = ParseStatus(root, status);
+            var repo = ParseStatus(root, status, () => Git(root, [.. GitOps.RawPaths, "diff", "--name-only"]));
             // Uzak depo hiç yoksa "uzak dal yok" uyarısı anlamsız: yalnız commit'lenmemiş dosyalar sayılır.
             if (repo.NoUpstream && string.IsNullOrWhiteSpace(Git(root, "remote"))) repo = repo with { NoUpstream = false };
             if (repo.Dirty == 0 && repo.Ahead == 0 && !repo.NoUpstream) clean++;
@@ -138,10 +138,11 @@ public sealed partial class FollowUp(Transcripts transcripts, UpdateCheck update
     }
 
     /// <summary>`git status --porcelain=v2 --branch` çıktısı: başlık satırları (# branch.*) + dosya satırları.</summary>
-    static FollowRepo ParseStatus(string root, string status)
+    static FollowRepo ParseStatus(string root, string status, Func<string?> changedNames)
     {
         string branch = "";
-        int dirty = 0, ahead = 0;
+        int ahead = 0;
+        var files = new List<string>();
         var upstream = false;
         foreach (var raw in status.Split('\n'))
         {
@@ -154,8 +155,10 @@ public sealed partial class FollowUp(Transcripts transcripts, UpdateCheck update
                 var plus = line.Split(' ').FirstOrDefault(x => x.StartsWith('+'));
                 if (plus is not null) int.TryParse(plus[1..], out ahead);
             }
-            else if (line[0] != '#') dirty++;
+            else if (line[0] != '#') files.Add(line);
         }
+        // Yalnız zaman damgası değişmiş dosya ve Drive artığı sayılmaz (GitOps.CountDirty); commit işi de aynı sayımı kullanır.
+        var dirty = files.Count == 0 ? 0 : GitOps.CountDirty(root, files, changedNames);
         return new FollowRepo(Path.GetFileName(root) is { Length: > 0 } n ? n : root, root, branch, dirty, ahead, !upstream);
     }
 

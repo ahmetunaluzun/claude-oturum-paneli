@@ -42,6 +42,11 @@ echo b > "$P/Kirli Uzak/b.txt"
 proje "Artık Depo" artik-depo; depo "Artık Depo" artik-depo
 echo x > "$P/Artık Depo/x.txt"; echo t > "$P/Artık Depo/artik.tmp"
 echo "/.sahte-birak" >> "$P/Artık Depo/.git/info/exclude"; echo "artik.tmp" > "$P/Artık Depo/.sahte-birak"
+# Damga Depo (11.12.2026): içeriği aynı, yalnız satır sonu değişmiş izlenen dosya (status ".M", diff boş) ve aslı yanında
+# duran Drive kopyası sayılmaz; aslı olmayan "(2)" dosyası sayılır → 1 dosya
+proje "Damga Depo" damga-depo; depo "Damga Depo" damga-depo
+"${G[@]}" -C "$P/Damga Depo" config core.autocrlf true; printf '# Damga Depo\r\n' > "$P/Damga Depo/README.md"
+echo kopya > "$P/Damga Depo/README (1).md"; echo yeni > "$P/Damga Depo/teklif (2).txt"
 # Karar Depo: sahte claude burada [PANEL-KARAR] der
 proje "Karar Depo" karar-depo; depo "Karar Depo" karar-depo
 echo k > "$P/Karar Depo/k.txt"; echo "/.sahte-karar" >> "$P/Karar Depo/.git/info/exclude"; touch "$P/Karar Depo/.sahte-karar"
@@ -65,7 +70,8 @@ starts() { grep -c '^ACILIS' "$T/sahte.log" 2>/dev/null || true; }
 it() { curl -s "$B/api/follow/jobs" > "$T/jobs.json"; py -3.13 -c "import json,sys;d=json.load(open(sys.argv[1],encoding='utf-8'));i=[x for job in d for x in job['items'] if x['name']==sys.argv[2]][-1];print($2)" "$T/jobs.json" "$1" 2>&1; }
 bitir() { for _ in $(seq 1 80); do case "$(it "$1" "i['state']")" in done|failed|decision|skipped) return 0;; esac; sleep 0.3; done; return 1; }
 for _ in $(seq 1 60); do curl -s "$B/api/followup" > "$T/fu.json"; [ "$(j "d['scanning'] or d['checkedAt']==0" "$T/fu.json")" = "False" ] && break; sleep 0.5; done
-check "tarama: 8 bekleyen depo" "$(j "len(d['git']['repos'])" "$T/fu.json")" 8
+check "tarama: 9 bekleyen depo" "$(j "len(d['git']['repos'])" "$T/fu.json")" 9
+check "satır sonu farkı ve Drive kopyası sayılmaz, aslı olmayan (2) sayılır" "$(j "[r['dirty'] for r in d['git']['repos'] if r['name']=='Damga Depo']" "$T/fu.json")" "[1]"
 S0=$(starts) # güncelleme denetimi `claude --version` için sahte betiği bir kez açar; sayım buradan başlar
 check "sıradaki işlerde proje kökü var" "$(j "all(n['root'] for n in d['next'])" "$T/fu.json")" True
 
@@ -103,6 +109,7 @@ check "1 commit yapıldı, 2 commit gönderildi" "$(it "Kirli Uzak" "i['state'],
 check "özet satırda, işaret satırı atılmış" "$(it "Kirli Uzak" "i['summary']")" "Değişiklikler commit edildi."
 check "çalışma ağacı temiz, uzakta 3 commit" "$("${G[@]}" -C "$P/Kirli Uzak" status --porcelain | wc -l | tr -d ' ') $("${G[@]}" -C "$T/uzak/kirli-uzak.git" rev-list --count main)" "0 3"
 check "gizli oturum kendiliğinden kapandı" "$(hosted)" 0
+check "gizli commit oturumu Sonnet ile açılır (kota)" "$(grep -c 'HiddenModel = "sonnet"' src/ClaudePanel/FollowJobs.cs) $(grep -c 'hosted.Start(cwd, prompt, HiddenModel' src/ClaudePanel/FollowJobs.cs)" "1 1"
 check "oturum diske yazılmadı (açılışta geri gelmez)" "$(cat "$T/data/hosted.json" 2>/dev/null | tr -d '[] \r\n' | wc -c | tr -d ' ')" 0
 
 # ---- uzak deposu olmayan depoda Commit et ----
@@ -135,7 +142,7 @@ post "/api/hosted/$KO/stop" "" /dev/null >/dev/null
 # ---- Tümünü commit et ve gönder: tek iş, depo başına sonuç ----
 curl -s -o /dev/null -X POST "$B/api/followup/refresh" -H "X-Panel-Token: $TOK" -H "Origin: $B"
 for _ in $(seq 1 60); do sleep 0.5; curl -s "$B/api/followup" > "$T/fu.json"; [ "$(j "d['scanning']" "$T/fu.json")" = "False" ] && break; done
-check "yeniden tarama: kalan depolar (Artık Depo: commit sonrası dosya kaldı)" "$(j "sorted(r['name'] for r in d['git']['repos'])" "$T/fu.json")" "['Artık Depo', 'Gizli Depo', 'Karar Depo', 'Oturumlu Depo']"
+check "yeniden tarama: kalan depolar (Artık Depo: commit sonrası dosya kaldı)" "$(j "sorted(r['name'] for r in d['git']['repos'])" "$T/fu.json")" "['Artık Depo', 'Damga Depo', 'Gizli Depo', 'Karar Depo', 'Oturumlu Depo']"
 rm "$P/Karar Depo/.sahte-karar"
 check "Tümü: 200, tek iş 3 depo" "$(post /api/follow/all "{\"paths\":[\"$(esc "$P/Gizli Depo")\",\"$(esc "$P/Karar Depo")\",\"$(esc "$P/Oturumlu Depo")\"]}") $(j "len(d['items'])")" "200 3"
 JOB=$(j "d['id']")
