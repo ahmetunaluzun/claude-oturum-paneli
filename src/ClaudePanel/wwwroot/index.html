@@ -394,6 +394,7 @@
     </div>
     <p class="dh-meta"><span id="dModel"></span><span id="dMeta"></span></p>
     <p class="dh-task" id="dTask" hidden><span id="dTaskText"></span> <button type="button" class="link" id="dTaskCancel" data-i18n="cancel"></button></p>
+    <div class="perm-box drawer-perms" id="dPerms" hidden></div>
     <div class="messages" id="dMessages"></div>
     <form class="composer" id="dComposer">
       <p class="composer-note" id="dNote"></p>
@@ -457,6 +458,7 @@
       <label id="fAccountRow" hidden><span data-i18n="account"></span>
         <select id="fAccount"></select>
       </label>
+      <label class="chk" id="fConnectorsRow"><input type="checkbox" id="fConnectors"> <span data-i18n="newConnectors"></span></label>
       <label><span data-i18n="task"></span>
         <textarea id="fPrompt" rows="5" required data-i18n-ph="taskPh"></textarea>
       </label>
@@ -623,6 +625,7 @@
   <script src="/assets/settings-mail.js"></script>
   <script src="/assets/mail-summary.js"></script>
   <script src="/assets/bgjobs.js"></script>
+  <script src="/assets/permissions.js"></script>
   <script src="/assets/i18n-settings.js"></script>
   <script src="/assets/settings-hub.js"></script>
   <script src="/assets/settings-keys.js"></script>

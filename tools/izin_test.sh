@@ -48,6 +48,7 @@ check "bağlayıcılar varsayılan kapalı" "$(field "$H" "d['connectors']")" Fa
 # ---- izin ver ----
 post "/api/hosted/$K/send" '{"text":"IZIN-ISTE bir"}' >/dev/null; bekle_izin "$K"
 H=$(hosted "$K"); PID1=$(field "$H" "d['perms'][0]['id']")
+hasnt "kart özetinde parola değeri maskeli (API yanıtı)" "$H" "PAROLA-LOGLANMAMALI"
 check "izin bekliyor: araç adı" "$(field "$H" "d['perms'][0]['tool']")" mcp__sahte__arac
 check "izin kartı 'hep izin' sunuyor" "$(field "$H" "d['perms'][0]['canAlways']")" True
 check "oturum durumu izin beklerken çalışıyor" "$(field "$H" "d['status']")" busy

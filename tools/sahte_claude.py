@@ -161,7 +161,7 @@ for line in sys.stdin:
         izin_bekleyen[rid] = True
         out({"type": "control_request", "request_id": rid, "request": {
             "subtype": "can_use_tool", "tool_name": "mcp__sahte__arac", "mcp_server": {"name": "sahte", "source": "user"},
-            "display_name": "Sahte araç", "input": {"komut": "ls", "gizli": "PAROLA-LOGLANMAMALI"},
+            "display_name": "Sahte araç", "input": {"komut": "ls", "parola": "PAROLA-LOGLANMAMALI"},
             "permission_suggestions": [{"type": "addRules", "rules": [{"toolName": "mcp__sahte__arac"}], "behavior": "allow",
                                         "destination": "localSettings"}],
             "tool_use_id": "toolu_" + rid}})

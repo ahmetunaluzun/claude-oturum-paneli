@@ -1147,3 +1147,25 @@ html.selecting .codex-card { opacity: .5; }
 .prompt-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: -4px; }
 .prompt-tools .btn { display: inline-flex; align-items: center; gap: 6px; }
 #fMic.wait { opacity: .7; }
+
+/* İzin kartı, MCP rozetleri, bağlayıcı anahtarı (permissions.js) */
+.perm-box { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.perm-box[hidden] { display: none !important; }
+.drawer-perms { margin: 0; padding: 0 20px 10px; }
+.perm-card { border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent) 9%, transparent);
+  border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.perm-title { font-size: 13.5px; }
+.perm-server, .perm-hint { font-size: 11.5px; opacity: .75; }
+.perm-summary { margin: 0; max-height: 120px; overflow: auto; font: 12px/1.4 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-word;
+  padding: 6px 8px; border-radius: 8px; background: color-mix(in srgb, var(--fg, #888) 8%, transparent); }
+.perm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mcp-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.mcp-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; padding: 2px 4px 2px 8px; border-radius: 99px; border: 1px solid var(--line); }
+.mcp-chip .btn.small { padding: 2px 8px; min-height: 0; font-size: 11.5px; }
+.mcp-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--idle); display: inline-block; }
+.mcp-chip[data-status="connected"] .mcp-dot { background: var(--ok); }
+.mcp-chip[data-status="failed"] .mcp-dot { background: var(--danger); }
+.conn-row { display: flex; align-items: center; gap: 8px; font-size: 12px; opacity: .9; }
+.conn-state { flex: 1; }
+label.chk { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+label.chk input { width: auto; }

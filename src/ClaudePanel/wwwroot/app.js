@@ -128,7 +128,8 @@
       id: "h:" + h.key, kind: "panel", key: h.key, sessionId: h.sessionId, name: h.name || folderName(h.cwd),
       cwd: h.cwd, status: h.status, lane: h.status === "busy" || h.status === "starting" ? "busy" : "idle",
       since: h.statusSince, started: h.startedAt, cost: h.costUsd, error: h.lastError, model: h.model,
-      task: h.task, night: h.night, stats: st.stats?.[h.sessionId], bgjobs: h.background || [], account: h.account || null
+      task: h.task, night: h.night, stats: st.stats?.[h.sessionId], bgjobs: h.background || [], account: h.account || null,
+      perms: h.perms || [], mcp: h.mcp || [], connectors: !!h.connectors
     }));
     const hostedIds = new Set(hosted.map(h => h.sessionId).filter(Boolean));
     // surface: oturum nerede açık (Claude Code'un entrypoint alanı): masaüstü uygulaması, VS Code ya da terminal.
@@ -208,6 +209,9 @@
     items: () => items, render: () => render(), wrapAllIdle: () => wrapAllIdle(), closeAll: () => closeAll(), resumeAllIdle: () => resumeAllIdle() });
   // Arka plan işi görünürlüğü (bgjobs.js): kart rozeti, alt bilgi, yeniden başlat/kapat uyarı listesi
   const B = window.PanelBgJobs({ t, api, toast, dur, openDrawer, restartError: (code) => R.errText(code) });
+  // İzin kartı, MCP durumu, bağlayıcı anahtarı (permissions.js)
+  const P = window.PanelPerms({ t, api, toast, REMOTE, lang: () => settings.lang, reload: () => poll(),
+    openSession: (key) => { const it = items.find(x => x.key === key); if (it) openDrawer(it); } });
   // Paneli yeniden başlat (restart.js): Ayarlar düğmesi + Takip'teki "Yeni sürüm hazır" satırı
   const R = window.PanelRestart({ t, api, getJson, confirmBox, ask, REMOTE, bg: B, toast });
   // Takip sekmesi (followup.js)
@@ -302,6 +306,7 @@
       <p class="abj-chip" hidden></p>
       <button type="button" class="proj-multi" hidden></button>
       <div class="meta"><span class="state-time"></span><span class="reason"></span><span class="age"></span></div>
+      <div class="perm-box" hidden></div>
       <p class="last" hidden></p>
       <p class="tool" hidden></p>
       <div class="ctx" hidden><div class="ctx-bar"><span></span></div><span class="ctx-label"></span></div>
@@ -416,7 +421,8 @@
     const tool = card.querySelector(".tool");
     tool.textContent = s.lane === "busy" ? A.lastTool(s) : "";
     tool.hidden = !tool.textContent;
-    card.querySelector(".reason").textContent = s.waiting != null ? t("reasonWaiting")
+    P.fill(card.querySelector(".perm-box"), s, false);
+    card.querySelector(".reason").textContent = s.perms?.length ? t("permReason") : s.waiting != null ? t("reasonWaiting")
       : s.lane === "idle" && text ? (A.asked(s) ? t("reasonAsked") : "") : "";
     const c = A.ctxInfo(s), ctx = card.querySelector(".ctx");
     ctx.hidden = !c;
@@ -873,6 +879,7 @@
       actions.dataset.sig = sig;
       if (live) A.fillActions(actions, live, true); else actions.innerHTML = "";
     }
+    P.fill($("dPerms"), live || { kind: "closed" }, true);
     $("dTask").hidden = !live?.task;
     if (live?.task) $("dTaskText").textContent = A.taskLabel(live);
 
@@ -1739,6 +1746,7 @@
     if (startingNew) return;
     if (searchPending) { $("newErr").textContent = t("err_pickFolder", $("fCwd").value.trim()); $("projSearch").focus(); return; }
     const body = { cwd: $("fCwd").value.trim(), name: $("fName").value.trim() || null, prompt: $("fPrompt").value.trim(), model: $("fModel").value || null };
+    if ($("fConnectors").checked) body.connectors = true; // claude.ai bağlayıcıları bu oturumda açık (MailSummary ile aynı yöntem)
     if (accountList.length > 1 && $("fAccount").value) body.account = $("fAccount").value; // seçilen hesap projenin hesabı olur
     if (REMOTE) where = "panel"; // telefondan terminal penceresi açılamaz
     startingNew = true;

@@ -72,11 +72,22 @@ public sealed partial class HostedSessions
             server = Trim(msn.GetString(), 120);
         var suggestions = req.TryGetProperty("permission_suggestions", out var ps) && ps.ValueKind == JsonValueKind.Array && ps.GetArrayLength() > 0
             ? ps.GetRawText() : null;
-        var p = new PermRequest(rid, tool, display, server, Trim(input, 600) ?? "", input, suggestions, Now());
+        var p = new PermRequest(rid, tool, display, server, Trim(MaskSecrets(input), 600) ?? "", input, suggestions, Now());
         h.Perms[rid] = p;
         // Cevapsız kalırsa reddet (onaylama değil).
         p.Timer = new Timer(_ => Respond(h, rid, "deny", "Panel: izin isteği zaman aşımına uğradı."), null, PermTimeout, Timeout.InfiniteTimeSpan);
         log.LogInformation("İzin isteği {Key}: araç {Tool}", h.Key, tool); // girdi (komut, yol) loglanmaz
+    }
+
+    static readonly Regex SecretValue = new(
+        "(\"[^\"]*(?:pass|parola|sifre|şifre|token|secret|key|anahtar|auth|bearer|credential)[^\"]*\"\\s*:\\s*)\"(?:[^\"\\\\]|\\\\.)*\"",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromMilliseconds(200));
+
+    /// <summary>Kartta görünen özetten parola/token/anahtar değerlerini gizler (ekran paylaşımı, telefon); ham girdi sunucuda kalır.</summary>
+    internal static string MaskSecrets(string input)
+    {
+        try { return SecretValue.Replace(input, "$1\"***\""); }
+        catch (RegexMatchTimeoutException) { return "(özet gizlendi)"; }
     }
 
     static string? Trim(string? s, int max) => s is null ? null : s.Length <= max ? s : s[..max] + "…";
