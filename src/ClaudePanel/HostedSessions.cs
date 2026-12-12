@@ -546,7 +546,12 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
                 _pending.Remove(s);
                 var model = s.Model is { } m && (Models.Contains(m) || System.Text.RegularExpressions.Regex.IsMatch(m, "^claude-[a-z0-9.-]+$")) ? m : null;
                 // Kayıtta hesap yoksa varsayılan hesapta açılmıştı: projenin hesabına kaymasın.
-                Start(s.Cwd, s.Busy ? ResumePrompt : null, model, s.Name, s.SessionId, account: s.Account ?? Accounts.List()[0].Id, mail: s.Mail, connectors: s.Connectors);
+                var acct = s.Account ?? Accounts.List()[0].Id;
+                // Konuşma dosyası yoksa (hiç mesaj yazılmadan kapanan oturum) --resume claude'u hemen kapatıyor, kart boş "ended"
+                // kalıyordu (13.12.2026, yeniden başlatma sonrası AI Projeleri kartı). O klasörde yeni oturum açılır.
+                var resume = HasTranscript(acct, s.SessionId) ? s.SessionId : null;
+                if (resume is null) log.LogWarning("Konuşma dosyası yok, oturum yeni açılıyor: {Sid} klasör={Cwd}", s.SessionId, s.Cwd);
+                Start(s.Cwd, s.Busy && resume is not null ? ResumePrompt : null, model, s.Name, resume, account: acct, mail: s.Mail, connectors: s.Connectors);
                 if (s.Busy) log.LogInformation("Yarıda kalan iş sürdürülüyor: oturum {Sid} klasör={Cwd}", s.SessionId, s.Cwd);
                 n++;
             }
@@ -554,6 +559,15 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
         }
         if (n > 0) log.LogInformation("Panel oturumları geri getirildi: {N}, bekleyen: {P}", n, _pending.Count);
         return n;
+    }
+
+    /// <summary>Hesabın projects klasöründe bu oturumun konuşma dosyası var mı? Hesap klasörü bulunamazsa true (eski davranış).</summary>
+    static bool HasTranscript(string account, string sessionId)
+    {
+        var projects = Accounts.Find(account)?.Dir is { } d ? Path.Combine(d, "projects") : null;
+        if (projects is null || !Directory.Exists(projects)) return true;
+        try { return Directory.EnumerateDirectories(projects).Any(p => File.Exists(Path.Combine(p, sessionId + ".jsonl"))); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
     }
 
     /// <summary>Geri getirilmeyi bekleyen oturumlar (arayüzde gösterilir).</summary>

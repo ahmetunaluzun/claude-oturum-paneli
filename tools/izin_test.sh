@@ -39,7 +39,9 @@ PROJ=$(winp "$T/proje"); PROJ2=$(winp "$T/proje2")
 check "oturum açıldı" "$(post /api/hosted "{\"cwd\":\"$PROJ\",\"prompt\":\"merhaba\"}")" 200
 K=$(sed 's/.*"key":"\([^"]*\)".*/\1/' "$T/resp"); bekle "$K" idle
 H=$(hosted "$K")
-check "init: 3 MCP sunucusu" "$(field "$H" "len(d['mcp'])")" 3
+check "init: 5 MCP sunucusu" "$(field "$H" "len(d['mcp'])")" 5
+check "claude.ai bağlayıcısında ayar sayfası hazır (authenticate yok)" "$(field "$H" "[m['hasAuthUrl'] for m in d['mcp'] if m['name']=='claude.ai Gmail'][0]")" True
+check "yerel needs-auth sunucuda adres yok" "$(field "$H" "[m['hasAuthUrl'] for m in d['mcp'] if m['name']=='cloudflare'][0]")" False
 check "init: needs-auth durumu" "$(field "$H" "[m['status'] for m in d['mcp'] if m['name']=='cloudflare'][0]")" needs-auth
 check "init: failed durumu" "$(field "$H" "[m['status'] for m in d['mcp'] if m['name']=='bozuk'][0]")" failed
 check "oturum panel MCP belirtecini ortamdan aldı" "$(grep -c '^MCPENV.*var' "$LOGF")" 1

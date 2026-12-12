@@ -94,9 +94,10 @@ check("hep izinden sonra kart kalkar", await until(`!${cardOf}?.querySelector(".
 
 // ===== Çekmece: MCP rozetleri + bağlayıcı =====
 await ev(`${cardOf}.click()`); await sleep(900);
-check("çekmecede MCP rozetleri (panel bağlı, cloudflare yetki gerekli, bozuk bağlanamadı)", (await drawerBox()).chips.map(c => c.status).sort(), ["connected", "failed", "needs-auth"]);
+check("çekmecede MCP rozetleri (panel bağlı, cloudflare yetki gerekli, bozuk bağlanamadı, claude.ai'ler tek çip)", (await drawerBox()).chips.map(c => c.status).sort(), ["connected", "failed", "needs-auth", "needs-auth"]);
 const db = await drawerBox();
-check("needs-auth rozetinde Yetkilendir düğmesi", db.chips.find(c => c.status === "needs-auth").buttons, ["Yetkilendir"]);
+check("needs-auth rozet düğmeleri (yerel: Yetkilendir, claude.ai: tek düğme)", db.chips.filter(c => c.status === "needs-auth").map(c => c.buttons.join()).sort(), ["Yetkilendir", "claude.ai'de bağla"]);
+check("claude.ai bağlayıcıları tek çipte sayılır", await ev(`[...document.querySelectorAll("#dPerms .mcp-chip")].some(c => c.textContent.startsWith("2 claude.ai bağlayıcısı bağlı değil"))`), true);
 check("bağlayıcılar başlangıçta kapalı", db.conn, "claude.ai bağlayıcıları kapalı");
 await shot("cekmece_mcp");
 

@@ -11,6 +11,7 @@
     mcpTitle: "MCP sunucuları", mcpConnected: "bağlı", mcpFailed: "bağlanamadı", mcpNeedsAuth: "yetki gerekli", mcpPending: "bağlanıyor",
     mcpAuth: "Yetkilendir", mcpAuthOpen: "Yetkilendirme sayfasını aç", mcpAuthAsked: "Oturumdan yetkilendirme adresi isteniyor; birkaç saniye sonra \"Yetkilendirme sayfasını aç\" görünecek.",
     mcpAuthFail: "Yetkilendirme başlatılamadı.", mcpOpened: "Yetkilendirme sayfası Chrome'da açıldı.",
+    mcpCaiNeeds: "{0} claude.ai bağlayıcısı bağlı değil", mcpCaiOpen: "claude.ai'de bağla",
     connectorsOn: "claude.ai bağlayıcıları açık", connectorsOff: "claude.ai bağlayıcıları kapalı",
     connectorsHint: "Mail, takvim, Drive gibi claude.ai bağlayıcılarını bu oturum için aç/kapat. Değişince oturum aynı konuşmayla yeniden başlar (iş sürerken olmaz).",
     connectorsTurnOn: "Bağlayıcıları aç", connectorsTurnOff: "Bağlayıcıları kapat", connectorsBusy: "Oturum çalışıyor; iş bitince deneyin.",
@@ -24,6 +25,7 @@
     mcpTitle: "MCP servers", mcpConnected: "connected", mcpFailed: "failed", mcpNeedsAuth: "needs sign-in", mcpPending: "connecting",
     mcpAuth: "Sign in", mcpAuthOpen: "Open sign-in page", mcpAuthAsked: "Asking the session for the sign-in address; \"Open sign-in page\" appears in a few seconds.",
     mcpAuthFail: "Could not start sign-in.", mcpOpened: "Sign-in page opened in Chrome.",
+    mcpCaiNeeds: "{0} claude.ai connectors not connected", mcpCaiOpen: "Connect on claude.ai",
     connectorsOn: "claude.ai connectors on", connectorsOff: "claude.ai connectors off",
     connectorsHint: "Turn claude.ai connectors (mail, calendar, Drive…) on or off for this session. The session restarts with the same conversation (not while it is working).",
     connectorsTurnOn: "Turn connectors on", connectorsTurnOff: "Turn connectors off", connectorsBusy: "The session is working; try when it finishes.",
@@ -99,10 +101,23 @@ window.PanelPerms = function (d) {
       box.append(card);
     }
     if (!withMcp || s.kind !== "panel") return;
+    // Bağlanmamış claude.ai bağlayıcıları tek çipte: hepsi claude.ai'nin aynı ayar sayfasında bağlanır (şirket hesabında 13 ayrı
+    // "Yetkilendir" çıkıyordu, başsız oturumda hiçbiri çalışmıyordu; 13.12.2026).
+    const isCai = (m) => m.status === "needs-auth" && m.name.startsWith("claude.ai ");
+    const cai = mcp.filter(isCai);
+    const rest = mcp.filter(m => !isCai(m));
     if (mcp.length) {
       const row = el("div", "mcp-row");
       row.title = t("mcpTitle");
-      for (const m of mcp) {
+      if (cai.length) {
+        const chip = el("span", "mcp-chip");
+        chip.dataset.status = "needs-auth";
+        chip.title = cai.map(m => m.name.slice(10)).join(", ");
+        chip.append(el("i", "mcp-dot"), document.createTextNode(t("mcpCaiNeeds", cai.length)));
+        if (!REMOTE) chip.append(btn(t("mcpCaiOpen"), "", () => openAuth(s, cai[0])));
+        row.append(chip);
+      }
+      for (const m of rest) {
         const chip = el("span", "mcp-chip");
         chip.dataset.status = m.status;
         chip.append(el("i", "mcp-dot"), document.createTextNode(`${m.name}: ${statusText(m.status)}`));

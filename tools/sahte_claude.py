@@ -154,7 +154,8 @@ for line in sys.stdin:
     if first:
         out({"type": "system", "subtype": "init", "session_id": SID, "model": "claude-sahte-1", "slash_commands": [],
              "mcp_servers": [{"name": "panel", "status": "connected"}, {"name": "cloudflare", "status": "needs-auth"},
-                             {"name": "bozuk", "status": "failed"}]})
+                             {"name": "bozuk", "status": "failed"},
+                             {"name": "claude.ai Gmail", "status": "needs-auth"}, {"name": "claude.ai Notion", "status": "needs-auth"}]})
         first = False
     if "IZIN-ISTE" in text or "IZIN-SESSIZ" in text:
         rid = "req-" + str(uuid.uuid4())[:8]

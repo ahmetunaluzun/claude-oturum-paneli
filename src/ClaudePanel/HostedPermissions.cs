@@ -39,7 +39,7 @@ public sealed partial class HostedSessions
         : h.Perms.Values.OrderBy(p => p.Since).Select(p => new PermInfo(p.Id, p.Tool, p.Display, p.Server, p.Summary, p.SuggestionsRaw is not null, p.Since)).ToList();
 
     static IReadOnlyList<McpInfo>? McpOf(Hosted h) => h.Mcp.Count == 0 ? null
-        : h.Mcp.Select(m => new McpInfo(m.Name, m.Status, h.AuthUrls.ContainsKey(m.Name))).ToList();
+        : h.Mcp.Select(m => new McpInfo(m.Name, m.Status, h.AuthUrls.ContainsKey(m.Name) || (m.Status == "needs-auth" && IsClaudeAiServer(m.Name)))).ToList();
 
     /// <summary>claude'dan gelen kontrol isteği: can_use_tool → bekleyen izin; control_cancel_request → düşür.</summary>
     void HandleControl(Hosted h, string? type, JsonElement r)
@@ -190,7 +190,14 @@ public sealed partial class HostedSessions
 
     /// <summary>Yetkilendirme adresi (yalnız https) ve oturum; yoksa null.</summary>
     public string? McpAuthUrl(string key, string server) =>
-        _sessions.TryGetValue(key, out var h) && h.AuthUrls.TryGetValue(server, out var u) ? u : null;
+        !_sessions.TryGetValue(key, out var h) ? null
+        : h.AuthUrls.TryGetValue(server, out var u) ? u
+        // claude.ai bağlayıcısı claude.ai'de bağlanır; başsız oturumda authenticate aracı yok (13.12.2026, şirket hesabında
+        // 13 bağlayıcı tek tek "Yetkilendir" istiyor, hiçbiri çalışmıyordu).
+        : IsClaudeAiServer(server) && h.Mcp.Any(m => m.Name == server && m.Status == "needs-auth") ? ClaudeAiConnectorsUrl : null;
+
+    internal const string ClaudeAiConnectorsUrl = "https://claude.ai/settings/connectors";
+    internal static bool IsClaudeAiServer(string server) => server.StartsWith("claude.ai ", StringComparison.Ordinal);
 
     /// <summary>Oturumdaki araç sonucunda authenticate aracının döndürdüğü adresi yakalar (yalnız kullanıcının başlattığı sunucu için).</summary>
     static void CaptureAuthUrl(Hosted h, JsonElement r, string? type)
