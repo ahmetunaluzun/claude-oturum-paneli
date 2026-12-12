@@ -2,6 +2,13 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.38.0 — yayınlanmadı
+- **Panel oturumlarında izin kartı.** Başsız oturumda onay isteyen araç (MCP araçları dahil) eskiden sessizce reddediliyordu. Panel artık `--permission-prompt-tool stdio` ile izin isteğini yakalar ve oturum kartında ile konuşma çekmecesinde (telefon dahil) "İzin ver / Bu oturumda hep izin ver / Reddet" kartı gösterir. `settings.json` kuralları ve Gece modu koruması önce çalışır, kart yalnız onay gerektiren istekte çıkar. Cevap gelmezse istek 10 dakika sonra **reddedilir** (onaylanmaz). Kartın özetinde parola/token/anahtar değerleri `***` ile gizlenir, girdi günlüğe yazılmaz.
+- **MCP durumu oturum başlığında.** Oturum açılışında her MCP sunucusunun durumu (bağlı / bağlanamadı / yetki gerekli) çekmecede rozet olarak görünür. "Yetki gerekli" sunucuda **Yetkilendir** düğmesi oturumdan yetkilendirme adresini ister; adres gelince **Yetkilendirme sayfasını aç** onu Chrome'un seçili profilinde açar (yalnız bu bilgisayarda; telefonda düğme yok).
+- **Oturum başına claude.ai bağlayıcıları.** Çekmecedeki "Bağlayıcıları aç/kapat" ve yeni oturum formundaki onay kutusu o oturum için `ENABLE_CLAUDEAI_MCP_SERVERS` değerini belirler. Değişince oturum aynı konuşmayla yeniden başlar (iş sürerken olmaz). Ayar yeniden başlatmada hatırlanır.
+- **Oturumlar arası yerel MCP sunucusu.** Panel her panel oturumuna kendi MCP sunucusunu verir: `panel_oturum_baslat` (hesap `kisisel|protel` ZORUNLU, varsayılanı yok), `panel_mesaj_gonder`, `panel_oturum_listesi`, `panel_oturum_oku`. Böylece bir oturum başka bir projede, istediği hesapla yeni oturum başlatıp cevabını okuyabilir. Yalnız `127.0.0.1`, panele özel belirteç (komut satırında değil, ortam değişkeninde), tarayıcıdan (Origin başlıklı) gelen istek reddedilir, dakikada 60 çağrı ve 5 oturum başlatma sınırı, yanlış kimlikte 429. Gizli oturumlara (mail özeti vb.) ne izin aracı ne bu sunucu verilir.
+- Testler: `tools/izin_test.sh` (arka uç + MCP sunucusu güvenlik negatifleri), `tools/izin_ui_test.sh` (kart, çekmece, telefon, TR/EN).
+
 ## 0.37.0 — 2026-12-11
 - **Düzeltme: Takip'in Zamanlanmış işler listesinde ilgisiz başlangıç uygulamaları görünüyordu.** Ana klasörde (`C:\Users\<ad>`) bir oturum açılınca panel ana klasörü proje sayıyor, çalışma klasörü orası olan her görevi (tepsi uygulamaları, güncelleyiciler) listeye alıyordu. Ana klasör ve üstü artık proje kökü sayılmaz. Test: `tools/takip4_test.sh` (Tepsi Uygulaması).
 
