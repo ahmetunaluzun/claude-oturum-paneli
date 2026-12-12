@@ -192,7 +192,7 @@ public static class HubEndpoints
     /// <summary>
     /// Seçili profil: kullanıcı elle seçtiyse o ("-" = varsayılan tarayıcı → null); seçmediyse otomatik (AutoProfile).
     /// </summary>
-    static string? SelectedProfile(MailSettings mail)
+    internal static string? SelectedProfile(MailSettings mail)
     {
         if (HubSettings.Get().ChromeProfile is { Length: > 0 } chosen)
             return chosen != DefaultBrowser && ChromeProfiles.List().Any(p => p.Dir == chosen) ? chosen : null;

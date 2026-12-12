@@ -11,6 +11,11 @@
 #                             /loop komutu, dört ScheduleWakeup (son üçü noop: true), kullanım (token) bilgisi
 #   planlı iş istemi ise   → (istem "[Planlı iş"/"[Planned task" ile başlıyorsa) PLAN-KARAR / PLAN-DOSYA / PLAN-CAKIS: bkz. plan()
 #   durdurma istemi ise     → (istemde CronDelete geçiyorsa) kayda CronDelete + ScheduleWakeup stop yazar
+#   "IZIN-ISTE" içeriyorsa  → stdout'a control_request/can_use_tool yazar (mcp__sahte__arac), stdin'deki control_response'u
+#                             bekler; cevabı "IZIN-CEVAP\t<sid>\t<behavior>\t<message>" diye log'a yazar ve "izin: <behavior>" der
+#   "IZIN-SESSIZ" içeriyorsa → control_request yazar, cevap gelmese de sonuna kadar bekler (zaman aşımı testi)
+#   "MCP-CAGRI <json>"      → PANEL_MCP_TOKEN ile http://127.0.0.1:$CLAUDE_PANEL_PORT/mcp'ye JSON-RPC POST eder (panel MCP testi);
+#                             "MCP-CAGRI-YANLIS" yanlış belirteçle. Cevap: "MCPCEVAP\t<sid>\t<http kodu>\t<gövde>" log'a
 #   diğer                   → kısa yanıt
 # Her açılış ve her mesaj SAHTE_CLAUDE_LOG dosyasına yazılır: "ACILIS\t<sid>\t<cwd>" / "HESAP\t<sid>\t<CLAUDE_CONFIG_DIR|->" /
 # "MESAJ\t<sid>\t<cwd>\t<metin>".
@@ -21,6 +26,8 @@ import subprocess
 import sys
 import time
 import uuid
+import urllib.request
+import urllib.error
 
 sys.stdin.reconfigure(encoding="utf-8")
 sys.stdout.reconfigure(encoding="utf-8", newline="\n")
@@ -103,6 +110,19 @@ def plan(text):
 log("ACILIS", SID, CWD)
 # Hangi Claude hesabıyla açıldı (hesap_test.sh: öteki hesapta devam)
 log("HESAP", SID, os.environ.get("CLAUDE_CONFIG_DIR") or "-")
+log("MCPENV", SID, "var" if os.environ.get("PANEL_MCP_TOKEN") else "yok")
+izin_bekleyen = {}
+
+
+def mcp_cagri(govde, belirtec):
+    url = f"http://127.0.0.1:{os.environ.get('CLAUDE_PANEL_PORT', '8790')}/mcp"
+    req = urllib.request.Request(url, data=govde.encode("utf-8"), method="POST",
+                                 headers={"Content-Type": "application/json", "Authorization": "Bearer " + belirtec})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status, r.read().decode("utf-8")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8")
 first = True
 bekleyen = None
 for line in sys.stdin:
@@ -118,13 +138,40 @@ for line in sys.stdin:
                  "session_id": SID, "total_cost_usd": 0})
             bekleyen = None
         continue
+    if msg.get("type") == "control_response":
+        yanit = msg.get("response", {}).get("response", {})
+        rid = msg.get("response", {}).get("request_id")
+        if rid in izin_bekleyen:
+            izin_bekleyen.pop(rid)
+            log("IZIN-CEVAP", SID, str(yanit.get("behavior")), str(yanit.get("message", "")), json.dumps(yanit.get("updatedPermissions", ""), ensure_ascii=False))
+            out({"type": "result", "subtype": "success", "is_error": False, "result": "izin: " + str(yanit.get("behavior")),
+                 "session_id": SID, "total_cost_usd": 0})
+        continue
     if msg.get("type") != "user":
         continue
     text = msg.get("message", {}).get("content", "")
     log("MESAJ", SID, CWD, text.replace("\n", " ")[:1200])
     if first:
-        out({"type": "system", "subtype": "init", "session_id": SID, "model": "claude-sahte-1", "slash_commands": []})
+        out({"type": "system", "subtype": "init", "session_id": SID, "model": "claude-sahte-1", "slash_commands": [],
+             "mcp_servers": [{"name": "panel", "status": "connected"}, {"name": "cloudflare", "status": "needs-auth"},
+                             {"name": "bozuk", "status": "failed"}]})
         first = False
+    if "IZIN-ISTE" in text or "IZIN-SESSIZ" in text:
+        rid = "req-" + str(uuid.uuid4())[:8]
+        izin_bekleyen[rid] = True
+        out({"type": "control_request", "request_id": rid, "request": {
+            "subtype": "can_use_tool", "tool_name": "mcp__sahte__arac", "mcp_server": {"name": "sahte", "source": "user"},
+            "display_name": "Sahte araç", "input": {"komut": "ls", "gizli": "PAROLA-LOGLANMAMALI"},
+            "permission_suggestions": [{"type": "addRules", "rules": [{"toolName": "mcp__sahte__arac"}], "behavior": "allow",
+                                        "destination": "localSettings"}],
+            "tool_use_id": "toolu_" + rid}})
+        continue
+    if text.startswith("MCP-CAGRI"):
+        belirtec = "yanlis-belirtec" if text.startswith("MCP-CAGRI-YANLIS") else os.environ.get("PANEL_MCP_TOKEN", "")
+        kod, govde = mcp_cagri(text.split(" ", 1)[1] if " " in text else "{}", belirtec)
+        log("MCPCEVAP", SID, str(kod), govde.replace("\n", " ")[:3000])
+        out({"type": "result", "subtype": "success", "is_error": False, "result": "mcp " + str(kod), "session_id": SID, "total_cost_usd": 0})
+        continue
     if "BEKLE" in text:
         bekleyen = text
         continue

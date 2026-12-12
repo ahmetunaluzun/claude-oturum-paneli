@@ -7,7 +7,8 @@ namespace ClaudePanel;
 
 public sealed record HostedInfo(string Key, string? SessionId, string Cwd, string? Name, string Status,
     long StartedAt, long StatusSince, string? Model, string? LastError, double CostUsd, string? Task, string? Night,
-    IReadOnlyList<BgJob>? Background = null, string? Account = null);
+    IReadOnlyList<BgJob>? Background = null, string? Account = null,
+    IReadOnlyList<PermInfo>? Perms = null, IReadOnlyList<McpInfo>? Mcp = null, bool Connectors = false);
 
 /// <summary>
 /// Panelin kendi içinde çalıştırdığı oturumlar: claude -p --input-format stream-json ile açık kalan süreç.
@@ -47,6 +48,15 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
         public string? Account;
         /// <summary>Mail özeti oturumu: Google bağlayıcıları açık, yalnız okuma araçları (Mail/MailSummary.cs).</summary>
         public bool Mail;
+        /// <summary>claude.ai bağlayıcıları (Gmail, Takvim, Drive...) bu oturumda açık (ENABLE_CLAUDEAI_MCP_SERVERS).</summary>
+        public bool Connectors;
+        /// <summary>Kullanıcının cevabını bekleyen izin istekleri (HostedPermissions.cs).</summary>
+        public readonly ConcurrentDictionary<string, PermRequest> Perms = new();
+        /// <summary>init mesajındaki MCP sunucuları (ad, durum).</summary>
+        public List<(string Name, string Status)> Mcp = [];
+        public string? AuthServer;
+        public readonly ConcurrentDictionary<string, string> AuthUrls = new();
+        public readonly HashSet<string> AuthToolIds = [];
     }
 
     /// <summary>Panel ya da Windows yeniden başlarken çalışmakta olan oturuma, geri bağlanınca gönderilir.</summary>
@@ -90,7 +100,8 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
         return _sessions.Values
             .Where(h => includeHidden || !h.Hidden)
             .Select(h => new HostedInfo(h.Key, h.SessionId, h.Cwd, h.Name, h.Status, h.StartedAt, h.StatusSince,
-                h.Model, h.LastError, h.Cost, h.Task, h.Night, withBackground ? background.Of(h.SessionId) : null, h.Account ?? def))
+                h.Model, h.LastError, h.Cost, h.Task, h.Night, withBackground ? background.Of(h.SessionId) : null, h.Account ?? def,
+                PermsOf(h), McpOf(h), h.Connectors))
             .OrderBy(h => h.StartedAt).ToList();
     }
 
@@ -107,7 +118,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
     /// <param name="account">Claude hesabı (Accounts.cs kimliği). Ek hesapta claude o hesabın klasörüyle
     /// (CLAUDE_CONFIG_DIR) başlar. null: projenin kayıtlı hesabı (ProjectAccounts), o da yoksa varsayılan hesap.</param>
     /// <param name="mail">Mail özeti oturumu: claude.ai Gmail/Takvim bağlayıcıları açık, yazma araçları kapalı (MailSummary).</param>
-    public string Start(string cwd, string? prompt, string? model, string? name, string? resumeId, bool hidden = false, string? account = null, bool mail = false)
+    public string Start(string cwd, string? prompt, string? model, string? name, string? resumeId, bool hidden = false, string? account = null, bool mail = false, bool connectors = false)
     {
         if (string.IsNullOrWhiteSpace(prompt)) prompt = null;
         var psi = new ProcessStartInfo(Launcher.ClaudeExe())
@@ -128,9 +139,18 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
         if (!string.IsNullOrWhiteSpace(name)) { psi.ArgumentList.Add("--name"); psi.ArgumentList.Add(name.Trim()); }
         if (resumeId is not null && Guid.TryParse(resumeId, out _)) { psi.ArgumentList.Add("--resume"); psi.ArgumentList.Add(resumeId); }
         // Gece koruması panelle birlikte gelir; ~/.claude/hooks altında betik olmayan bilgisayarda (Mac) da çalışır.
-        var settingsArg = mail ? MailSummary.Settings(NightGuard.SettingsArg()) : NightGuard.SettingsArg();
+        var settingsArg = mail || connectors ? MailSummary.Settings(NightGuard.SettingsArg()) : NightGuard.SettingsArg();
         if (settingsArg is not null) { psi.ArgumentList.Add("--settings"); psi.ArgumentList.Add(settingsArg); }
         if (mail) MailSummary.AddToolArgs(psi);
+        // İzin kartı: başsız claude onay isteyen aracı sessizce reddederdi; bayrakla istek panele gelir (HostedPermissions.cs).
+        // Arka plan ve mail özeti oturumlarında izleyen yok: eskisi gibi reddedilir.
+        if (!hidden && !mail) { psi.ArgumentList.Add("--permission-prompt-tool"); psi.ArgumentList.Add("stdio"); }
+        // Panelin yerel MCP sunucusu (oturum açma/yazma/okuma; PanelMcp.cs). Belirteç komut satırına değil ortam değişkenine yazılır.
+        if (!hidden && !mail && PanelMcp.ConfigJson() is { } mcpCfg)
+        {
+            psi.ArgumentList.Add("--mcp-config"); psi.ArgumentList.Add(mcpCfg);
+            psi.Environment[PanelMcp.TokenEnv] = PanelMcp.Token;
+        }
         var acct = Accounts.Find(account ?? ProjectAccounts.Of(cwd));
         ProjectAccounts.ApplyEnv(psi, acct);
 
@@ -144,7 +164,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
         {
             Key = Guid.NewGuid().ToString("N")[..12], Proc = proc, Cwd = cwd, Name = name, Model = model,
             SessionId = resumeId, StartedAt = now, StatusSince = now, Status = "idle", Hidden = hidden,
-            Account = acct is { IsDefault: false } ? acct.Id : null, Mail = mail
+            Account = acct is { IsDefault: false } ? acct.Id : null, Mail = mail, Connectors = connectors
         };
         _sessions[h.Key] = h;
         Persist();
@@ -261,6 +281,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
             h.Proc.StandardInput.Flush();
         }
         h.Interrupting = true;
+        foreach (var pid in h.Perms.Keys.ToList()) Respond(h, pid, "deny", "Kullanıcı işi durdurdu.");
         CancelChain(h); // kullanıcı durdurdu: kaydet/temizle zinciri de durur
         return true;
     }
@@ -318,6 +339,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
         {
             log.LogDebug("Akış kapandı {Key}: {Msg}", h.Key, ex.Message);
         }
+        DropAllPerms(h);
         SetStatus(h, "ended");
     }
 
@@ -347,6 +369,10 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
             }
             if (type == "system" && r.TryGetProperty("model", out var m) && m.ValueKind == JsonValueKind.String)
                 h.Model = m.GetString();
+            if (type is "control_request" or "control_cancel_request") { HandleControl(h, type, r); return; }
+            if (type == "system" && r.TryGetProperty("mcp_servers", out var mcps) && mcps.ValueKind == JsonValueKind.Array)
+                ReadMcp(h, mcps);
+            if (type is "assistant" or "user") CaptureAuthUrl(h, r, type);
             // Oturumun kullanabildiği / komutları (init olayında gelir): panelde "/" listesi için
             if (type == "system" && r.TryGetProperty("slash_commands", out var sc) && sc.ValueKind == JsonValueKind.Array)
                 h.Commands = sc.EnumerateArray().Select(x => x.ValueKind == JsonValueKind.String ? x.GetString()
@@ -449,7 +475,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
     readonly object _persistLock = new();
 
     /// <param name="Busy">Kayıt anında çalışıyordu (eski dosyalarda yok → false).</param>
-    sealed record Saved(string SessionId, string Cwd, string? Name, string? Model, bool Busy = false, string? Account = null, bool Mail = false);
+    sealed record Saved(string SessionId, string Cwd, string? Name, string? Model, bool Busy = false, string? Account = null, bool Mail = false, bool Connectors = false);
     volatile bool _closing; // panel kapanıyor: listeyi artık yeniden yazma (oturumlar tek tek düşerken liste boşalmasın)
 
     /// <summary>Açık panel oturumlarının listesini diske yazar (oturum kimliği belli olanlar).</summary>
@@ -457,7 +483,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
     {
         if (_closing) return;
         var list = _sessions.Values.Where(h => h.SessionId is not null && !h.Hidden)
-            .Select(h => new Saved(h.SessionId!, h.Cwd, h.Name, h.Model, h.Status == "busy", h.Account, h.Mail))
+            .Select(h => new Saved(h.SessionId!, h.Cwd, h.Name, h.Model, h.Status == "busy", h.Account, h.Mail, h.Connectors))
             .Concat(_pending) // henüz bağlanamamış olanlar da listede kalır
             .GroupBy(s => s.SessionId).Select(g => g.First()).ToList();
         lock (_persistLock)
@@ -520,7 +546,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
                 _pending.Remove(s);
                 var model = s.Model is { } m && (Models.Contains(m) || System.Text.RegularExpressions.Regex.IsMatch(m, "^claude-[a-z0-9.-]+$")) ? m : null;
                 // Kayıtta hesap yoksa varsayılan hesapta açılmıştı: projenin hesabına kaymasın.
-                Start(s.Cwd, s.Busy ? ResumePrompt : null, model, s.Name, s.SessionId, account: s.Account ?? Accounts.List()[0].Id, mail: s.Mail);
+                Start(s.Cwd, s.Busy ? ResumePrompt : null, model, s.Name, s.SessionId, account: s.Account ?? Accounts.List()[0].Id, mail: s.Mail, connectors: s.Connectors);
                 if (s.Busy) log.LogInformation("Yarıda kalan iş sürdürülüyor: oturum {Sid} klasör={Cwd}", s.SessionId, s.Cwd);
                 n++;
             }

@@ -30,6 +30,7 @@ TESTS=(
   "gizli_izin_test.sh"
   "havuz_tikanma_test.sh"
   "hesap_test.sh"
+  "izin_test.sh"
   "kota_devam_test.sh"
   "kota_test.sh"
   "mail_imap_test.sh"

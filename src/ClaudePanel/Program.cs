@@ -20,6 +20,7 @@ Preload.All(); // güncelleme sırasında exe değişse de sonradan yüklenecek 
 const int DefaultPort = 8790;
 var port = int.TryParse(Environment.GetEnvironmentVariable("CLAUDE_PANEL_PORT"), out var p) ? p : DefaultPort;
 var baseUrl = $"http://127.0.0.1:{port}";
+PanelMcp.Init(baseUrl); // oturumlara verilen yerel MCP sunucusunun adresi (PanelMcp.cs)
 
 // Tek kopya: panel zaten açıksa yalnız pencereyi aç ve çık.
 // Açık olan daha eski sürümse kullanıcıya sorulur; onaylarsa eski kapatılır ve bu sürüm açılır.
@@ -381,6 +382,42 @@ app.MapPost("/api/hosted/{key}/send", async (string key, HttpContext ctx, Hosted
     if (string.IsNullOrWhiteSpace(req?.Text) || req.Text.Length > 20_000) return Results.BadRequest();
     return hosted.Send(key, req.Text) ? Results.Ok() : Results.NotFound();
 });
+// İzin kartı: id + allow | always | deny (HostedPermissions.cs). Cevap yoksa istek zaman aşımında reddedilir.
+app.MapPost("/api/hosted/{key}/permission", async (string key, HttpContext ctx, HostedSessions hosted) =>
+{
+    if (!Authorized(ctx)) return Results.StatusCode(403);
+    var req = await ctx.Request.ReadFromJsonAsync<PermissionRequest>();
+    if (req?.Id is not { Length: > 0 and <= 200 } || req.Decision is null) return Results.BadRequest();
+    return hosted.RespondPermission(key, req.Id, req.Decision) switch
+    {
+        null => Results.Ok(),
+        "decision" => Results.BadRequest(),
+        _ => Results.NotFound()
+    };
+});
+// MCP: needs-auth sunucuyu yetkilendir (oturuma authenticate aracını çağırtır), adresi Chrome profilinde aç, bağlayıcıları aç/kapat.
+app.MapPost("/api/hosted/{key}/mcp-auth", async (string key, HttpContext ctx, HostedSessions hosted) =>
+{
+    if (!Authorized(ctx)) return Results.StatusCode(403);
+    var req = await ctx.Request.ReadFromJsonAsync<McpServerRequest>();
+    if (req?.Server is null) return Results.BadRequest();
+    return hosted.McpAuthenticate(key, req.Server) is null ? Results.Ok() : Results.NotFound();
+});
+app.MapPost("/api/hosted/{key}/mcp-auth-open", async (string key, HttpContext ctx, HostedSessions hosted, MailSettings mail) =>
+{
+    if (!Authorized(ctx) || !IsLocal(ctx)) return Results.StatusCode(403); // tarayıcı bu bilgisayarda açılır
+    var req = await ctx.Request.ReadFromJsonAsync<McpServerRequest>();
+    if (req?.Server is null || hosted.McpAuthUrl(key, req.Server) is not { } url) return Results.NotFound();
+    return ChromeProfiles.Open(url, HubEndpoints.SelectedProfile(mail)) ? Results.Ok() : Results.Json(new { error = "open" }, statusCode: 500);
+});
+app.MapPost("/api/hosted/{key}/connectors", async (string key, HttpContext ctx, HostedSessions hosted) =>
+{
+    if (!Authorized(ctx)) return Results.StatusCode(403);
+    var req = await ctx.Request.ReadFromJsonAsync<ConnectorsRequest>();
+    if (req?.On is null) return Results.BadRequest();
+    var err = hosted.SetConnectors(key, req.On.Value, out var newKey);
+    return err is null ? Results.Json(new { key = newKey }) : Results.Json(new { error = err }, statusCode: err == "missing" ? 404 : 409);
+});
 app.MapPost("/api/hosted/{key}/interrupt", (string key, HttpContext ctx, HostedSessions hosted) =>
     !Authorized(ctx) ? Results.StatusCode(403) : hosted.Interrupt(key) ? Results.Ok() : Results.NotFound());
 app.MapPost("/api/hosted/{key}/stop", (string key, HttpContext ctx, HostedSessions hosted) =>
@@ -666,6 +703,7 @@ app.MapFollow(Authorized); // Takip'in arka plan işleri: /api/follow/* (FollowE
 app.MapSchedule(Authorized, IsLocal); // Zamanlanmış işler: /api/schedule/* (ScheduleEndpoints.cs)
 app.MapPlans(Authorized); // Planlı işler: /api/plans* (PlanEndpoints.cs)
 app.MapMail(Authorized, IsLocal); // Mail ve takvim: /api/mail* (Mail/MailEndpoints.cs)
+app.MapPanelMcp(); // oturumlara verilen yerel MCP sunucusu (PanelMcp.cs)
 app.MapMailSummary(Authorized); // "Maillerimi özetle": Claude bağlayıcısıyla salt okuma oturumu (Mail/MailSummary.cs)
 app.MapCodex(Authorized); // Codex oturumları, salt okuma: /api/codex* (CodexEndpoints.cs)
 app.MapHub(Authorized, IsLocal); // Ayarlar sekmesi → Hesaplar: /api/hub (HubEndpoints.cs)
@@ -717,6 +755,9 @@ static async Task<bool> PanelAlreadyRunning(string url)
 record PathRequest(string? Path);
 record FocusRequest(string? Tab, string? TabId);
 record SendRequest(string? Text);
+record PermissionRequest(string? Id, string? Decision);
+record McpServerRequest(string? Server);
+record ConnectorsRequest(bool? On);
 public record SwitchAccountRequest(int? Pid, string? Key, string? Account);
 public record NewSessionRequest(string? Cwd, string? Prompt, string? Name, string? Mode = null, string? Account = null);
 public record DirsRequest(string? Path, string? Q = null);
