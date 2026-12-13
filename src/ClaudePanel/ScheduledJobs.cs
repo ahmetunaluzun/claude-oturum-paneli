@@ -142,10 +142,9 @@ public sealed partial class ScheduledJobs(SessionStore store, HostedSessions hos
             {
                 var json = new FileInfo(Path.Combine(root, ".claude", "scheduled_tasks.json"));
                 var lck = new FileInfo(Path.Combine(root, ".claude", "scheduled_tasks.lock"));
-                if (!json.Exists && !lck.Exists) continue;
-                var f = json.Exists ? json : lck;
-                list.Add(new SchedFile(Path.GetFileName(root) is { Length: > 0 } n ? n : root, ProjectRoots.Of(root), f.FullName, json.Exists, lck.Exists,
-                    new DateTimeOffset(f.LastWriteTimeUtc).ToUnixTimeMilliseconds()));
+                if (!json.Exists) continue; // yalnız kilit dosyası olan klasör boş kalıntıdır (Claude kilidi bırakıp gider); listelenmez
+                list.Add(new SchedFile(Path.GetFileName(root) is { Length: > 0 } n ? n : root, ProjectRoots.Of(root), json.FullName, true, lck.Exists,
+                    new DateTimeOffset(json.LastWriteTimeUtc).ToUnixTimeMilliseconds()));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* kayıt başına: sonraki proje */ }
         }

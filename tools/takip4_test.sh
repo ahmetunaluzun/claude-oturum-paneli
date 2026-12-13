@@ -102,8 +102,8 @@ check "telefon isteği görevi kapatmadı" "$(j "[t['name'] for t in d if not t[
 check "telefondan Durdur ucu açık (bilinmeyen oturum: 404)" "$(curl -s -o /dev/null -w '%{http_code}' -X POST "${R[@]}" -d '{"key":"yok"}' "$B/api/schedule/stop")" 404
 
 # ---- Claude görev dosyaları: içerik ayrıştırılmaz ----
-check "scheduled_tasks dosyaları: json (bozuk içerikle) ve yalnız kilit" "$(q "sorted((f['name'], f['hasJson'], f['hasLock'], ad(f['path'])) for f in S['files'])")" \
-  "[('Demo Mağaza', True, False, 'scheduled_tasks.json'), ('Örnek API', False, True, 'scheduled_tasks.lock')]"
+check "scheduled_tasks dosyaları: yalnız json olan proje listelenir (bozuk içerikle); yalnız kilit dosyası olan boş kalıntı listelenmez" "$(q "sorted((f['name'], f['hasJson'], f['hasLock'], ad(f['path'])) for f in S['files'])")" \
+  "[('Demo Mağaza', True, False, 'scheduled_tasks.json')]"
 check "dosya tarihi var, içerikten alan yok" "$(q "all(f['mtime'] > 0 for f in S['files']), sorted(S['files'][0])")" "True ['hasJson', 'hasLock', 'mtime', 'name', 'path', 'root']"
 check "masaüstü görevleri: ad + istemin ilk satırı (ön bilgi atlanır); SKILL.md'siz klasör yok" "$(q "[(x['name'], x['prompt']) for x in S['desktop']]")" \
   "[('haftalik-rapor', 'Haftalık raporu hazırla'), ('sabah-ozeti', \"Dünkü commit'leri özetle ve açık işleri listele.\")]"

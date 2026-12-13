@@ -69,7 +69,7 @@ window.PanelFollowSched = function (c) {
 
   function fileItems(s) {
     const out = s.files.map(f => ({ id: "sfile:" + low(f.path), type: "sfile", root: low(f.root), rootPath: f.root, title: f.name, tags: tag(t("fuSFileTag")),
-      what: t(f.hasJson ? "fuSFileJson" : "fuSFileLock"), sub: f.path, side: t("fuChanged", dur(now() - f.mtime)), reveal: f.path, rank: 5, info: true, sig: String(f.mtime) }));
+      what: t("fuSFileJson"), sub: f.path, side: t("fuChanged", dur(now() - f.mtime)), reveal: f.path, rank: 5, info: true, sig: String(f.mtime) }));
     for (const d of s.desktop)
       out.push({ id: "sdesk:" + low(d.path), type: "sdesk", root: NOPROJ, rootPath: t("fuSchedNoProject"), title: d.name, tags: tag(t("fuSDeskTag")),
         what: d.prompt || t("fuSDeskNoPrompt"), sub: `${t("fuSDeskWhen")} · ${d.path}`, reveal: d.path, rank: 5, info: true, sig: String(d.mtime) });
