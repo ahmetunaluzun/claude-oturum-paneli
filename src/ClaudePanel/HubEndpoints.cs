@@ -200,6 +200,16 @@ public static class HubEndpoints
     }
 
     /// <summary>
+    /// claude.ai / Claude hesabı sayfaları (bağlayıcılar, yetkilendirme) oturumun KENDİ hesabının Chrome profilinde açılır: şirket
+    /// hesabı (Protel) oturumunda kişisel profil açılırsa bağlayıcılar yanlış hesaba bağlanır (13.12.2026). Hesabın giriş e-postası
+    /// hiçbir profilde yoksa genel seçime (SelectedProfile) düşer.
+    /// </summary>
+    internal static string? ProfileForAccount(Account? account, MailSettings mail) =>
+        account is not null && Accounts.Email(account) is { } email
+            && ChromeProfiles.List().FirstOrDefault(p => p.Email?.Equals(email, StringComparison.OrdinalIgnoreCase) == true) is { } p
+            ? p.Dir : SelectedProfile(mail);
+
+    /// <summary>
     /// Otomatik profil (kullanıcı 2026-11-26: "ilgili oturuma göre kendisi otomatik davranması lazım"): anahtar sayfaları kişisel
     /// servislerdir (Gemini, OpenRouter, ElevenLabs; şirket verisi bu servislere gitmez), bu yüzden kişisel Claude hesabının
     /// (kuruluş adı olmayan; yoksa varsayılan hesap) giriş e-postasıyla oturum açılmış Chrome profili seçilir. Profil klasörü

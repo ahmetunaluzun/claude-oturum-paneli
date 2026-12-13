@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 EXE="${1:-src/ClaudePanel/bin/Release/net10.0-windows/win-x64/ClaudePanel.exe}"
 T="$(mktemp -d)"
 P="$T/home/.claude"
-mkdir -p "$P/sessions" "$T/data" "$T/proje" "$T/proje2"
+mkdir -p "$P/sessions" "$T/data" "$T/proje" "$T/proje2" "$T/proje3"
 unset CLAUDE_CONFIG_DIR
 export CLAUDE_PANEL_DATA="$T/data" CLAUDE_PANEL_CLAUDE_DIR="$P" CLAUDE_PANEL_PERM_TIMEOUT_SEC=4
 fail=0
@@ -17,6 +17,14 @@ has() { case "$2" in *"$3"*) echo "GEÇTİ  $1";; *) echo "KALDI  $1 ('$3' yok: 
 hasnt() { case "$2" in *"$3"*) echo "KALDI  $1 ('$3' bulundu)"; fail=1;; *) echo "GEÇTİ  $1";; esac; }
 echo '{"claudeAiOauth":{"accessToken":"sahte","subscriptionType":"max"}}' > "$P/.credentials.json"
 printf '{"_test":"gece-modu-koruma quota-guard project-guard"}' > "$P/settings.json"
+# claude.ai bağlayıcı sayfası oturumun KENDİ hesabının Chrome profilinde açılır (uydurma profil listesi, tarayıcı açılmaz).
+# Varsayılan hesap kişisel (kisi@ornek.org), ek hesap .claude-is şirket (sirket@ornek.com, kuruluş adlı).
+echo '{"oauthAccount":{"emailAddress":"kisi@ornek.org"}}' > "$T/home/.claude.json"
+mkdir -p "$T/home/.claude-is"
+echo '{"claudeAiOauth":{"accessToken":"sahte"}}' > "$T/home/.claude-is/.credentials.json"
+echo '{"oauthAccount":{"emailAddress":"sirket@ornek.com","organizationName":"Sirket AS"}}' > "$T/home/.claude-is/.claude.json"
+printf '{"profile":{"info_cache":{"Default":{"name":"Sirket","user_name":"sirket@ornek.com"},"Profile 1":{"name":"Kisisel","user_name":"kisi@ornek.org"}}}}' > "$T/chrome-state.json"
+export CLAUDE_PANEL_CHROME_STATE="$T/chrome-state.json" CLAUDE_PANEL_HUB_OPEN_LOG="$T/acilan.log"
 printf '@echo off\r\npy -3.13 "%s"\r\n' "$(cygpath -w "$PWD/tools/sahte_claude.py")" > "$T/sahte-claude.cmd"
 PORT=$(pwsh -NoProfile -c '$l=[System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback,0);$l.Start();$l.LocalEndpoint.Port;$l.Stop()')
 LOGF="$T/claude.log"; B="http://127.0.0.1:$PORT"
@@ -34,7 +42,7 @@ bekle_izin() { for _ in $(seq 1 80); do [ "$(field "$(hosted "$1")" "len(d.get('
 cevaplar() { grep -c "^IZIN-CEVAP" "$LOGF"; }
 son_cevap() { grep "^IZIN-CEVAP" "$LOGF" | tail -1; }
 winp() { cygpath -w "$1" | sed 's/\\/\\\\/g'; }
-PROJ=$(winp "$T/proje"); PROJ2=$(winp "$T/proje2")
+PROJ=$(winp "$T/proje"); PROJ2=$(winp "$T/proje2"); PROJ3=$(winp "$T/proje3")
 
 check "oturum açıldı" "$(post /api/hosted "{\"cwd\":\"$PROJ\",\"prompt\":\"merhaba\"}")" 200
 K=$(sed 's/.*"key":"\([^"]*\)".*/\1/' "$T/resp"); bekle "$K" idle
@@ -103,6 +111,12 @@ check "mcp-auth: needs-auth sunucu" "$(post "/api/hosted/$K/mcp-auth" '{"server"
 bekle "$K" idle
 has "oturuma authenticate aracı istendi" "$(grep '^MESAJ' "$LOGF" | tail -1)" "mcp__cloudflare__authenticate"
 check "mcp-auth-open: adres yakalanmadıysa 404" "$(post "/api/hosted/$K/mcp-auth-open" '{"server":"cloudflare"}')" 404
+check "claude.ai'de bağla (kişisel hesap oturumu): açıldı" "$(post "/api/hosted/$K/mcp-auth-open" '{"server":"claude.ai Gmail"}')" 200
+check "kişisel hesap oturumu: kişisel profilde (Profile 1) açıldı" "$(tail -1 "$T/acilan.log")" "$(printf 'Profile 1\thttps://claude.ai/settings/connectors')"
+check "şirket hesabı oturumu açıldı" "$(post /api/hosted "{\"cwd\":\"$PROJ3\",\"prompt\":\"merhaba\",\"account\":\".claude-is\"}")" 200
+KS=$(sed 's/.*"key":"\([^"]*\)".*/\1/' "$T/resp"); bekle "$KS" idle
+check "claude.ai'de bağla (şirket hesabı oturumu): açıldı" "$(post "/api/hosted/$KS/mcp-auth-open" '{"server":"claude.ai Gmail"}')" 200
+check "şirket hesabı oturumu: şirket profilinde (Default) açıldı, kişisel profilde değil" "$(tail -1 "$T/acilan.log")" "$(printf 'Default\thttps://claude.ai/settings/connectors')"
 check "bağlayıcı: eksik alan 400" "$(post "/api/hosted/$K/connectors" '{}')" 400
 check "bağlayıcılar açıldı" "$(post "/api/hosted/$K/connectors" '{"on":true}')" 200
 K2=$(sed 's/.*"key":"\([^"]*\)".*/\1/' "$T/resp"); bekle "$K2" idle

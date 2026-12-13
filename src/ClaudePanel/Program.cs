@@ -408,7 +408,7 @@ app.MapPost("/api/hosted/{key}/mcp-auth-open", async (string key, HttpContext ct
     if (!Authorized(ctx) || !IsLocal(ctx)) return Results.StatusCode(403); // tarayıcı bu bilgisayarda açılır
     var req = await ctx.Request.ReadFromJsonAsync<McpServerRequest>();
     if (req?.Server is null || hosted.McpAuthUrl(key, req.Server) is not { } url) return Results.NotFound();
-    return ChromeProfiles.Open(url, HubEndpoints.SelectedProfile(mail)) ? Results.Ok() : Results.Json(new { error = "open" }, statusCode: 500);
+    return ChromeProfiles.Open(url, HubEndpoints.ProfileForAccount(hosted.AccountOf(key), mail)) ? Results.Ok() : Results.Json(new { error = "open" }, statusCode: 500);
 });
 app.MapPost("/api/hosted/{key}/connectors", async (string key, HttpContext ctx, HostedSessions hosted) =>
 {

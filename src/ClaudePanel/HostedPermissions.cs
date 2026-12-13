@@ -196,6 +196,10 @@ public sealed partial class HostedSessions
         // 13 bağlayıcı tek tek "Yetkilendir" istiyor, hiçbiri çalışmıyordu).
         : IsClaudeAiServer(server) && h.Mcp.Any(m => m.Name == server && m.Status == "needs-auth") ? ClaudeAiConnectorsUrl : null;
 
+    /// <summary>Oturumun Claude hesabı (varsayılan hesapta listedeki varsayılan); oturum yoksa null.</summary>
+    public Account? AccountOf(string key) =>
+        !_sessions.TryGetValue(key, out var h) ? null : Accounts.Find(h.Account) ?? Accounts.List().FirstOrDefault(a => a.IsDefault);
+
     internal const string ClaudeAiConnectorsUrl = "https://claude.ai/settings/connectors";
     internal static bool IsClaudeAiServer(string server) => server.StartsWith("claude.ai ", StringComparison.Ordinal);
 
