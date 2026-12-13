@@ -16,3 +16,6 @@ __pycache__/
 # Test logs (tools/ci_api_tests.sh)
 test-logs/
 _yan-0.38/
+
+# Canlı geçiş için geçici yayın klasörü
+/_yayin_tmp/
