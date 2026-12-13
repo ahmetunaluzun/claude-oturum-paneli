@@ -98,6 +98,12 @@ check("çekmecede MCP rozetleri (panel bağlı, cloudflare yetki gerekli, bozuk 
 const db = await drawerBox();
 check("needs-auth rozet düğmeleri (yerel: Yetkilendir, claude.ai: tek düğme)", db.chips.filter(c => c.status === "needs-auth").map(c => c.buttons.join()).sort(), ["Yetkilendir", "claude.ai'de bağla"]);
 check("claude.ai bağlayıcıları tek çipte sayılır", await ev(`[...document.querySelectorAll("#dPerms .mcp-chip")].some(c => c.textContent.startsWith("2 claude.ai bağlayıcısı bağlı değil"))`), true);
+check("bağlı sunucular tek çipte sayılır", await ev(`[...document.querySelectorAll("#dPerms .mcp-chip")].some(c => c.dataset.status === "connected" && c.textContent.startsWith("1 sunucu bağlı"))`), true);
+check("bağlı sunucu adı başta gizli", await ev(`[...document.querySelectorAll("#dPerms .mcp-chip")].some(c => c.textContent.includes("panel: bağlı"))`), false);
+await clickIn("#dPerms .mcp-chip button", "Göster");
+check("Göster ile bağlı sunucu adı görünür", await ev(`[...document.querySelectorAll("#dPerms .mcp-chip")].some(c => c.textContent.includes("panel: bağlı"))`), true);
+await clickIn("#dPerms .mcp-chip button", "Gizle");
+check("Gizle ile yeniden katlanır", await ev(`[...document.querySelectorAll("#dPerms .mcp-chip")].some(c => c.textContent.includes("panel: bağlı"))`), false);
 check("bağlayıcılar başlangıçta kapalı", db.conn, "claude.ai bağlayıcıları kapalı");
 await shot("cekmece_mcp");
 

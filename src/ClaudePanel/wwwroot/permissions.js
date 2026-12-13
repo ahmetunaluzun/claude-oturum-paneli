@@ -12,6 +12,7 @@
     mcpAuth: "Yetkilendir", mcpAuthOpen: "Yetkilendirme sayfasını aç", mcpAuthAsked: "Oturumdan yetkilendirme adresi isteniyor; birkaç saniye sonra \"Yetkilendirme sayfasını aç\" görünecek.",
     mcpAuthFail: "Yetkilendirme başlatılamadı.", mcpOpened: "Yetkilendirme sayfası Chrome'da açıldı.",
     mcpCaiNeeds: "{0} claude.ai bağlayıcısı bağlı değil", mcpCaiOpen: "claude.ai'de bağla",
+    mcpOkCount: "{0} sunucu bağlı", mcpShow: "Göster", mcpHide: "Gizle",
     connectorsOn: "claude.ai bağlayıcıları açık", connectorsOff: "claude.ai bağlayıcıları kapalı",
     connectorsHint: "Mail, takvim, Drive gibi claude.ai bağlayıcılarını bu oturum için aç/kapat. Değişince oturum aynı konuşmayla yeniden başlar (iş sürerken olmaz).",
     connectorsTurnOn: "Bağlayıcıları aç", connectorsTurnOff: "Bağlayıcıları kapat", connectorsBusy: "Oturum çalışıyor; iş bitince deneyin.",
@@ -26,6 +27,7 @@
     mcpAuth: "Sign in", mcpAuthOpen: "Open sign-in page", mcpAuthAsked: "Asking the session for the sign-in address; \"Open sign-in page\" appears in a few seconds.",
     mcpAuthFail: "Could not start sign-in.", mcpOpened: "Sign-in page opened in Chrome.",
     mcpCaiNeeds: "{0} claude.ai connectors not connected", mcpCaiOpen: "Connect on claude.ai",
+    mcpOkCount: "{0} servers connected", mcpShow: "Show", mcpHide: "Hide",
     connectorsOn: "claude.ai connectors on", connectorsOff: "claude.ai connectors off",
     connectorsHint: "Turn claude.ai connectors (mail, calendar, Drive…) on or off for this session. The session restarts with the same conversation (not while it is working).",
     connectorsTurnOn: "Turn connectors on", connectorsTurnOff: "Turn connectors off", connectorsBusy: "The session is working; try when it finishes.",
@@ -47,6 +49,8 @@ window.PanelPerms = function (d) {
     return b;
   };
   const statusText = (s) => ({ connected: t("mcpConnected"), failed: t("mcpFailed"), "needs-auth": t("mcpNeedsAuth"), pending: t("mcpPending") }[s] || s);
+
+  const okOpen = new Set(); // bağlı sunucu listesi açık olan oturumlar (anahtar)
 
   async function answer(s, p, decision, b) {
     b.parentElement.querySelectorAll("button").forEach(x => { x.disabled = true; });
@@ -81,7 +85,7 @@ window.PanelPerms = function (d) {
     if (!box) return;
     const perms = s.kind === "panel" ? (s.perms || []) : [];
     const mcp = s.kind === "panel" && withMcp ? (s.mcp || []) : [];
-    const sig = [s.key, s.lane, !!s.connectors, perms.map(p => p.id).join(","), mcp.map(m => m.name + m.status + (m.hasAuthUrl ? "u" : "")).join(","), lang?.() || ""].join("|");
+    const sig = [s.key, s.lane, !!s.connectors, perms.map(p => p.id).join(","), mcp.map(m => m.name + m.status + (m.hasAuthUrl ? "u" : "")).join(","), lang?.() || "", okOpen.has(s.key)].join("|");
     if (box.dataset.sig === sig) return;
     box.dataset.sig = sig;
     box.replaceChildren();
@@ -117,7 +121,22 @@ window.PanelPerms = function (d) {
         if (!REMOTE) chip.append(btn(t("mcpCaiOpen"), "", () => openAuth(s, cai[0])));
         row.append(chip);
       }
+      // Bağlı sunucular tek çipte ("N sunucu bağlı", Göster/Gizle); yalnız sorunlular (bağlanamadı, yetki, bağlanıyor) ayrı çip.
+      const ok = rest.filter(m => m.status === "connected");
+      const shown = okOpen.has(s.key);
+      if (ok.length) {
+        const chip = el("span", "mcp-chip");
+        chip.dataset.status = "connected";
+        chip.title = ok.map(m => m.name).join(", ");
+        chip.append(el("i", "mcp-dot"), document.createTextNode(t("mcpOkCount", ok.length)));
+        chip.append(btn(t(shown ? "mcpHide" : "mcpShow"), "", () => {
+          if (shown) okOpen.delete(s.key); else okOpen.add(s.key);
+          fill(box, s, withMcp);
+        }));
+        row.append(chip);
+      }
       for (const m of rest) {
+        if (m.status === "connected" && !shown) continue;
         const chip = el("span", "mcp-chip");
         chip.dataset.status = m.status;
         chip.append(el("i", "mcp-dot"), document.createTextNode(`${m.name}: ${statusText(m.status)}`));
