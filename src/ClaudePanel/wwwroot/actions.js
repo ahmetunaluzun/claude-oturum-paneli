@@ -117,6 +117,8 @@ window.PanelActions = function (d) {
     if (L.length) L.push(null);
     if (!REMOTE && s?.cwd) add(t("openFolderMenu"), () => openFolder(s));
     if (isPanel(s)) add(t("closeNow"), () => stopNow(s), "danger");
+    // Sona ermiş panel oturumu: süreç yok, yalnız kart kalmış. Kaldırma seçeneği olmazsa kart hiç kapanmıyordu (13.12.2026).
+    else if (s?.kind === "panel" && s.status === "ended") add(t("removeCard"), () => done(api(`/api/hosted/${s.key}/stop`)), "danger");
     while (L.length && L[L.length - 1] === null) L.pop();
     return L;
   }
