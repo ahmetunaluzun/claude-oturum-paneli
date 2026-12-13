@@ -2,6 +2,13 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.39.0 — yayınlanmadı
+- **Claude girişi artık terminalsiz.** Ayarlar > Hesaplar > "Giriş yap" `claude auth login`'i gizli süreçte çalıştırır, çıktıdaki giriş adresini yakalar ve hesabın kendi Chrome profilinde açar (kişisel hesap Profile 1, şirket hesabı kendi profili). Tarayıcı bir kod gösterirse kartta açılan kutuya yapıştırılır; "İptal" süreci durdurur. Adres yalnız claude.ai / anthropic.com / claude.com ise açılır, çıktı ve kod loga yazılmaz. Süreç başlamazsa eski yol (terminal) yedek olarak kalır. Aynı altyapı (`LoginFlow.cs`) gh, codex ve wrangler girişleri için kullanılacak.
+- **Düzeltme: "claude.ai'de bağla" şirket hesabında yanlış Chrome profilini açıyordu.** Sayfa her zaman kişisel profilde açılıyordu; artık oturumun kendi hesabının profilinde açılır.
+- **Bağlı MCP sunucuları tek çipte.** Bağlı sunucular "N sunucu bağlı" çipinde toplanır (Göster/Gizle ile adlar açılır); sorunlu ve yetki isteyenler ayrı kalır.
+- **Takip: boş kalıntı klasörler listelenmez.** Yalnız `scheduled_tasks.lock` olan, işi olmayan klasörler Zamanlanmış işler'de artık görünmez.
+- Testler: `tools/giris_akisi_test.sh` (adres doğru profilde, kod, iptal, izinsiz sunucu, belirteçsiz 403), `tools/izin_test.sh` (profil eşlemesi), `tools/izin_ui_test.sh`, `tools/takip4_test.sh`, `tools/takip4_ui_test.sh`.
+
 ## 0.38.0 — yayınlanmadı
 - **Panel oturumlarında izin kartı.** Başsız oturumda onay isteyen araç (MCP araçları dahil) eskiden sessizce reddediliyordu. Panel artık `--permission-prompt-tool stdio` ile izin isteğini yakalar ve oturum kartında ile konuşma çekmecesinde (telefon dahil) "İzin ver / Bu oturumda hep izin ver / Reddet" kartı gösterir. `settings.json` kuralları ve Gece modu koruması önce çalışır, kart yalnız onay gerektiren istekte çıkar. Cevap gelmezse istek 10 dakika sonra **reddedilir** (onaylanmaz). Kartın özetinde parola/token/anahtar değerleri `***` ile gizlenir, girdi günlüğe yazılmaz.
 - **MCP durumu oturum başlığında.** Oturum açılışında her MCP sunucusunun durumu (bağlı / bağlanamadı / yetki gerekli) çekmecede rozet olarak görünür. "Yetki gerekli" sunucuda **Yetkilendir** düğmesi oturumdan yetkilendirme adresini ister; adres gelince **Yetkilendirme sayfasını aç** onu Chrome'un seçili profilinde açar (yalnız bu bilgisayarda; telefonda düğme yok).
