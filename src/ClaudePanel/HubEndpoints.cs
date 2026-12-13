@@ -5,6 +5,7 @@ public sealed record HubProfileRequest(string? Dir);
 public sealed record HubWorkerRequest(string? Id, bool? Enabled);
 public sealed record HubRouteRequest(string? Job, List<string>? Order);
 public sealed record HubAccountRequest(string? Id, string? Name, string? Project);
+public sealed record HubLoginCodeRequest(string? Id, string? Code);
 public sealed record HubQuotaGuardRequest(string? Id, bool? Enabled);
 public sealed record HubGeminiAccountRequest(string? Action, string? Email);
 
@@ -59,13 +60,40 @@ public static class HubEndpoints
         });
 
         // Hesabın girişini yeniler: o hesabın klasörüyle terminalde `claude auth login` (ClaudeAuth.cs). Yalnız bilgisayardan.
-        app.MapPost("/api/hub/account/login", async (HttpContext ctx, SessionStore store, NightMode night) =>
+        app.MapPost("/api/hub/account/login", async (HttpContext ctx, SessionStore store, NightMode night, MailSettings mail) =>
         {
             if (!Admin(ctx)) return Results.StatusCode(403);
             var req = await ctx.Request.ReadFromJsonAsync<HubAccountRequest>();
             if (req?.Id is not { } id || Accounts.Find(id) is not { } account) return Results.NotFound();
-            if (!ClaudeAuth.OpenLogin(account)) return Results.Json(new { error = "terminal" }, statusCode: 500);
+            if (!ClaudeAuth.OpenLogin(account, mail)) return Results.Json(new { error = "terminal" }, statusCode: 500);
             return Results.Json(new { accounts = AccountCards(store, night) });
+        });
+
+        // Panelde yürüyen giriş akışının durumu ve kod kutusu (LoginFlow.cs). Kod yanıta/loga girmez.
+        app.MapPost("/api/hub/account/login-status", async (HttpContext ctx) =>
+        {
+            if (!Admin(ctx)) return Results.StatusCode(403);
+            var req = await ctx.Request.ReadFromJsonAsync<HubAccountRequest>();
+            if (req?.Id is not { } id || Accounts.Find(id) is not { } account) return Results.NotFound();
+            var st = LoginFlow.Status(ClaudeAuth.LoginKey(account));
+            return Results.Json(new { state = st.State, urlOpened = st.UrlOpened, host = st.Host });
+        });
+
+        app.MapPost("/api/hub/account/login-code", async (HttpContext ctx) =>
+        {
+            if (!Admin(ctx)) return Results.StatusCode(403);
+            var req = await ctx.Request.ReadFromJsonAsync<HubLoginCodeRequest>();
+            if (req?.Id is not { } id || Accounts.Find(id) is not { } account) return Results.NotFound();
+            return LoginFlow.SendInput(ClaudeAuth.LoginKey(account), req.Code) ? Results.Json(new { ok = true }) : Results.BadRequest();
+        });
+
+        app.MapPost("/api/hub/account/login-cancel", async (HttpContext ctx) =>
+        {
+            if (!Admin(ctx)) return Results.StatusCode(403);
+            var req = await ctx.Request.ReadFromJsonAsync<HubAccountRequest>();
+            if (req?.Id is not { } id || Accounts.Find(id) is not { } account) return Results.NotFound();
+            LoginFlow.Cancel(ClaudeAuth.LoginKey(account));
+            return Results.Json(new { ok = true });
         });
 
         // ---- Yapay zekâ işçileri (Workers.cs) ve iş yönlendirme (Routing.cs) ----

@@ -70,7 +70,7 @@ check "giriş o hesabın klasörüyle, e-posta dolu" "$(grep '^auth login' "$T/c
 check "varsayılan hesapta giriş açılır" "$(post /api/hub/account/login '{"id":".claude"}')" 200
 for _ in $(seq 1 20); do [ "$(grep -c '^auth login' "$T/cagri.log")" = 2 ] && break; sleep 0.3; done
 check "varsayılan hesapta e-postasız, klasör değişkeni yok" "$(grep '^auth login' "$T/cagri.log" | sed -n 2p)" "auth login;"
-grep -q "Claude giriş terminali açıldı: .claude-is" "$T"/data/logs/*.log && check "giriş logda" 1 1 || check "giriş logda" 0 1
+grep -q "Claude girişi panelde başlatıldı: .claude-is" "$T"/data/logs/*.log && check "giriş logda" 1 1 || check "giriş logda" 0 1
 grep -q "is@ornek.com" "$T"/data/logs/*.log && check "e-posta loga yazılmıyor" 0 1 || check "e-posta loga yazılmıyor" 1 1
 
 # ---- tarayıcı: kart rozeti, metin, düğme; geniş/telefon, koyu/açık (başsız Chrome; yoksa ya da RAM azsa atlanır) ----

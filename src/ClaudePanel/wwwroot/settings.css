@@ -238,3 +238,5 @@
 .acct-edit-proj li .btn { flex: none; }
 @media (pointer: coarse) { .acct-edit input { min-height: 40px; } .acct-edit .btn { min-height: 40px; } }
 .set-key > .set-btns { margin-top: auto; } /* Bağlan / Anahtarı değiştir düğmeleri yan yana kartlarda aynı hizada */
+.acct-login-code { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); min-width: 0; }
+.acct-login-code input { width: 100%; max-width: 360px; min-width: 0; box-sizing: border-box; }

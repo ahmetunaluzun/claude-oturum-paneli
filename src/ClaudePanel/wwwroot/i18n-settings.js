@@ -3,7 +3,7 @@
 (() => {
   "use strict";
   Object.assign(window.I18N.tr, {
-    setLoginTitle: "Claude girişi", setLoginBtn: "Giriş yap", setLoginNeeded: "Giriş gerekli", setLoginSoonBadge: "Giriş bitiyor",
+    setLoginCodeHint: "Tarayıcı bir kod gösterirse buraya yapıştırın; kod istenmezse hiçbir şey yapmayın.", setLoginCodePh: "Kodu yapıştırın", setLoginCodeSend: "Kodu gönder", setLoginCodeFail: "Kod gönderilemedi (giriş süreci bitmiş olabilir)", setLoginCodeSent: "Kod gönderildi", setLoginTitle: "Claude girişi", setLoginBtn: "Giriş yap", setLoginNeeded: "Giriş gerekli", setLoginSoonBadge: "Giriş bitiyor",
     setLoginReading: "Giriş durumu okunuyor…", setLoginOut: "Bu hesapta giriş yok. Giriş yap'a basın.",
     setLoginExpired: "Girişin süresi doldu ({0}). Bu hesapla oturum açılamaz; Giriş yap'a basın.",
     setLoginSoon: "Giriş {0} tarihinde bitiyor. Şimdi yenilerseniz iş yarıda kalmaz.", setLoginOk: "Giriş geçerli, bitiş: {0}", setLoginOkNoDate: "Giriş geçerli",
@@ -128,7 +128,7 @@
     ggFoot: "Google hesabı kişisel. Şirket ya da müşteri verisi bu araçlara gönderilmez; şirket işinde bu araçlar iş yönlendirmede atlanır.",
   });
   Object.assign(window.I18N.en, {
-    setLoginTitle: "Claude sign-in", setLoginBtn: "Sign in", setLoginNeeded: "Sign-in needed", setLoginSoonBadge: "Sign-in expiring",
+    setLoginCodeHint: "If the browser shows a code, paste it here; if no code is asked, do nothing.", setLoginCodePh: "Paste the code", setLoginCodeSend: "Send code", setLoginCodeFail: "Could not send the code (the sign-in may have ended)", setLoginCodeSent: "Code sent", setLoginTitle: "Claude sign-in", setLoginBtn: "Sign in", setLoginNeeded: "Sign-in needed", setLoginSoonBadge: "Sign-in expiring",
     setLoginReading: "Reading sign-in status…", setLoginOut: "This account isn't signed in. Press Sign in.",
     setLoginExpired: "The sign-in expired ({0}). Sessions can't start with this account; press Sign in.",
     setLoginSoon: "The sign-in ends on {0}. Renew it now so work isn't interrupted.", setLoginOk: "Signed in, expires: {0}", setLoginOkNoDate: "Signed in",

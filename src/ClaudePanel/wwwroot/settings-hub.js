@@ -107,7 +107,11 @@ window.PanelSettingsHub = function (d) {
     const lgText = !lg ? t("setLoginReading") : lg.state === "out" ? t("setLoginOut") : lg.state === "expired" ? t("setLoginExpired", lgDate || "")
       : lg.state === "soon" ? t("setLoginSoon", lgDate || "") : lgDate ? t("setLoginOk", lgDate) : t("setLoginOkNoDate");
     const lgRow = `<div class="acct-qg acct-login${lgBad ? " bad" : lgSoon ? " soon" : ""}"><div><div class="acct-qg-title">${esc(t("setLoginTitle"))}</div><small>${esc(lgText)}</small>${REMOTE ? `<small class="acct-qg-remote">${esc(t("setQGRemote"))}</small>` : ""}</div>
-        <button type="button" class="btn small${lgBad || lgSoon ? " primary" : ""}" data-act="acct-login" ${REMOTE ? "disabled" : ""}>${esc(t("setLoginBtn"))}</button></div>`;
+        <button type="button" class="btn small${lgBad || lgSoon ? " primary" : ""}" data-act="acct-login" ${REMOTE ? "disabled" : ""}>${esc(t("setLoginBtn"))}</button></div>`
+      + (codeOpen.has(a.id) ? `<div class="acct-login-code"><label for="lc-${esc(a.id)}"><small>${esc(t("setLoginCodeHint"))}</small></label>
+        <input id="lc-${esc(a.id)}" type="text" data-act="acct-code-in" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="${esc(t("setLoginCodePh"))}">
+        <div class="set-btns"><button type="button" class="btn small primary" data-act="acct-code">${esc(t("setLoginCodeSend"))}</button>
+        <button type="button" class="btn small" data-act="acct-code-cancel">${esc(t("cancel"))}</button></div></div>` : "");
     return `<div class="set-card" data-acct="${esc(a.id)}">
       <div class="set-card-top"><span class="set-logo set-logo-${i % 2 ? "b" : "a"}">C</span>
         <div class="set-card-id"><div class="set-name">${esc(accountName(a))}</div><div class="set-who">${esc(t(a.isDefault ? "setAccWhoDefault" : "setAccWho", a.id))}</div></div>${!a.quotaGuard ? `<span class="acct-qg-badge">${esc(t("setQGOff"))}</span>` : ""}${lgBadge}${state}</div>
@@ -134,6 +138,7 @@ window.PanelSettingsHub = function (d) {
       <p class="set-msg" role="status" data-kind="${esc(ed.kind || "")}">${esc(ed.msg || "")}</p></div>`;
   }
 
+  const codeOpen = new Set(); // giriş başlatılan hesaplar: kod kutusu açık (tarayıcı kodu gösterirse buraya yapıştırılır)
   const acctOf = (el) => (hub?.accounts || []).find(a => a.id === el.closest("[data-acct]")?.dataset.acct);
   const focusName = (id) => setTimeout(() => { const i = document.querySelector(`#setClaude [data-acct="${CSS.escape(id)}"] [data-act=acct-name]`); if (i) { i.focus(); i.select(); } }, 0);
 
@@ -149,12 +154,25 @@ window.PanelSettingsHub = function (d) {
       else { btn.disabled = false; d.toast?.(t(r.status === 403 ? "setQGRemote" : "setAccSaveFail")); }
       return;
     }
+    if (act === "acct-code-cancel") {
+      codeOpen.delete(a.id); api("/api/hub/account/login-cancel", { id: a.id }); return render();
+    }
+    if (act === "acct-code") {
+      const inp = btn.closest("[data-acct]").querySelector("[data-act=acct-code-in]");
+      if (!inp?.value.trim()) return inp?.focus();
+      btn.disabled = true;
+      const r = await api("/api/hub/account/login-code", { id: a.id, code: inp.value.trim() });
+      btn.disabled = false;
+      if (!r.ok) return d.toast?.(t("setLoginCodeFail"));
+      codeOpen.delete(a.id); render(); d.toast?.(t("setLoginCodeSent"));
+      return watchLogin();
+    }
     if (act === "acct-login") {
       btn.disabled = true;
       const r = await api("/api/hub/account/login", { id: a.id });
       btn.disabled = false;
       if (!r.ok) return d.toast?.(t(r.status === 403 ? "setQGRemote" : "setLoginFail"));
-      hub.accounts = r.data.accounts; render();
+      hub.accounts = r.data.accounts; codeOpen.add(a.id); render();
       d.toast?.(t("setLoginOpened"));
       return watchLogin();
     }

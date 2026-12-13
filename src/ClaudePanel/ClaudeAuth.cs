@@ -109,18 +109,34 @@ public static class ClaudeAuth
         catch (System.Text.Json.JsonException) { return null; }
     }
 
+    static readonly string[] LoginHosts = { "claude.ai", "anthropic.com", "claude.com" };
+
     /// <summary>
-    /// Hesabın klasörüyle yeni terminalde `claude auth login` açar (giriş sayfası tarayıcıda açılır). Bilinen e-posta
-    /// giriş sayfasına doldurulur. Sonraki 10 dakika durum sık okunur.
+    /// Giriş akışı gizli süreçte yürür (terminal penceresi yok): `claude auth login` çıktısındaki giriş adresi hesabın Chrome
+    /// profilinde açılır (kişisel hesap Profile 1, şirket hesabı kendi profili), kod sorulursa Ayarlar'daki kutudan yazılır.
+    /// Süreç başlamazsa eski yola düşer (hesabın klasörüyle terminalde). Bilinen e-posta giriş sayfasına doldurulur.
+    /// Sonraki 10 dakika durum sık okunur.
     /// </summary>
-    public static bool OpenLogin(Account a)
+    public static bool OpenLogin(Account a, MailSettings mail)
     {
         var e = Cache.GetOrAdd(a.Dir, _ => new Entry());
         lock (e) e.LoginOpenedAt = DateTime.UtcNow;
         var args = new List<string> { "auth", "login" };
-        if (Accounts.Email(a) is { } mail) { args.Add("--email"); args.Add(mail); }
+        if (Accounts.Email(a) is { } addr) { args.Add("--email"); args.Add(addr); }
+        var profile = HubEndpoints.ProfileForAccount(a, mail);
+        var exe = Environment.GetEnvironmentVariable("CLAUDE_PANEL_LOGIN_EXE") is { Length: > 0 } t ? t : Launcher.ClaudeExe();
+        var psi = new ProcessStartInfo(exe);
+        foreach (var x in args) psi.ArgumentList.Add(x);
+        ProjectAccounts.ApplyEnv(psi, a);
+        if (LoginFlow.Start(LoginKey(a), psi, LoginHosts, url => ChromeProfiles.Open(url, profile)))
+        {
+            RemoteLog.Info($"Claude girişi panelde başlatıldı: {a.Id}");
+            return true;
+        }
         var ok = Launcher.OpenClaudeCommand(a, $"Claude girişi: {a.Id}", args);
         RemoteLog.Info(ok ? $"Claude giriş terminali açıldı: {a.Id}" : $"Claude giriş terminali açılamadı: {a.Id}");
         return ok;
     }
+
+    public static string LoginKey(Account a) => "claude:" + a.Id;
 }
