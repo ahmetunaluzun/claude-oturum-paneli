@@ -207,7 +207,7 @@ public sealed partial class GitHubWatch(ILogger<GitHubWatch> log)
         url is not null && RepoRx().Match(url.Trim()) is { Success: true } m ? $"{m.Groups[1].Value}/{m.Groups[2].Value}" : null;
 
     /// <summary>gh'nin yolu. Finder'dan açılan uygulamanın PATH'i kısadır; bilinen kurulum yerlerine önce bakılır.</summary>
-    static string? FindExe()
+    internal static string? FindExe()
     {
         // Test: gerçek gh yerine sahte betik (CLAUDE_PANEL_GH_EXE); dosya yoksa "gh kurulu değil" durumu.
         if (Environment.GetEnvironmentVariable("CLAUDE_PANEL_GH_EXE") is { Length: > 0 } fake) return File.Exists(fake) ? fake : null;

@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace ClaudePanel;
 
 /// <summary>Panelden yürütülen giriş akışının durumu: running (çalışıyor), done (çıkış 0), failed (başka çıkış ya da süre doldu), none (kayıt yok).</summary>
-public sealed record LoginFlowState(string State, bool UrlOpened, string? Host);
+public sealed record LoginFlowState(string State, bool UrlOpened, string? Host, string? Code = null);
 
 /// <summary>
 /// Tarayıcı girişli komut satırı araçlarını (claude auth login, gh auth login, codex login...) terminal penceresi açmadan, gizli süreçte
@@ -23,7 +23,7 @@ public static class LoginFlow
 
     sealed class Run
     {
-        public Process? Proc; public volatile string State = "running"; public volatile bool UrlOpened; public volatile string? Host;
+        public Process? Proc; public volatile string State = "running"; public volatile bool UrlOpened; public volatile string? Host; public volatile string? Code;
     }
 
     /// <summary>Adresin sunucusu izinli bir sonekle (tam ya da alt alan adı) eşleşiyorsa ve https ise normalleşmiş adresi döndürür.</summary>
@@ -47,7 +47,7 @@ public static class LoginFlow
     /// key için yeni bir akış başlatır (aynı anahtarla çalışan varsa önce durdurulur). Süreç başlamazsa false.
     /// openUrl: yakalanan adresi açar (ör. ChromeProfiles.Open ile hesabın profilinde); açabildiyse true döner.
     /// </summary>
-    public static bool Start(string key, ProcessStartInfo psi, IReadOnlyList<string> hostSuffixes, Func<string, bool> openUrl)
+    public static bool Start(string key, ProcessStartInfo psi, IReadOnlyList<string> hostSuffixes, Func<string, bool> openUrl, Regex? displayCodeRx = null)
     {
         Cancel(key);
         psi.UseShellExecute = false; psi.CreateNoWindow = true;
@@ -60,7 +60,10 @@ public static class LoginFlow
         var gate = new object();
         void Scan(string? line)
         {
-            if (line is null || run.UrlOpened) return;
+            if (line is null) return;
+            // Cihaz kodu (ör. gh "ABCD-1234"): kullanıcıya gösterilir, tek kullanımlıktır; loga yazılmaz
+            if (displayCodeRx is not null && run.Code is null && displayCodeRx.Match(line) is { Success: true } cm) run.Code = cm.Value;
+            if (run.UrlOpened) return;
             if (FindUrl(line, hostSuffixes) is not { } url) return;
             lock (gate)
             {
@@ -90,7 +93,7 @@ public static class LoginFlow
     }
 
     public static LoginFlowState Status(string key) =>
-        Runs.TryGetValue(key, out var r) ? new(r.State, r.UrlOpened, r.Host) : new("none", false, null);
+        Runs.TryGetValue(key, out var r) ? new(r.State, r.UrlOpened, r.Host, r.Code) : new("none", false, null);
 
     /// <summary>Kullanıcının yapıştırdığı kodu (tek satır, en çok 4096 karakter) sürecin girdisine yazar. Kod loga girmez.</summary>
     public static bool SendInput(string key, string? text)

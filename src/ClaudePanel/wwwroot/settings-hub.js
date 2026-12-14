@@ -211,7 +211,8 @@ window.PanelSettingsHub = function (d) {
     const who = g?.enabled && g.login ? t("setGhWho", g.login) : "gh CLI";
     const uses = !g?.enabled ? t("setGhClosedHint") : g.state === "nogh" ? t("fuGhNoCli") : g.state === "noauth" ? t("fuGhNoAuth") : t("setGhUse");
     const btn = !g?.enabled ? `<button type="button" class="btn small" data-go="setGeneral">${esc(t("setGhOpenGeneral"))}</button>`
-      : `<button type="button" class="btn small" data-act="gh-try">${esc(t("setGhTry"))}</button>`;
+      : (g.state === "noauth" ? `<button type="button" class="btn small" data-act="gh-login">${esc(t("setGhLogin"))}</button> ` : "") +
+        `<button type="button" class="btn small" data-act="gh-try">${esc(t("setGhTry"))}</button>`;
     return `<div class="set-card" data-conn="github">
       <div class="set-card-top"><span class="set-logo">⌘</span>
         <div class="set-card-id"><div class="set-name">GitHub</div><div class="set-who">${esc(who)}</div></div>
@@ -265,12 +266,30 @@ window.PanelSettingsHub = function (d) {
     render();
   }
 
+  // GitHub girişi panelde (LoginFlow): kod kartta görünür, adres kişisel Chrome profilinde açılır; bitince bağlantı yeniden denenir
+  async function ghLogin() {
+    const r = await api("/api/hub/github/login", {});
+    if (!r.ok) { ghNote = t("setGhLoginFail"); render(); return; }
+    ghNote = t("setGhLoginWait"); render();
+    for (let i = 0; i < 400; i++) {
+      await new Promise(res => setTimeout(res, 1500));
+      const sr = await api("/api/hub/github/login-status", {});
+      const st = sr.ok ? sr.data : null;
+      if (!st || st.state === "none") break;
+      if (st.state === "running") { ghNote = st.code ? t("setGhLoginCode", st.code) : t("setGhLoginWait"); render(); continue; }
+      if (st.state === "done") return tryGithub();
+      break;
+    }
+    ghNote = t("setGhLoginFail"); render();
+  }
+
   view.addEventListener("click", (e) => {
     const goBtn = e.target.closest("[data-go]");
     if (goBtn) return go(goBtn.dataset.go);
     const ab = e.target.closest("#setClaude button[data-act^=acct-]");
     if (ab) return accountAction(ab);
     if (e.target.closest("[data-act=gh-try]")) tryGithub();
+    if (e.target.closest("[data-act=gh-login]")) ghLogin();
   });
   $("setClaude").addEventListener("input", (e) => {
     if (e.target.dataset.act !== "acct-name") return;

@@ -96,6 +96,32 @@ public static class HubEndpoints
             return Results.Json(new { ok = true });
         });
 
+        // GitHub girişi panelde: gizli süreçte `gh auth login --web`, tek seferlik kod panelde gösterilir, adres kişisel Chrome profilinde açılır.
+        app.MapPost("/api/hub/github/login", (HttpContext ctx, MailSettings mail) =>
+        {
+            if (!Admin(ctx)) return Results.StatusCode(403);
+            if (GitHubWatch.FindExe() is not { } gh) return Results.Json(new { error = "nogh" }, statusCode: 404);
+            var psi = new System.Diagnostics.ProcessStartInfo(gh);
+            foreach (var a in new[] { "auth", "login", "--web", "--hostname", "github.com", "--git-protocol", "https" }) psi.ArgumentList.Add(a);
+            var profile = ProfileForAccount(null, mail);
+            var ok = LoginFlow.Start("github", psi, ["github.com"], url => ChromeProfiles.Open(url, profile), GhCodeRx());
+            return ok ? Results.Json(new { ok = true }) : Results.Json(new { error = "start" }, statusCode: 500);
+        });
+
+        app.MapPost("/api/hub/github/login-status", (HttpContext ctx) =>
+        {
+            if (!Admin(ctx)) return Results.StatusCode(403);
+            var st = LoginFlow.Status("github");
+            return Results.Json(new { state = st.State, urlOpened = st.UrlOpened, host = st.Host, code = st.Code });
+        });
+
+        app.MapPost("/api/hub/github/login-cancel", (HttpContext ctx) =>
+        {
+            if (!Admin(ctx)) return Results.StatusCode(403);
+            LoginFlow.Cancel("github");
+            return Results.Json(new { ok = true });
+        });
+
         // ---- Yapay zekâ işçileri (Workers.cs) ve iş yönlendirme (Routing.cs) ----
         app.MapGet("/api/workers", () => Results.Json(WorkerCards()));
 
@@ -232,6 +258,8 @@ public static class HubEndpoints
     /// hesabı (Protel) oturumunda kişisel profil açılırsa bağlayıcılar yanlış hesaba bağlanır (13.12.2026). Hesabın giriş e-postası
     /// hiçbir profilde yoksa genel seçime (SelectedProfile) düşer.
     /// </summary>
+    static System.Text.RegularExpressions.Regex GhCodeRx() => new(@"\b[A-Z0-9]{4}-[A-Z0-9]{4}\b");
+
     internal static string? ProfileForAccount(Account? account, MailSettings mail) =>
         account is not null && Accounts.Email(account) is { } email
             && ChromeProfiles.List().FirstOrDefault(p => p.Email?.Equals(email, StringComparison.OrdinalIgnoreCase) == true) is { } p
