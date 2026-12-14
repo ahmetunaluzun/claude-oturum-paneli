@@ -218,7 +218,7 @@ senaryo("giris");
 await ghRefresh();
 await openCont(SEC);
 check("giriş yok: satır yok, kısa ipucu (hata bildirimi değil)", [(await titles("#fu-github .fu-row")).length, await ghNote(), (await toasts()).length],
-  [0, ["GitHub CLI'da giriş yapılmamış. Terminalde gh auth login ile giriş yapın."], 0]);
+  [0, ["GitHub CLI'da giriş yapılmamış. Ayarlar'daki GitHub kartından \"GitHub'a giriş yap\" düğmesiyle giriş yapın."], 0]);
 senaryo("yeniyorum");
 await ghRefresh();
 
