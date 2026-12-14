@@ -18,6 +18,7 @@ public static class LoginFlow
 {
     const int MaxInput = 4096;
     static readonly TimeSpan Limit = TimeSpan.FromMinutes(10);
+    static readonly Regex AnsiRx = new(@"\x1B\[[0-9;?]*[A-Za-z]", RegexOptions.Compiled);
     static readonly Regex UrlRx = new(@"https://[^\s""'<>]+", RegexOptions.Compiled);
     static readonly ConcurrentDictionary<string, Run> Runs = new(StringComparer.OrdinalIgnoreCase);
 
@@ -61,6 +62,7 @@ public static class LoginFlow
         void Scan(string? line)
         {
             if (line is null) return;
+            line = AnsiRx.Replace(line, "");
             // Cihaz kodu (ör. gh "ABCD-1234"): kullanıcıya gösterilir, tek kullanımlıktır; loga yazılmaz
             if (displayCodeRx is not null && run.Code is null && displayCodeRx.Match(line) is { Success: true } cm) run.Code = cm.Value;
             if (run.UrlOpened) return;

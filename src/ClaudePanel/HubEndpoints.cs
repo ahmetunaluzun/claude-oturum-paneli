@@ -6,6 +6,7 @@ public sealed record HubWorkerRequest(string? Id, bool? Enabled);
 public sealed record HubRouteRequest(string? Job, List<string>? Order);
 public sealed record HubAccountRequest(string? Id, string? Name, string? Project);
 public sealed record HubLoginCodeRequest(string? Id, string? Code);
+public sealed record HubCliLoginRequest(string? Tool, string? Code);
 public sealed record HubQuotaGuardRequest(string? Id, bool? Enabled);
 public sealed record HubGeminiAccountRequest(string? Action, string? Email);
 
@@ -119,6 +120,41 @@ public static class HubEndpoints
         {
             if (!Admin(ctx)) return Results.StatusCode(403);
             LoginFlow.Cancel("github");
+            return Results.Json(new { ok = true });
+        });
+
+        // Codex / Gemini girişi panelde (CliLogins.cs, LoginFlow.cs): {tool:"codex"|"gemini"}. Kod yanıta/loga girmez (Codex cihaz kodu hariç: tek kullanımlık, gösterilir).
+        app.MapPost("/api/hub/cli-login/start", async (HttpContext ctx, MailSettings mail) =>
+        {
+            if (!Admin(ctx)) return Results.StatusCode(403);
+            var req = await ctx.Request.ReadFromJsonAsync<HubCliLoginRequest>();
+            if (CliLogins.Get(req?.Tool) is not { } spec) return Results.Json(new { error = "notfound" }, statusCode: 404);
+            return CliLogins.Start(spec, SelectedProfile(mail)) ? Results.Json(new { ok = true }) : Results.Json(new { error = "start" }, statusCode: 500);
+        });
+
+        app.MapPost("/api/hub/cli-login/status", async (HttpContext ctx) =>
+        {
+            if (!Admin(ctx)) return Results.StatusCode(403);
+            var req = await ctx.Request.ReadFromJsonAsync<HubCliLoginRequest>();
+            if (req?.Tool is not ("codex" or "gemini")) return Results.NotFound();
+            var st = LoginFlow.Status("login:" + req.Tool);
+            return Results.Json(new { state = st.State, urlOpened = st.UrlOpened, host = st.Host, code = st.Code });
+        });
+
+        app.MapPost("/api/hub/cli-login/code", async (HttpContext ctx) =>
+        {
+            if (!Admin(ctx)) return Results.StatusCode(403);
+            var req = await ctx.Request.ReadFromJsonAsync<HubCliLoginRequest>();
+            if (req?.Tool is not ("codex" or "gemini")) return Results.NotFound();
+            return LoginFlow.SendInput("login:" + req.Tool, req.Code) ? Results.Json(new { ok = true }) : Results.BadRequest();
+        });
+
+        app.MapPost("/api/hub/cli-login/cancel", async (HttpContext ctx) =>
+        {
+            if (!Admin(ctx)) return Results.StatusCode(403);
+            var req = await ctx.Request.ReadFromJsonAsync<HubCliLoginRequest>();
+            if (req?.Tool is not ("codex" or "gemini")) return Results.NotFound();
+            LoginFlow.Cancel("login:" + req.Tool);
             return Results.Json(new { ok = true });
         });
 

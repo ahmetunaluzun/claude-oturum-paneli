@@ -240,3 +240,6 @@
 .set-key > .set-btns { margin-top: auto; } /* Bağlan / Anahtarı değiştir düğmeleri yan yana kartlarda aynı hizada */
 .acct-login-code { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); min-width: 0; }
 .acct-login-code input { width: 100%; max-width: 360px; min-width: 0; box-sizing: border-box; }
+.wk-cli-code { display: inline-flex; gap: 6px; align-items: center; margin-top: 6px; }
+.wk-cli-code[hidden] { display: none; }
+.wk-code-in { min-width: 180px; padding: 4px 8px; border: 1px solid var(--line, #d0d0d0); border-radius: 6px; background: var(--card, #fff); color: inherit; font: inherit; }

@@ -34,10 +34,38 @@ window.PanelSettingsRouting = function (d) {
     const noLogin = id === "codex" && w.installed && !w.plan;
     if (!missing && !noLogin) return "";
     const s = SETUP[id];
-    const rows = (missing ? [`<li><b>${esc(t("wkInstall"))}</b> ${cmd(s.install)}</li>`] : []).concat(
-      `<li><b>${esc(t("wkLogin"))}</b> ${cmd(s.login)} <span class="wk-note">${esc(t(s.loginNote))}</span></li>`,
+    // Kurulu işçi için giriş panelden: gizli süreç, adres kişisel Chrome profilinde açılır (terminal gerekmez)
+    const panelLogin = missing ? [] : [`<li><b>${esc(t("wkLogin"))}</b> <button type="button" class="btn small" data-wk-act="cli-login" data-tool="${id}">${esc(t("wkPanelLogin"))}</button>
+      <span class="wk-note" data-cli-note="${id}"></span><span class="wk-cli-code" data-cli-code="${id}" hidden><input type="text" class="wk-code-in" autocomplete="off" maxlength="4096" placeholder="${esc(t("wkCodePh"))}"><button type="button" class="btn small" data-wk-act="cli-code" data-tool="${id}">${esc(t("wkCodeSend"))}</button></span></li>`];
+    const rows = (missing ? [`<li><b>${esc(t("wkInstall"))}</b> ${cmd(s.install)}</li>`] : panelLogin).concat(
+      `<li><b>${esc(t(missing ? "wkLogin" : "wkLoginAlt"))}</b> ${cmd(s.login)} <span class="wk-note">${esc(t(s.loginNote))}</span></li>`,
       `<li><b>${esc(t("wkThen"))}</b> <button type="button" class="btn small" data-wk-act="recheck">${esc(t("setKeyRecheck"))}</button></li>`);
     return `<div class="wk-setup local-only"><div class="wk-setup-h">${esc(t(missing ? "wkSetupTitle" : "wkLoginTitle"))}</div><ol>${rows.join("")}</ol></div>`;
+  }
+
+  // Codex/Gemini girişi panelde (LoginFlow): Codex cihaz kodunu gösterir, Gemini (agy) yetki kodunu kutudan alır; bitince durum yenilenir.
+  async function cliLogin(btn) {
+    const tool = btn.dataset.tool, li = btn.closest("li");
+    const note = li.querySelector("[data-cli-note]"), codeBox = li.querySelector("[data-cli-code]");
+    btn.disabled = true;
+    const r = await api("/api/hub/cli-login/start", { tool });
+    if (!r.ok) { btn.disabled = false; note.textContent = t(r.status === 403 ? "setQGRemote" : "wkLoginFail"); return; }
+    note.textContent = t("wkLoginWait");
+    for (let i = 0; i < 400; i++) {
+      await new Promise(res => setTimeout(res, 1500));
+      const sr = await api("/api/hub/cli-login/status", { tool });
+      const st = sr.ok ? sr.data : null;
+      if (!st || st.state === "none") break;
+      if (st.state === "running") {
+        if (tool === "codex" && st.code) note.textContent = t("wkLoginCode", st.code);
+        if (tool === "gemini" && st.urlOpened) { codeBox.hidden = false; note.textContent = t("wkLoginPaste"); }
+        continue;
+      }
+      btn.disabled = false;
+      if (st.state === "done") { note.textContent = t("wkLoginDone"); await api("/api/workers/gemini/check", {}); return load(); }
+      break;
+    }
+    btn.disabled = false; codeBox && (codeBox.hidden = true); note.textContent = t("wkLoginFail");
   }
 
   function workerCard(id, w) {
@@ -193,6 +221,15 @@ window.PanelSettingsRouting = function (d) {
       try { await navigator.clipboard.writeText(cp.dataset.wkCopy); cp.textContent = t("wkCopied"); setTimeout(() => { cp.textContent = t("wkCopy"); }, 1500); }
       catch { toast(t("wkCopyFail"), "warn"); } // güvenli olmayan bağlamda (telefon, http) pano yok
       return;
+    }
+    const cl = e.target.closest("[data-wk-act=cli-login]");
+    if (cl) return cliLogin(cl);
+    const cc = e.target.closest("[data-wk-act=cli-code]");
+    if (cc) {
+      const tool = cc.dataset.tool, inp = cc.parentElement.querySelector("input");
+      const r = await api("/api/hub/cli-login/code", { tool, code: inp.value });
+      if (!r.ok) return toast(t("wkCodeFail"), "warn");
+      inp.value = ""; return toast(t("wkCodeSent"));
     }
     if (e.target.closest("[data-wk-act=recheck]")) {
       const b = e.target.closest("button"); b.disabled = true; b.textContent = t("setKeyTesting");

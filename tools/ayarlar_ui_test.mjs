@@ -308,6 +308,15 @@ check("Antigravity CLI kurulu değil: Windows kurulum komutu ve agy girişi", aw
 check("kurulu değilken aşama satırı yalnız ✗ Kurulu değil", [await stagesOf('#wkCards [data-worker="codex"]'), await stagesOf('#wkCards [data-worker="gemini"]')],
   [["no:Kurulu değil"], ["no:Kurulu değil", "unk:Son iş: henüz yok"]]);
 await elShot("#wkCards", "isci_kurulum", "işçi kurulum kutusu");
+// Kurulu ama girişsiz (Codex plan yok, agy kurulu ama hesap yok): terminalsiz "Panelden giriş yap" düğmesi + kod kutusu (gizli), komut yedek olarak kalır
+await ev(`(() => { window.fetch = (u, o) => String(u).startsWith("/api/workers") && !o?.method
+  ? Promise.resolve(new Response(JSON.stringify({ codex: { enabled: true, installed: true, plan: null }, gemini: { enabled: false, state: "ok", apiKey: false } }), { headers: { "Content-Type": "application/json" } }))
+  : window.__fetch(u, o); })()`);
+await ev(`document.getElementById("btnSettings").click()`);
+await until(`!!document.querySelector('#wkCards [data-worker="codex"] [data-wk-act=cli-login]')`, 6000);
+check("kurulu ama girişsiz Codex: panelden giriş düğmesi, kod kutusu gizli, terminal komutu yedek", await ev(`(() => { const c = document.querySelector('#wkCards [data-worker="codex"] .wk-setup');
+  return [c.querySelector("[data-wk-act=cli-login]").textContent, c.querySelector("[data-cli-code]").hidden, [...c.querySelectorAll("code")].map(x => x.textContent), c.querySelectorAll("li b")[1]?.textContent]; })()`),
+  ["Panelden giriş yap", true, ["codex"], "Ya da terminalde"]);
 await ev(`(() => { window.fetch = window.__fetch; })()`);
 await ev(`document.getElementById("btnSettings").click()`);
 await until(`!document.querySelector('#wkCards .wk-setup')`, 6000);
