@@ -6,7 +6,7 @@ using System.Management;
 namespace ClaudePanel;
 
 /// <summary>"Başka hesap ekle": açık etkileşimli agy pencerelerini kapatır (eski girişi bellekte tutup yeni girişi
-/// engelliyorlar) ve yeni bir terminalde agy'yi açar. İşçi işlerinin agy süreçleri (python/uv altında) kapatılmaz.</summary>
+/// engelliyorlar). Yeni giriş panelden yürür (CliLogins). İşçi işlerinin agy süreçleri (python/uv altında) kapatılmaz.</summary>
 public static class GeminiLogin
 {
     static readonly HashSet<string> Shells = new(StringComparer.OrdinalIgnoreCase)
@@ -33,15 +33,5 @@ public static class GeminiLogin
         }
         catch (ManagementException ex) { RemoteLog.Info($"agy pencereleri okunamadı: {ex.Message}"); }
         return closed;
-    }
-
-    public static void OpenTerminal(string agy)
-    {
-        var wt = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\wt.exe");
-        var psi = File.Exists(wt) ? new ProcessStartInfo(wt) { ArgumentList = { "--title", "Gemini girişi", agy } }
-            : new ProcessStartInfo("cmd.exe") { ArgumentList = { "/k", agy } };
-        psi.UseShellExecute = false;
-        try { Process.Start(psi); }
-        catch (Win32Exception ex) { RemoteLog.Info($"Gemini giriş terminali açılamadı: {ex.Message}"); }
     }
 }

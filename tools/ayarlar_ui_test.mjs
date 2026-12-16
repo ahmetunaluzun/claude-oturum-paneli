@@ -283,7 +283,7 @@ check("Gemini kartı: CLI sürümü (sahte betik), kapalı", await worker("gemin
     ["Hesap=codex@ornek.com", "Hesap=Giriş yok"]);
   const geminiStages = await stagesOf('#wkCards [data-worker="gemini"]');
   check("Gemini aşamaları: kurulu, giriş okunamaz, son iş ve son başarılı", [geminiStages.slice(0, 2), /^warn:Son iş başarısız \(çıkış 2\), 1 sa \d+ dk önce · son başarılı: 3 sa \d+ dk önce$/.test(geminiStages[2]), geminiStages.length],
-    [["ok:Kurulu", "no:Giriş bekleniyor: açılan terminalde Google hesabınla giriş yap, panel kendisi algılar"], true, 3]);
+    [["ok:Kurulu", "no:Giriş bekleniyor: \"Panelden giriş yap\"a bas, Google sayfasının verdiği kodu kutuya yapıştır"], true, 3]);
   check("Gemini kota satırı sahte agy usage yanıtından görünür", await ev(`[...document.querySelectorAll('#wkCards [data-worker="gemini"] .wk-job-count')].find(x => x.textContent.includes("kota"))?.textContent`), "Haftalık kota: %24 kaldı · sıfırlanma 8 Ara 10:05");
   check("işçi sayaçları: son 7 gün ve toplam", await ev(`[
     document.querySelector('#wkCards [data-worker="codex"] .wk-job-count')?.textContent,
@@ -293,7 +293,7 @@ check("Gemini kartı: CLI sürümü (sahte betik), kapalı", await worker("gemin
 await elShot("#wkCards", "isci_asamalar", "işçi aşama satırı");
 check("işçi kartı: hesap / ne yapar / ne yapmaz; kurulu olanda kurulum kutusu yok", await ev(`(() => { const c = document.querySelector('#wkCards [data-worker="codex"]');
   return [[...c.querySelectorAll(".key-facts dt")].map(d => d.textContent), !!c.querySelector(".wk-setup")]; })()`), [["Hesap", "Ne yapar", "Ne yapmaz"], false]);
-check("Gemini notu: CLI ile API anahtarı ayrı yollar, anahtar bağlama bağlantısı", await ev(`(() => { const n = document.querySelector('#wkCards [data-worker="gemini"] .wk-note');
+check("Gemini notu: CLI ile API anahtarı ayrı yollar, anahtar bağlama bağlantısı", await ev(`(() => { const n = document.querySelector('#wkCards [data-worker="gemini"] > .wk-note');
   return [n.textContent.startsWith("Gemini iki yoldan bağlanır"), n.querySelector("[data-go]")?.dataset.go]; })()`), [true, "setAccounts"]);
 await ev(`(() => { window.__fetch = window.fetch; window.fetch = (u, o) => String(u).startsWith("/api/workers") && !o?.method
   ? Promise.resolve(new Response(JSON.stringify({ codex: { enabled: true, installed: false }, gemini: { enabled: false, state: "none", apiKey: false } }), { headers: { "Content-Type": "application/json" } }))
@@ -317,6 +317,24 @@ await until(`!!document.querySelector('#wkCards [data-worker="codex"] [data-wk-a
 check("kurulu ama girişsiz Codex: panelden giriş düğmesi, kod kutusu gizli, terminal komutu yedek", await ev(`(() => { const c = document.querySelector('#wkCards [data-worker="codex"] .wk-setup');
   return [c.querySelector("[data-wk-act=cli-login]").textContent, c.querySelector("[data-cli-code]").hidden, [...c.querySelectorAll("code")].map(x => x.textContent), c.querySelectorAll("li b")[1]?.textContent]; })()`),
   ["Panelden giriş yap", true, ["codex"], "Ya da terminalde"]);
+// Gemini kurulu, hesap yok: düğme görünür. "Başka hesap ekle": terminal değil, panel girişi kendiliğinden başlar.
+await ev(`(() => { window.__gm = null; window.__cli = [];
+  const json = (d) => Promise.resolve(new Response(JSON.stringify(d), { headers: { "Content-Type": "application/json" } }));
+  const cards = () => ({ codex: { enabled: true, installed: true, plan: "plus" }, gemini: { enabled: false, state: "ok", apiKey: false, accountSwitch: true, account: window.__gm, accounts: [] } });
+  window.fetch = (u, o) => { u = String(u);
+    if (u.startsWith("/api/workers/gemini/account")) { window.__gm = null; return json(cards()); }
+    if (u.startsWith("/api/hub/cli-login/")) { window.__cli.push(u.split("/").pop() + " " + JSON.parse(o.body).tool); return json(u.endsWith("status") ? { state: "running", urlOpened: true } : { ok: true }); }
+    return u.startsWith("/api/workers") && !o?.method ? json(cards()) : window.__fetch(u, o); }; })()`);
+await ev(`document.getElementById("btnSettings").click()`);
+await until(`!!document.querySelector('#wkCards [data-worker="gemini"] [data-wk-act=cli-login]')`, 6000);
+check("Gemini kurulu, hesap yok: panelden giriş düğmesi, kod kutusu gizli", await ev(`(() => { const c = document.querySelector('#wkCards [data-worker="gemini"]');
+  return [c.querySelector("[data-wk-act=cli-login]")?.textContent ?? null, c.querySelector("[data-cli-code]")?.hidden ?? null]; })()`), ["Panelden giriş yap", true]);
+await ev(`(() => { window.__gm = "eski@ornek.com"; document.getElementById("btnSettings").click(); })()`);
+await until(`!!document.querySelector('#wkCards [data-wk-account=add]')`, 6000);
+await ev(`document.querySelector('#wkCards [data-wk-account=add]').click()`); await sleep(300);
+await ev(`[...document.querySelectorAll("button")].filter(x => x.textContent === "Başka hesap ekle" && !x.dataset.wkAccount).pop()?.click()`);
+await until(`document.querySelector('#wkCards [data-cli-code="gemini"]')?.hidden === false`, 8000);
+check("Başka hesap ekle: panel girişi başlar, yetki kodu kutusu açılır", await ev(`[window.__cli[0], document.querySelector('#wkCards [data-cli-code="gemini"]')?.hidden ?? null]`), ["start gemini", false]);
 await ev(`(() => { window.fetch = window.__fetch; })()`);
 await ev(`document.getElementById("btnSettings").click()`);
 await until(`!document.querySelector('#wkCards .wk-setup')`, 6000);

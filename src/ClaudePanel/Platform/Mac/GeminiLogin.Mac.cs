@@ -4,5 +4,4 @@ namespace ClaudePanel;
 public static class GeminiLogin
 {
     public static int CloseInteractive() => 0;
-    public static void OpenTerminal(string agy) { }
 }

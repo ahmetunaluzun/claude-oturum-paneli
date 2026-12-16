@@ -35,17 +35,20 @@ window.PanelSettingsRouting = function (d) {
     if (!missing && !noLogin) return "";
     const s = SETUP[id];
     // Kurulu işçi için giriş panelden: gizli süreç, adres kişisel Chrome profilinde açılır (terminal gerekmez)
-    const panelLogin = missing ? [] : [`<li><b>${esc(t("wkLogin"))}</b> <button type="button" class="btn small" data-wk-act="cli-login" data-tool="${id}">${esc(t("wkPanelLogin"))}</button>
-      <span class="wk-note" data-cli-note="${id}"></span><span class="wk-cli-code" data-cli-code="${id}" hidden><input type="text" class="wk-code-in" autocomplete="off" maxlength="4096" placeholder="${esc(t("wkCodePh"))}"><button type="button" class="btn small" data-wk-act="cli-code" data-tool="${id}">${esc(t("wkCodeSend"))}</button></span></li>`];
+    const panelLogin = missing ? [] : [`<li><b>${esc(t("wkLogin"))}</b> ${panelLoginControls(id)}</li>`];
     const rows = (missing ? [`<li><b>${esc(t("wkInstall"))}</b> ${cmd(s.install)}</li>`] : panelLogin).concat(
       `<li><b>${esc(t(missing ? "wkLogin" : "wkLoginAlt"))}</b> ${cmd(s.login)} <span class="wk-note">${esc(t(s.loginNote))}</span></li>`,
       `<li><b>${esc(t("wkThen"))}</b> <button type="button" class="btn small" data-wk-act="recheck">${esc(t("setKeyRecheck"))}</button></li>`);
     return `<div class="wk-setup local-only"><div class="wk-setup-h">${esc(t(missing ? "wkSetupTitle" : "wkLoginTitle"))}</div><ol>${rows.join("")}</ol></div>`;
   }
 
+  // Düğme + durum satırı + yetki kodu kutusu; cliLogin en yakın li / .wk-login içinde arar.
+  const panelLoginControls = (id) => `<button type="button" class="btn small" data-wk-act="cli-login" data-tool="${id}">${esc(t("wkPanelLogin"))}</button>
+      <span class="wk-note" data-cli-note="${id}"></span><span class="wk-cli-code" data-cli-code="${id}" hidden><input type="text" class="wk-code-in" autocomplete="off" maxlength="4096" placeholder="${esc(t("wkCodePh"))}"><button type="button" class="btn small" data-wk-act="cli-code" data-tool="${id}">${esc(t("wkCodeSend"))}</button></span>`;
+
   // Codex/Gemini girişi panelde (LoginFlow): Codex cihaz kodunu gösterir, Gemini (agy) yetki kodunu kutudan alır; bitince durum yenilenir.
   async function cliLogin(btn) {
-    const tool = btn.dataset.tool, li = btn.closest("li");
+    const tool = btn.dataset.tool, li = btn.closest("li, .wk-login");
     const note = li.querySelector("[data-cli-note]"), codeBox = li.querySelector("[data-cli-code]");
     btn.disabled = true;
     const r = await api("/api/hub/cli-login/start", { tool });
@@ -114,7 +117,7 @@ window.PanelSettingsRouting = function (d) {
   function accountRows(w) {
     const active = (w.accounts || []).filter(a => a.toLowerCase() !== (w.account || "").toLowerCase());
     return `<div class="wk-setup local-only"><div class="wk-setup-h">${esc(t("wkAccounts"))}</div>${active.map(email => `<p><button class="btn small" data-wk-account="switch" data-email="${esc(email)}">${esc(t("wkSwitch", email))}</button></p>`).join("")}
-      ${w.account ? `<p><button class="btn small" data-wk-account="add">${esc(t("wkAddAccount"))}</button></p>` : `<p class="set-msg" data-kind="warn">${esc(t("wkWaitingLogin"))}</p><p><button class="btn small" data-wk-account="add" data-again="1">${esc(t("wkAddAgain"))}</button> <button type="button" class="btn small" data-wk-act="recheck">${esc(t("setKeyRecheck"))}</button></p>`}
+      ${w.account ? `<p><button class="btn small" data-wk-account="add">${esc(t("wkAddAccount"))}</button></p>` : `<p class="set-msg" data-kind="warn">${esc(t("wkWaitingLogin"))}</p><div class="wk-login">${panelLoginControls("gemini")}</div><p><button type="button" class="btn small" data-wk-act="recheck">${esc(t("setKeyRecheck"))}</button></p>`}
       ${(w.accounts || []).length > 1 ? `<p class="wk-job-count">${esc(t("wkAutoSwitch"))}</p>` : ""}
       ${active.map(email => `<button type="button" class="linkbtn" data-wk-account="forget" data-email="${esc(email)}">${esc(t("wkForget", email))}</button>`).join(" ")}</div>`;
   }
@@ -242,10 +245,13 @@ window.PanelSettingsRouting = function (d) {
     if (ac) {
       const action = ac.dataset.wkAccount, email = ac.dataset.email;
       const text = action === "switch" ? t("wkSwitchAsk", email) : action === "add" ? t("wkAddAsk") : t("wkForgetAsk", email);
-      if (!ac.dataset.again && await ask(t("wkAccounts"), text, [], [{ value: "yes", label: action === "switch" ? t("wkSwitch", email) : action === "add" ? t("wkAddAccount") : t("wkForget", email), cls: "primary" }]) !== "yes") return;
+      if (await ask(t("wkAccounts"), text, [], [{ value: "yes", label: action === "switch" ? t("wkSwitch", email) : action === "add" ? t("wkAddAccount") : t("wkForget", email), cls: "primary" }]) !== "yes") return;
       ac.disabled = true; ac.textContent = "…";
       const r = await api("/api/workers/gemini/account", { action, email });
-      if (r.ok) { workers = r.data; renderWorkers(); load(); } else { ac.disabled = false; toast(t("err_generic"), "warn"); }
+      if (!r.ok) { ac.disabled = false; return toast(t("err_generic"), "warn"); }
+      workers = r.data; renderWorkers();
+      await load(); // kart yeniden çizilir; giriş düğmesine ancak bundan sonra basılır
+      if (action === "add") $("wkCards").querySelector('[data-worker="gemini"] [data-wk-act=cli-login]')?.click();
       return;
     }
     const ed = e.target.closest("[data-rt-edit]");
