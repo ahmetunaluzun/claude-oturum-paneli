@@ -2,6 +2,10 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.44.1 — 2026-12-17
+
+- Telefonda klavye yazma kutusunu örtüyordu: çekmece görünür alana (visualViewport) sığar, yazarken yol, oturum düğmeleri, model satırı ve MCP satırları gizlenir. A30'da gerçek klavyeyle denendi.
+
 ## 0.44.0 — 2026-12-17
 - **Bekleyen kart "Senden bir şey bekleyenler" kartı gibi.** Masaüstü kart ızgarasında proje adı kendi satırında ve tam (uzunsa iki satıra iner, kırpılmaz); altında oturum konusu, durum, model ve hesap rozetleri, son mesajdan iki satır. Önceden ad ile konu aynı satırdaydı ("Bilgi-Yari…") ve model/hesap kapalı kartta görünmüyordu. Liste görünümü ve telefonda kapalı kart tek satır kalır.
 

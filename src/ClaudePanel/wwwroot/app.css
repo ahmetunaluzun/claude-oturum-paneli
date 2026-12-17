@@ -523,6 +523,12 @@ dialog { max-height: 90vh; overflow-y: auto; }
 }
 @media (max-width: 640px) {
   .drawer-head { padding: 12px 12px 4px; }
+  /* 0.44.1: klavye açılınca çekmece görünür alana (visualViewport) sığar; yazma kutusu klavyenin üstünde kalır.
+     Klavye açıkken (html.kbd-open) yol, oturum düğmeleri, model/bağlam satırı ve MCP/bağlayıcı satırları gizlenir;
+     izin soruları (perm-box içindeki diğerleri) görünür kalır. */
+  .drawer { top: var(--vvt, 0px); bottom: auto; height: var(--vvh, 100dvh); }
+  html.kbd-open .drawer :is(#dPath, #dActions, .dh-meta, .mcp-row, .conn-row) { display: none !important; }
+  html.kbd-open .drawer-perms:not(:has(> :not(.mcp-row, .conn-row))) { display: none !important; }
   #dlgNew { width: 100vw; max-width: 100vw; max-height: 100dvh; margin: 0; border-radius: 0; }
 }
 

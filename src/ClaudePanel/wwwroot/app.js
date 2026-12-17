@@ -2022,6 +2022,20 @@
   }
   $("dInput").addEventListener("input", syncComposer);
   PHONE.addEventListener("change", syncComposer);
+  // 0.44.1: telefonda klavye yazma kutusunu örtüyordu (tarayıcı interactive-widget'ı yok sayınca çekmece tam boy kalıyor).
+  // Çekmece görünür alanın (visualViewport) boyuna ve konumuna bağlanır; yazarken üst bilgi satırları gizlenir (html.kbd-open).
+  const vv = window.visualViewport;
+  const syncViewport = () => {
+    const root = document.documentElement.style;
+    if (vv) { root.setProperty("--vvh", vv.height + "px"); root.setProperty("--vvt", vv.offsetTop + "px"); }
+    const typing = TOUCH.matches && PHONE.matches && document.activeElement === $("dInput");
+    document.documentElement.classList.toggle("kbd-open", typing);
+  };
+  if (vv) { vv.addEventListener("resize", syncViewport); vv.addEventListener("scroll", syncViewport); }
+  $("dInput").addEventListener("focus", () => { syncViewport(); setTimeout(syncViewport, 350); });
+  $("dInput").addEventListener("blur", () => setTimeout(syncViewport, 50));
+  PHONE.addEventListener("change", syncViewport);
+  syncViewport();
   // Yapıştırma ve 📎 düğmesi: Gezgin/Finder'da kopyalanan dosya → yolu yazılır; panodaki ekran görüntüsü → kaydedilip yolu yazılır.
   const insertAtCursor = (el, text) => {
     const s = el.selectionStart, e2 = el.selectionEnd;
