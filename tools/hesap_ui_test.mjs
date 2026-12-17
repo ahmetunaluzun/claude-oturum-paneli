@@ -179,7 +179,8 @@ check("toplu düğmeler grupların üstünde ve görünür", await ev(`(() => { 
 await ev(`scrollTo(0, 0)`);
 const cardH = () => ev(`Math.round(document.querySelector('#acctGroups .card').getBoundingClientRect().height)`);
 const compactH = await cardH();
-check("0.42.0: kompakt kart ızgarası varsayılan (kart < 160 px)", [await ev(`document.getElementById("viewSessions").classList.contains("list-view")`), compactH < 160], [false, true]);
+// 0.44.2: kartta klasör yolu satırı var (+~20 px); eşik 160 → 185.
+check(`0.42.0: kompakt kart ızgarası varsayılan (kart < 185 px, ölçülen ${compactH})`, [await ev(`document.getElementById("viewSessions").classList.contains("list-view")`), compactH < 185], [false, true]);
 const fold = (sel) => ev(`document.querySelector(${JSON.stringify(sel)}).click()`);
 const ag0 = `#acctGroups .ag:first-child`;
 await fold(`${ag0} .ag-fold`); await sleep(300);

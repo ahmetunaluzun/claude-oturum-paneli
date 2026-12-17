@@ -2,6 +2,10 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.44.2 — 2026-12-17
+
+- Kart başlığı oturumun açıldığı klasörün adı oldu (alt klasörde açılan oturum, ör. Protel Loyalty, üst klasör adıyla görünüyordu). Masaüstü kartında adın altında klasör yolu görünür.
+
 ## 0.44.1 — 2026-12-17
 
 - Telefonda klavye yazma kutusunu örtüyordu: çekmece görünür alana (visualViewport) sığar, yazarken yol, oturum düğmeleri, model satırı ve MCP satırları gizlenir. A30'da gerçek klavyeyle denendi.

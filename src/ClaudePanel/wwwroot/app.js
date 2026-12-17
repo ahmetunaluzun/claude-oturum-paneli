@@ -397,9 +397,10 @@
     return el;
   }
 
-  // Kart başlığı: proje (klasör) adı + adından sabit renk üretilen baş harf kutusu; oturum başlığı ikinci satırda.
+  // Kart başlığı: oturumun açıldığı klasörün adı + adından sabit renk üretilen baş harf kutusu; oturum başlığı ikinci satırda.
+  // 0.44.2: rootPath (gruplama için üst proje kökü) değil cwd; alt klasörde açılan oturum üst klasör adıyla görünüyordu.
   function projectName(s) {
-    return (s.rootPath || s.cwd || "").replace(/[\\/]+$/, "").split(/[\\/]/).pop() || s.name || "";
+    return (s.cwd || s.rootPath || "").replace(/[\\/]+$/, "").split(/[\\/]/).pop() || s.name || "";
   }
   function paintProject(card, s) {
     const p = projectName(s);

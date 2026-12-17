@@ -169,7 +169,8 @@
 .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px; min-width: 0; }
 .tags:not(:has(> :not([hidden]):not(:empty))) { display: none; }
 .tags .badge { font-size: 11px; }
-#viewSessions:not(.list-view) .card:not(.codex-card):not(.open) > .path { display: none; }
+/* 0.44.2: masaüstü ızgarada klasör yolu adın altında görünür (kullanıcı: "altında da klasör yolu daha iyi olur"); telefonda yer yok. */
+@media (max-width: 640px) { #viewSessions:not(.list-view) .card:not(.codex-card):not(.open) > .path { display: none; } }
 /* Sıkışık satırlarda (liste görünümü, telefonda kapalı bekleyen kart) başlık tek satır: proje adı + yanında soluk oturum başlığı.
    Masaüstü kart ızgarasında bekleyen kart bunu almaz (0.44.0: proje adı kırpılıyor, model/hesap görünmüyordu). */
 .list-view .card:not(.codex-card):not(.open) > .tags { display: none; }
