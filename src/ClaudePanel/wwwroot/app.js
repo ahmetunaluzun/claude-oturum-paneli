@@ -255,7 +255,8 @@
     K.render();
     $("empty").hidden = items.length > 0 || C.liveCount() > 0;
     document.querySelectorAll("#viewSessions > .lane:not(.codex-lane)").forEach(l => l.hidden = grouped || items.length === 0);
-    if (grouped) paintLanes();
+    paintLanes();
+    paintView();
     tick();
   }
 
@@ -517,7 +518,9 @@
   // (kalan + pencere + yenilenmeye kalan süre); yenilenme saati ve hız tahmini üzerine gelince görünür.
   function accountName(a) { return a.label || (a.isDefault ? t("acctPersonal") : a.id.replace(/^\.claude-?/, "") || a.id); }
   const G = window.PanelAcctGroups({ t, esc, accountName, windowMs: WINDOW_MS, ring: (...a) => miniRing(...a),
-    accounts: () => accountList, mapping: () => projectAccounts });
+    accounts: () => accountList, mapping: () => projectAccounts,
+    folded: (id) => !!settings.agFold?.[id],
+    toggleFold: (id) => { settings.agFold = Object.assign({}, settings.agFold, { [id]: !settings.agFold?.[id] }); save(); render(); } });
   // Yardımcı yapay zekâlar (Codex, Gemini; AiQuotas.cs) aynı küçük halkalarla Claude hesaplarının yanında durur.
   const WIN_LABEL = { five_hour: "fiveHour", day: "day", week: "week", month: "month" };
   function renderUsage(u, accounts, aiQuotas) {
@@ -573,25 +576,41 @@
     $("usage").classList.toggle("open", settings.usageOpen);
     b.setAttribute("aria-expanded", String(settings.usageOpen));
   });
-  // Telefonda şeritler (Sizi bekliyor / Çalışıyor / Codex) başlığa dokununca kapanır; tercih saklanır (settings.laneFold).
-  // Masaüstünde başlık düğmesi görünmez (display: contents), tık bir şey yapmaz.
-  const phone = matchMedia("(max-width: 640px)");
+  // Şeritler (Sizi bekliyor / Çalışıyor / Codex) başlığa tıklayınca kapanır; tercih saklanır (settings.laneFold).
+  // 0.41.0'dan beri masaüstünde de (önce yalnız telefonda). Hesap gruplarında anahtar "<hesap>:idle" biçiminde.
   function paintLanes() {
     document.querySelectorAll(".lane-fold").forEach(b => {
       const shut = !!settings.laneFold?.[b.dataset.fold];
       b.closest(".lane").classList.toggle("folded", shut);
       b.setAttribute("aria-expanded", String(!shut));
+      b.title = t("laneFold");
     });
   }
   // Hesap gruplarının şeritleri sonradan eklenir: tık belgeden dinlenir.
   document.addEventListener("click", (e) => {
     const b = e.target.closest(".lane-fold");
-    if (!b || !phone.matches) return;
+    if (!b) return;
     settings.laneFold = Object.assign({}, settings.laneFold, { [b.dataset.fold]: !settings.laneFold?.[b.dataset.fold] });
     save();
     paintLanes();
   });
   paintLanes();
+  // Liste görünümü (varsayılan, 0.41.0): oturumlar tek satır, ⌄ ayrıntıyı açar; "Kart" eski geniş kartlara döner.
+  function paintView() {
+    const list = settings.listView !== false;
+    $("viewSessions").classList.toggle("list-view", list);
+    const b = $("btnView");
+    b.textContent = t(list ? "viewCards" : "viewList");
+    b.title = t(list ? "viewCardsHint" : "viewListHint");
+    b.setAttribute("aria-pressed", String(!list));
+  }
+  $("btnView").addEventListener("click", (e) => {
+    e.stopPropagation();
+    settings.listView = settings.listView === false;
+    save();
+    paintView();
+  });
+  paintView();
   // Boşa giden kota (yalnız Codex/Gemini): gün ya da daha uzun pencerede yenilenmeye pencerenin dörtte biri kalmış ve
   // kotanın yarısından fazlası kullanılmamışsa uyarılır; iş o araca verilebilir (kota yenilenince kullanılmayan kısım yanar).
   // 5 saatlik pencere sayılmaz: araç kullanılmadıkça başlamaz, uyarı sürekli yanardı.

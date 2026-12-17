@@ -1182,3 +1182,71 @@ label.chk input { width: auto; }
 .proj-group { grid-column: 1 / -1; margin: 8px 0 0; font-size: 13px; }
 .proj-group small { color: var(--muted); margin-left: 6px; }
 @media (max-width: 640px) { .ag { padding: 10px; } .ag-rings { margin-left: 0; } .ag-tools #btnResumeAll { display: none; } }
+
+/* ---- 0.41.0: açılır-kapanır liste ----
+   Şerit başlığı masaüstünde de katlama düğmesi; hesap bloğu başlığa tıklayınca katlanır (özet sayılar başlıkta kalır);
+   Liste görünümünde (varsayılan) oturum tek satır, ⌄ ayrıntıyı açar. "Kart" düğmesi eski geniş kartlara döner. */
+.lane-fold { display: flex; align-items: center; gap: 10px; min-height: 32px; margin: 0 0 0 -6px; padding: 0 8px 0 6px; background: none; border: 0;
+  border-radius: 10px; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; transition: background .15s; }
+.lane-fold:hover { background: color-mix(in srgb, var(--fg, #888) 7%, transparent); }
+.lane-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lane-fold .fu-chev { display: block; }
+.lane-fold[aria-expanded="true"] .fu-chev { transform: rotate(45deg); }
+.lane.folded .hint, .lane.folded .cards { display: none; }
+.lane h2 .view-toggle { margin-left: 6px; }
+.lane h2 #btnResumeAll[hidden] + #btnBulk[hidden] + .view-toggle { margin-left: auto; }
+.ag-tools .view-toggle { margin-left: 0; }
+
+.ag-head { justify-content: space-between; }
+.ag-fold { display: flex; align-items: center; gap: 12px; min-height: 36px; margin: -4px 0 -4px -8px; padding: 4px 12px 4px 8px; background: none; border: 0;
+  border-radius: 10px; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background .15s; }
+.ag-fold:hover { background: color-mix(in srgb, var(--fg, #888) 7%, transparent); }
+.ag-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ag-fold h3 { margin: 0; font-size: 18px; }
+.ag-fold .fu-chev { width: 9px; height: 9px; }
+.ag-fold[aria-expanded="true"] .fu-chev { transform: rotate(45deg); }
+.ag-sum { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.ag-sum[data-idle="1"] { color: var(--idle); font-weight: 600; }
+.ag-head .ag-rings { margin-left: 0; }
+.ag.folded .ag-body { display: none; }
+.ag.folded .ag-head { padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }
+.ag-body > .ag-none { margin: 0; }
+.ag-body > .lane[hidden] + .lane { padding-top: 0; border-top: 0; }
+
+.list-view .lane .hint { display: none; }
+.list-view #acctGroups { gap: 12px; }
+.list-view .ag { padding: 10px 14px; }
+.list-view .ag-head { padding-bottom: 8px; margin-bottom: 10px; }
+.list-view .lane + .lane { padding-top: 12px; }
+.list-view .cards { margin-top: 6px; }
+
+@media (min-width: 641px) {
+  .list-view .cards { grid-template-columns: 1fr; gap: 6px; }
+  .list-view .card:not(.codex-card) .card-fold { display: grid; place-items: center; order: -2; flex: none; width: 28px; height: 28px;
+    margin: -4px -4px -4px -6px; padding: 0; background: none; border: 0; border-radius: 8px; color: inherit; cursor: pointer; }
+  .list-view .card:not(.codex-card) .card-fold:hover { background: color-mix(in srgb, var(--fg, #888) 9%, transparent); }
+  .list-view .card:not(.codex-card) .card-fold .fu-chev { display: block; margin: 0 0 3px; }
+  .list-view .card:not(.codex-card).open .card-fold .fu-chev { transform: rotate(45deg); margin: 3px 0 0; }
+  .list-view .card:not(.codex-card):not(.open) { display: grid; grid-template-columns: minmax(200px, 1.1fr) minmax(0, 1.5fr) auto auto;
+    grid-template-areas: "top path meta act"; column-gap: 18px; row-gap: 6px; align-items: center; padding: 7px 10px 7px 14px; border-radius: 12px; box-shadow: none; }
+  .list-view .card:not(.codex-card):not(.open):hover { transform: none; }
+  .list-view .card:not(.codex-card):not(.open) > .card-top { grid-area: top; gap: 8px; min-width: 0; }
+  .list-view .card:not(.codex-card):not(.open) > .path { grid-area: path; margin: 0; font-size: 12px; }
+  .list-view .card:not(.codex-card):not(.open) > .meta { grid-area: meta; justify-content: flex-end; gap: 8px; }
+  .list-view .card:not(.codex-card):not(.open) > .card-actions { grid-area: act; margin-top: 0; flex-wrap: nowrap; gap: 6px; }
+  .list-view .card:not(.codex-card):not(.open) > :is(.perm-box, .task-chip, .acct-mm, .abj-chip) { grid-column: 1 / -1; margin-top: 0; }
+  .list-view .card:not(.codex-card):not(.open) :is(.proj-multi, .last, .tool, .ctx, .model-slot, .age, .conv-btn, .card-actions .sp) { display: none; }
+  .list-view .card:not(.codex-card):not(.open) .name { font-size: 14.5px; }
+}
+@media (min-width: 641px) and (max-width: 980px) {
+  .list-view .card:not(.codex-card):not(.open) { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "top meta act"; }
+  .list-view .card:not(.codex-card):not(.open) > .path { display: none; }
+}
+@media (max-width: 640px) {
+  .ag-head { flex-direction: column; align-items: stretch; }
+  .ag-fold h3 { font-size: 16px; }
+}
+.lane-fold .fu-chev { order: -1; margin: 0 2px 0 4px; }
+.list-view #acctGroups .lane h2 { font-size: 13px; }
+.list-view #acctGroups .lane h2 .count { font-size: 11px; }
+@media (max-width: 640px) { #btnView, .ag-tools:has(> #btnView:only-child) { display: none; } }

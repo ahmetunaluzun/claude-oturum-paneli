@@ -154,6 +154,31 @@ await send("Emulation.setDeviceMetricsOverride", { width: 1500, height: 900, dev
 check("şerit başlığı yazı rengini sayfadan alır (koyu temada siyah kalmaz)", await ev(`[...document.querySelectorAll('#acctGroups .lane-fold [data-i18n]')].every(e => getComputedStyle(e).color === getComputedStyle(document.body).color)`), true);
 check("toplu düğmeler grupların üstünde ve görünür", await ev(`(() => { const b = document.getElementById("btnBulk"); b.hidden = false; /* terminal oturumunda gizli: yeri ölçülsün */ b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect();
   return [b.parentElement.id, b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))]; })()`), ["agTools", true]);
+// 0.41.0 açılır-kapanır liste: tek satırlık satırlar, hesap bloğu ve şerit masaüstünde katlanır, Kart/Liste geçişi saklanır.
+await ev(`scrollTo(0, 0)`);
+const cardH = () => ev(`Math.round(document.querySelector('#acctGroups .card').getBoundingClientRect().height)`);
+check("liste görünümü varsayılan, satır tek satır (< 70 px)", await ev(`document.getElementById("viewSessions").classList.contains("list-view")`) && (await cardH()) < 70, true);
+const fold = (sel) => ev(`document.querySelector(${JSON.stringify(sel)}).click()`);
+const ag0 = `#acctGroups .ag:first-child`;
+await fold(`${ag0} .ag-fold`); await sleep(300);
+check("hesap katlanır: gövde gizli, başlıkta özet", await ev(`[getComputedStyle(document.querySelector('${ag0} .ag-body')).display, document.querySelector('${ag0} .ag-sum').textContent, document.querySelector('${ag0} .ag-fold').getAttribute('aria-expanded')]`), ["none", "1 bekliyor", "false"]);
+const s7 = await send("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1500, height: 520, scale: 1 } });
+writeFileSync(`${out}_liste_katli.png`, Buffer.from(s7.result.data, "base64"));
+await sleep(2700); // bir yenileme turu: katlı kalmalı
+check("hesap katlı kalır (yenilemeden sonra) ve saklanır", await ev(`[document.querySelector('${ag0}').classList.contains('folded'), Object.values(JSON.parse(localStorage.getItem('panel.settings')).agFold || {}).includes(true)]`), [true, true]);
+await fold(`${ag0} .ag-fold`); await sleep(300);
+await fold(`${ag0} .lane[data-lane="idle"] .lane-fold`); await sleep(300);
+check("şerit masaüstünde de katlanır", await ev(`getComputedStyle(document.querySelector('${ag0} .lane[data-lane="idle"] .cards')).display`), "none");
+await fold(`${ag0} .lane[data-lane="idle"] .lane-fold`); await sleep(300);
+check("öbür hesabın şeridi etkilenmez", await ev(`getComputedStyle(document.querySelector('#acctGroups .ag:nth-child(2) .lane[data-lane="idle"] .cards')).display`), "grid");
+await fold(`${ag0} .card .card-fold`); await sleep(300);
+check("⌄ satırın ayrıntısını açar", (await cardH()) > 90, true);
+await fold(`${ag0} .card .card-fold`); await sleep(300);
+check("Kart düğmesi metni", await ev(`document.getElementById("btnView").textContent`), "Kart");
+await fold(`#btnView`); await sleep(400);
+check("Kart görünümüne geçer, tercih saklanır", [await ev(`document.getElementById("viewSessions").classList.contains("list-view")`), (await cardH()) > 90, await ev(`JSON.parse(localStorage.getItem('panel.settings')).listView`)], [false, true, false]);
+await fold(`#btnView`); await sleep(400);
+check("Liste görünümüne döner", await ev(`document.getElementById("btnView").textContent`), "Kart");
 await ev(`document.getElementById("btnNew").click()`);
 await sleep(1500);
 check("proje listesi hesap başlıklarıyla", await ev(`[...document.querySelectorAll('#projList > *')].map(e => e.querySelector('b').textContent)`),

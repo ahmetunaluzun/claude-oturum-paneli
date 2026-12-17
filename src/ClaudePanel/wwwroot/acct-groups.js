@@ -1,6 +1,8 @@
 // Hesaba göre gruplama (birden çok Claude hesabı): her hesap bir blok; başlıkta 5 saatlik + haftalık kota, altında o
 // hesapta çalışan oturumların "Sizi bekliyor" / "Çalışıyor" şeritleri. Tek hesapta panel eski düzeninde kalır.
-window.PanelAcctGroups = ({ t, esc, accounts, mapping, accountName, ring, windowMs }) => {
+// 0.41.0: hesap bloğu başlığa tıklayınca katlanır (settings.agFold), şeritler hesap başına ayrı katlanır ("<hesap>:idle"),
+// boş şerit gösterilmez; katlı blokta başlık "N bekliyor · M çalışıyor" özetini taşır.
+window.PanelAcctGroups = ({ t, esc, accounts, mapping, accountName, ring, windowMs, folded, toggleFold }) => {
   const $ = (id) => document.getElementById(id);
   const active = () => accounts().length > 1;
   const byId = (id) => accounts().find(a => a.id === id);
@@ -25,8 +27,8 @@ window.PanelAcctGroups = ({ t, esc, accounts, mapping, accountName, ring, window
     el.title = off ? t("acctMismatchHint", accountName(want), accountName(byId(s.account))) : "";
   }
 
-  function lane(name, key) {
-    return `<section class="lane" data-lane="${name}"><h2><button type="button" class="lane-fold" data-fold="${name}"><span class="dot ${name}"></span><span data-i18n="${key}"></span><span class="count">0</span><i class="fu-chev" aria-hidden="true"></i></button></h2><p class="ag-none muted" data-i18n="acctNone"></p><div class="cards"></div></section>`;
+  function lane(name, key, acct) {
+    return `<section class="lane" data-lane="${name}"><h2><button type="button" class="lane-fold" data-fold="${esc(acct)}:${name}"><span class="dot ${name}"></span><span data-i18n="${key}"></span><span class="count">0</span><i class="fu-chev" aria-hidden="true"></i></button></h2><div class="cards"></div></section>`;
   }
   function group(box, a) {
     let g = box.querySelector(`.ag[data-acct="${CSS.escape(a.id)}"]`);
@@ -34,7 +36,8 @@ window.PanelAcctGroups = ({ t, esc, accounts, mapping, accountName, ring, window
       g = document.createElement("section");
       g.className = "ag";
       g.dataset.acct = a.id;
-      g.innerHTML = `<header class="ag-head"><h3></h3><div class="ag-rings"></div></header>${lane("idle", "laneIdle")}${lane("busy", "laneBusy")}`;
+      g.innerHTML = `<header class="ag-head"><button type="button" class="ag-fold" aria-expanded="true"><i class="fu-chev" aria-hidden="true"></i><h3></h3><span class="ag-sum"></span></button><div class="ag-rings"></div></header><div class="ag-body"><p class="ag-none muted" data-i18n="acctNone"></p>${lane("idle", "laneIdle", a.id)}${lane("busy", "laneBusy", a.id)}</div>`;
+      g.querySelector(".ag-fold").addEventListener("click", () => toggleFold(a.id));
       box.appendChild(g);
     }
     return g;
@@ -42,7 +45,7 @@ window.PanelAcctGroups = ({ t, esc, accounts, mapping, accountName, ring, window
   // Toplu düğmeler (hepsini sürdür, toplu işlem) tüm hesaplara aittir: gruplu görünümde blokların üstüne taşınır.
   function moveTools(grouped) {
     const to = grouped ? $("agTools") : document.querySelector('#viewSessions > .lane[data-lane="idle"] h2');
-    for (const id of ["btnResumeAll", "btnBulk"]) if ($(id).parentElement !== to) to.appendChild($(id));
+    for (const id of ["btnResumeAll", "btnBulk", "btnView"]) if ($(id).parentElement !== to) to.appendChild($(id));
   }
   function render(idle, busy, sync, total) {
     const on = active() && total > 0, box = $("acctGroups");
@@ -63,12 +66,22 @@ window.PanelAcctGroups = ({ t, esc, accounts, mapping, accountName, ring, window
         rings.querySelectorAll(".ring").forEach(r => r.querySelector(".fg").style.strokeDasharray = `${r.dataset.p} 100`);
       }
       for (const el of g.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
+      const n = {};
       for (const [name, list] of [["idle", idle], ["busy", busy]]) {
         const l = g.querySelector(`.lane[data-lane="${name}"]`), mine = list.filter(s => acctOf(s) === a.id);
+        n[name] = mine.length;
         l.querySelector(".count").textContent = mine.length;
-        l.querySelector(".ag-none").hidden = mine.length > 0;
+        l.hidden = mine.length === 0;
         sync(l.querySelector(".cards"), mine);
       }
+      g.querySelector(".ag-none").hidden = n.idle + n.busy > 0;
+      const shut = !!folded(a.id), fb = g.querySelector(".ag-fold"), sum = g.querySelector(".ag-sum");
+      g.classList.toggle("folded", shut);
+      fb.setAttribute("aria-expanded", String(!shut));
+      fb.title = t("acctFold");
+      sum.textContent = n.idle + n.busy === 0 ? t("acctNone")
+        : [n.idle ? t("agIdleN", n.idle) : "", n.busy ? t("agBusyN", n.busy) : ""].filter(Boolean).join(" · ");
+      sum.dataset.idle = n.idle ? "1" : "";
     }
     return true;
   }

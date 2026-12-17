@@ -2,6 +2,10 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.41.0 — yayınlanmadı
+- **Oturumlar açılır-kapanır liste.** Kaydırmadan bakılsın diye her oturum varsayılan olarak tek satır: ad, hesap rozeti, klasör, durum ve ana düğme. Satırın başındaki ⌄ ayrıntıyı açar. Şerit başlığının sağındaki "Kart" düğmesi eski geniş kart görünümüne geçer, seçim hatırlanır (telefonda görünüm zaten dar olduğu için düğme gizli).
+- **Hesap blokları ve şeritler katlanır.** Hesap başlığına tıklayınca blok kapanır, başlıkta "1 bekliyor · 2 çalışıyor" özeti kalır. "Sizi bekliyor" / "Çalışıyor" şeritleri masaüstünde de katlanır. Katlama durumu yenilemede ve yeniden açılışta korunur. Boş şerit gösterilmez; hesapta hiç oturum yoksa tek satır "oturum yok" yazar.
+
 ## 0.40.0 — yayınlanmadı
 - **Oturumlar hesaba göre gruplanır.** Birden çok Claude hesabı varsa Oturumlar sayfasında her hesabın kendi bloğu olur: başlıkta 5 saatlik ve haftalık kota, altında o hesapta çalışan oturumlar ("Sizi bekliyor" / "Çalışıyor"). Projesinin eşlemesinden farklı hesapta çalışan oturumun kartında "⚠ eşlemesi …" yazar. Yeni oturum penceresindeki proje listesi de hesaba göre başlıklanır. Tek hesapta görünüm değişmez.
 - **Düzeltme: şerit başlıkları koyu temada siyah yazılıyordu.**
