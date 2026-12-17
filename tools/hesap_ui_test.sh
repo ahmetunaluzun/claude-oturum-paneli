@@ -37,6 +37,14 @@ printf '{"pid":%s,"sessionId":"6f0c2a10-0000-4000-8000-00000000a001","cwd":"%s",
   "$WPID" "$CWD" "$((now-600))" "$FT" "$((now-120))" > "$T/claude-is/sessions/$WPID.json"
 # Muhasebe Projesi şirket hesabına kayıtlı (ProjectAccounts.cs): yeni oturum penceresinde şirket hesabı seçili gelmeli
 printf '{"%s":"claude-is"}' "${CWD,,}" > "$T/data/project-accounts.json"
+# Gruplama: "Kisisel Proje" de şirkete eşli ama oturumu kişisel hesapta → kartta "eşlemesi …" işareti
+KCWD=$(cygpath -w "$T/p/Kisisel Proje" | sed 's/\\/\\\\/g')
+printf '{"%s":"claude-is","%s":"claude-is"}' "${CWD,,}" "${KCWD,,}" > "$T/data/project-accounts.json"
+# Yeni oturum penceresinin proje listesi için iki konuşma kaydı
+mkdir -p "$T/claude/projects/a" "$T/claude/projects/b" "$T/p/Baska Proje"
+BCWD=$(cygpath -w "$T/p/Baska Proje" | sed 's/\\/\\\\/g')
+printf '{"type":"user","sessionId":"6f0c2a10-0000-4000-8000-00000000b001","cwd":"%s","message":{"role":"user","content":"merhaba"}}\n' "$CWD" > "$T/claude/projects/a/6f0c2a10-0000-4000-8000-00000000b001.jsonl"
+printf '{"type":"user","sessionId":"6f0c2a10-0000-4000-8000-00000000b002","cwd":"%s","message":{"role":"user","content":"merhaba"}}\n' "$BCWD" > "$T/claude/projects/b/6f0c2a10-0000-4000-8000-00000000b002.jsonl"
 export HESAP_PROJ="$(cygpath -w "$T/p/Muhasebe Projesi")" HESAP_BASKA="$(cygpath -w "$T/p")"
 # Kota önerisi: kişisel hesapta (haftalık %1) boştaki bir oturum, testin ortasında mjs yazar (önce öneri görünmemeli)
 mkdir -p "$T/p/Kisisel Proje"

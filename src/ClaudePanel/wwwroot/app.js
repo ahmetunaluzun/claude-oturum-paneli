@@ -164,9 +164,9 @@
       detectFinished(next);
       items = next;
       rememberFolders(items.map(s => s.cwd));
-      render();
-      accountList = st.accounts || [];
+      accountList = st.accounts || []; // render'dan önce: kart rozeti ve hesap grupları ilk çizimde doğru olsun
       projectAccounts = st.projectAccounts || {};
+      render();
       renderUsage(st.usage, st.accounts, st.aiQuotas);
       renderQuotaHint();
       renderNightPill(st.night);
@@ -236,8 +236,8 @@
     const visible = items.filter(s => matches(q, s.name, s.cwd));
     const idle = visible.filter(s => s.lane === "idle").sort((a, b) => b.since - a.since);
     const busy = visible.filter(s => s.lane === "busy").sort((a, b) => a.since - b.since);
-    sync($("cardsIdle"), idle);
-    sync($("cardsBusy"), busy);
+    const grouped = G.render(idle, busy, sync, items.length);
+    if (!grouped) { sync($("cardsIdle"), idle); sync($("cardsBusy"), busy); }
     // Arama kutusunda kalan yazı listeyi sessizce süzmesin: kaç oturumun gizlendiği görünür.
     const hidden = items.length - visible.length;
     $("filterNote").hidden = !q || hidden === 0;
@@ -254,7 +254,8 @@
     C.render();
     K.render();
     $("empty").hidden = items.length > 0 || C.liveCount() > 0;
-    document.querySelectorAll("#viewSessions .lane:not(.codex-lane)").forEach(l => l.hidden = items.length === 0);
+    document.querySelectorAll("#viewSessions > .lane:not(.codex-lane)").forEach(l => l.hidden = grouped || items.length === 0);
+    if (grouped) paintLanes();
     tick();
   }
 
@@ -303,6 +304,7 @@
     el.innerHTML = `
       <div class="card-top"><span class="status-dot"></span><span class="sel-box" aria-hidden="true"></span><h3 class="name"></h3><span class="model-slot"></span><span class="badge night-badge" hidden></span><span class="badge kind-badge"></span><button type="button" class="card-fold"><i class="fu-chev" aria-hidden="true"></i></button></div>
       <p class="path"></p>
+      <p class="acct-mm" hidden></p>
       <p class="abj-chip" hidden></p>
       <button type="button" class="proj-multi" hidden></button>
       <div class="meta"><span class="state-time"></span><span class="reason"></span><span class="age"></span></div>
@@ -373,6 +375,7 @@
     nb.hidden = !s.night;
     nb.dataset.night = s.night || "";
     nb.title = s.night === "decision" ? t("nightDecisionHint") : s.night === "quota" ? t("nightQuotaHint") : "";
+    G.paintMark(card, s);
     B.paintCard(card, s);
     updateCardDetails(card, s);
     paintFold(card);
@@ -513,6 +516,8 @@
   // Birden çok Claude hesabı (Accounts.cs): her hesap kendi adıyla iki halka. Yer dar olduğu için halka kısa yazılır
   // (kalan + pencere + yenilenmeye kalan süre); yenilenme saati ve hız tahmini üzerine gelince görünür.
   function accountName(a) { return a.label || (a.isDefault ? t("acctPersonal") : a.id.replace(/^\.claude-?/, "") || a.id); }
+  const G = window.PanelAcctGroups({ t, esc, accountName, windowMs: WINDOW_MS, ring: (...a) => miniRing(...a),
+    accounts: () => accountList, mapping: () => projectAccounts });
   // Yardımcı yapay zekâlar (Codex, Gemini; AiQuotas.cs) aynı küçük halkalarla Claude hesaplarının yanında durur.
   const WIN_LABEL = { five_hour: "fiveHour", day: "day", week: "week", month: "month" };
   function renderUsage(u, accounts, aiQuotas) {
@@ -578,12 +583,14 @@
       b.setAttribute("aria-expanded", String(!shut));
     });
   }
-  document.querySelectorAll(".lane-fold").forEach(b => b.addEventListener("click", () => {
-    if (!phone.matches) return;
+  // Hesap gruplarının şeritleri sonradan eklenir: tık belgeden dinlenir.
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".lane-fold");
+    if (!b || !phone.matches) return;
     settings.laneFold = Object.assign({}, settings.laneFold, { [b.dataset.fold]: !settings.laneFold?.[b.dataset.fold] });
     save();
     paintLanes();
-  }));
+  });
   paintLanes();
   // Boşa giden kota (yalnız Codex/Gemini): gün ya da daha uzun pencerede yenilenmeye pencerenin dörtte biri kalmış ve
   // kotanın yarısından fazlası kullanılmamışsa uyarılır; iş o araca verilebilir (kota yenilenince kullanılmayan kısım yanar).
@@ -1705,14 +1712,14 @@
     const box = $("projList");
     box.innerHTML = list.length ? "" : `<p class="muted">${t("noProject")}</p>`;
     const now = Date.now() + serverOffset;
-    list.slice(0, 60).forEach(p => {
+    G.projects(box, list.slice(0, 60), (p) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "proj" + (p.cwd.toLowerCase() === sel ? " active" : "");
       b.innerHTML = `<b>${esc(p.name)}</b><small>${esc(p.cwd)}</small><em>${t("since", dur(now - p.lastUsed))}</em>`;
       b.addEventListener("click", () => { pickCwd(p.cwd); $("fPrompt").focus(); });
       b.addEventListener("dblclick", () => $("fPrompt").focus());
-      box.appendChild(b);
+      return b;
     });
   }
   $("btnNew").addEventListener("click", async () => {

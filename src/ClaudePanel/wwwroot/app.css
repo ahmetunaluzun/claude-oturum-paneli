@@ -1119,7 +1119,7 @@ html.selecting .codex-card { opacity: .5; }
 
 /* ---- Telefon: açılır-kapanır şeritler + tek satır bekleyen kart (0.29.0) ----
    Masaüstünde şerit başlık düğmesi görünmez (display: contents), kart ayrıntı düğmesi yok. */
-.lane-fold { display: contents; }
+.lane-fold { display: contents; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
 .lane-fold .fu-chev, .card-fold { display: none; }
 @media (max-width: 640px) {
   .lane-fold { display: flex; align-items: center; gap: 10px; min-height: 40px; margin: 0; padding: 0 6px 0 0; background: none; border: 0;
@@ -1169,3 +1169,16 @@ html.selecting .codex-card { opacity: .5; }
 .conn-state { flex: 1; }
 label.chk { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 label.chk input { width: auto; }
+
+/* Hesaba göre gruplama (acct-groups.js) */
+#acctGroups { display: flex; flex-direction: column; gap: 18px; }
+.ag { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-2); padding: 14px 16px; }
+.ag-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.ag-head h3 { margin: 0; font-size: 18px; }
+.ag-rings { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-left: auto; }
+.ag-none { margin: 8px 0 0; font-size: 13px; }
+.ag-tools { display: flex; justify-content: flex-end; gap: 6px; }
+.acct-mm { margin: 4px 0 0; font-size: 12px; color: var(--idle); }
+.proj-group { grid-column: 1 / -1; margin: 8px 0 0; font-size: 13px; }
+.proj-group small { color: var(--muted); margin-left: 6px; }
+@media (max-width: 640px) { .ag { padding: 10px; } .ag-rings { margin-left: 0; } .ag-tools #btnResumeAll { display: none; } }

@@ -2,6 +2,10 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.40.0 — yayınlanmadı
+- **Oturumlar hesaba göre gruplanır.** Birden çok Claude hesabı varsa Oturumlar sayfasında her hesabın kendi bloğu olur: başlıkta 5 saatlik ve haftalık kota, altında o hesapta çalışan oturumlar ("Sizi bekliyor" / "Çalışıyor"). Projesinin eşlemesinden farklı hesapta çalışan oturumun kartında "⚠ eşlemesi …" yazar. Yeni oturum penceresindeki proje listesi de hesaba göre başlıklanır. Tek hesapta görünüm değişmez.
+- **Düzeltme: şerit başlıkları koyu temada siyah yazılıyordu.**
+
 ## 0.39.0 — yayınlanmadı
 - **Claude girişi artık terminalsiz.** Ayarlar > Hesaplar > "Giriş yap" `claude auth login`'i gizli süreçte çalıştırır, çıktıdaki giriş adresini yakalar ve hesabın kendi Chrome profilinde açar (kişisel hesap Profile 1, şirket hesabı kendi profili). Tarayıcı bir kod gösterirse kartta açılan kutuya yapıştırılır; "İptal" süreci durdurur. Adres yalnız claude.ai / anthropic.com / claude.com ise açılır, çıktı ve kod loga yazılmaz. Süreç başlamazsa eski yol (terminal) yedek olarak kalır. Aynı altyapı (`LoginFlow.cs`) gh, codex ve wrangler girişleri için kullanılacak.
 - **GitHub, Codex ve Gemini girişi de terminalsiz.** Ayarlar'daki GitHub kartında "GitHub'a giriş yap", İşçiler'de Codex ve Gemini için "Panelden giriş yap" düğmesi var. Giriş gizli süreçte yürür; cihaz kodu panelde gösterilir, adres kişisel Chrome profilinde açılır (yalnız github.com, openai.com/chatgpt.com, google.com adresleri). Gemini'nin yetki kodu panelden yapıştırılır. Çıktı ve kod loga yazılmaz. Terminal komutu yedek olarak durur.

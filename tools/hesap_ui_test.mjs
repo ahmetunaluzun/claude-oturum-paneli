@@ -131,5 +131,34 @@ for (const [w, h, mob, n] of [[1500, 900, false, "genis"], [390, 844, true, "tel
 await ev(`document.getElementById("btnQuotaLater").click()`);
 await sleep(2500);
 check("Şimdi değil: öneri susar (durum yenilense de)", (await hint()).shown, false);
+// Hesaba göre gruplama: her hesap bir blok, başlığında iki kota halkası, altında kendi oturumları
+const groups = () => ev(`[...document.querySelectorAll('#acctGroups .ag')].map(g => ({ name: g.querySelector('h3').textContent,
+  rings: g.querySelectorAll('.ag-rings .ring').length,
+  cards: [...g.querySelectorAll('.card .name')].map(e => e.textContent),
+  marks: [...g.querySelectorAll('.card .acct-mm:not([hidden])')].map(e => e.textContent),
+  counts: [...g.querySelectorAll('.lane .count')].map(e => e.textContent) }))`);
+for (const [w, h, mob, n] of [[1500, 900, false, "genis"], [390, 844, true, "telefon"]]) {
+  await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: mob });
+  await sleep(900);
+  const g = await groups();
+  check(`grup ${n}: iki hesap, varsayılan önde`, g.map(x => x.name), ["Kişisel", "Örnek Şirket A.Ş."]);
+  check(`grup ${n}: her başlıkta iki halka`, g.map(x => x.rings), [2, 2]);
+  check(`grup ${n}: oturum çalıştığı hesabın altında`, g.map(x => x.cards), [["Kisisel Proje"], ["Muhasebe Projesi"]]);
+  check(`grup ${n}: yalnız eşlemesi farklı oturum işaretli`, g.map(x => x.marks), [["⚠ eşlemesi Örnek Şirket A.Ş."], []]);
+  check(`grup ${n}: şerit sayaçları`, g.map(x => x.counts), [["1", "0"], ["1", "0"]]);
+  check(`grup ${n}: eski şeritler gizli, sayfa yana taşmıyor`, await ev(`[[...document.querySelectorAll('#viewSessions > .lane:not(.codex-lane)')].every(l => l.hidden), document.body.scrollWidth <= innerWidth + 1]`), [true, true]);
+  const s5 = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  writeFileSync(`${out}_grup_${n}.png`, Buffer.from(s5.result.data, "base64"));
+}
+await send("Emulation.setDeviceMetricsOverride", { width: 1500, height: 900, deviceScaleFactor: 1, mobile: false });
+check("şerit başlığı yazı rengini sayfadan alır (koyu temada siyah kalmaz)", await ev(`[...document.querySelectorAll('#acctGroups .lane-fold [data-i18n]')].every(e => getComputedStyle(e).color === getComputedStyle(document.body).color)`), true);
+check("toplu düğmeler grupların üstünde ve görünür", await ev(`(() => { const b = document.getElementById("btnBulk"); b.hidden = false; /* terminal oturumunda gizli: yeri ölçülsün */ b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect();
+  return [b.parentElement.id, b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))]; })()`), ["agTools", true]);
+await ev(`document.getElementById("btnNew").click()`);
+await sleep(1500);
+check("proje listesi hesap başlıklarıyla", await ev(`[...document.querySelectorAll('#projList > *')].map(e => e.querySelector('b').textContent)`),
+  ["Kişisel", "Baska Proje", "Örnek Şirket A.Ş.", "Muhasebe Projesi"]);
+const s6 = await send("Page.captureScreenshot", { format: "png" });
+writeFileSync(`${out}_grup_projeler.png`, Buffer.from(s6.result.data, "base64"));
 ws.close();
 process.exit(fail);

@@ -234,9 +234,11 @@ await shot("390_kart_acik");
 await ev(`${KC}.querySelector(".card-fold").click()`);
 await ev(`document.querySelector('.lane-fold[data-fold="idle"]').click()`);
 await ev(`document.querySelector('.lane-fold[data-fold="codex"]').click()`);
-check("390 şerit kapandı: kartlar gizli, sayaç görünür, tercih kalıcı", await ev(`[document.querySelector("#cardsIdle").getBoundingClientRect().height, document.querySelector("#cardsCodex").getBoundingClientRect().height,
-  document.querySelector("#countIdle").getBoundingClientRect().height > 0, document.querySelector('.lane-fold[data-fold="idle"]').getAttribute("aria-expanded"),
-  JSON.parse(localStorage.getItem("panel.settings")).laneFold]`), [0, 0, true, "false", { idle: true, codex: true }]);
+check("390 şerit kapandı: kartlar gizli, sayaç görünür, tercih kalıcı", await ev(`(() => { // iki hesapta şeritler hesap bloklarının içinde: görünen her "Sizi bekliyor" şeridi ölçülür
+  const lanes = [...document.querySelectorAll('.lane[data-lane="idle"]')].filter(l => l.offsetParent);
+  return [lanes.reduce((n, l) => n + l.querySelector(".cards").getBoundingClientRect().height, 0), document.querySelector("#cardsCodex").getBoundingClientRect().height,
+  lanes.length > 0 && lanes.every(l => l.querySelector(".count").getBoundingClientRect().height > 0), document.querySelector('.lane-fold[data-fold="idle"]').getAttribute("aria-expanded"),
+  JSON.parse(localStorage.getItem("panel.settings")).laneFold]; })()`), [0, 0, true, "false", { idle: true, codex: true }]);
 await ev(`window.scrollTo(0, 0); document.body.scrollTop = 0`);
 await shot("390_serit_kapali");
 await ev(`document.querySelector('.lane-fold[data-fold="idle"]').click(); document.querySelector('.lane-fold[data-fold="codex"]').click()`);

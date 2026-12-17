@@ -1,0 +1,90 @@
+// Hesaba göre gruplama (birden çok Claude hesabı): her hesap bir blok; başlıkta 5 saatlik + haftalık kota, altında o
+// hesapta çalışan oturumların "Sizi bekliyor" / "Çalışıyor" şeritleri. Tek hesapta panel eski düzeninde kalır.
+window.PanelAcctGroups = ({ t, esc, accounts, mapping, accountName, ring, windowMs }) => {
+  const $ = (id) => document.getElementById(id);
+  const active = () => accounts().length > 1;
+  const byId = (id) => accounts().find(a => a.id === id);
+  const fallback = () => accounts().find(a => a.isDefault)?.id || accounts()[0]?.id;
+  // Klasörün eşli hesabı (ProjectAccounts.cs ile aynı kural): en uzun eşleşen üst klasör; kayıt yoksa varsayılan.
+  function mapped(path) {
+    const p = String(path || "").toLowerCase().replace(/[\\/]+$/, ""), m = mapping();
+    let best = "";
+    for (const k of Object.keys(m))
+      if ((p === k || p.startsWith(k + "\\") || p.startsWith(k + "/")) && byId(m[k]) && k.length > best.length) best = k;
+    return best ? m[best] : fallback();
+  }
+  // Oturum gerçekte çalıştığı hesabın altında durur; hesabı bilinmiyorsa projenin eşlemesine bakılır.
+  const acctOf = (s) => byId(s.account) ? s.account : mapped(s.rootPath || s.cwd);
+  // Eşlemesinden farklı hesapta çalışan oturum (ör. eşleme değişmeden önce açılmış): kartta küçük işaret.
+  function paintMark(card, s) {
+    const el = card.querySelector(".acct-mm");
+    const want = active() && byId(s.account) ? byId(mapped(s.rootPath || s.cwd)) : null;
+    const off = !!want && want.id !== s.account;
+    el.hidden = !off;
+    el.textContent = off ? t("acctMismatch", accountName(want)) : "";
+    el.title = off ? t("acctMismatchHint", accountName(want), accountName(byId(s.account))) : "";
+  }
+
+  function lane(name, key) {
+    return `<section class="lane" data-lane="${name}"><h2><button type="button" class="lane-fold" data-fold="${name}"><span class="dot ${name}"></span><span data-i18n="${key}"></span><span class="count">0</span><i class="fu-chev" aria-hidden="true"></i></button></h2><p class="ag-none muted" data-i18n="acctNone"></p><div class="cards"></div></section>`;
+  }
+  function group(box, a) {
+    let g = box.querySelector(`.ag[data-acct="${CSS.escape(a.id)}"]`);
+    if (!g) {
+      g = document.createElement("section");
+      g.className = "ag";
+      g.dataset.acct = a.id;
+      g.innerHTML = `<header class="ag-head"><h3></h3><div class="ag-rings"></div></header>${lane("idle", "laneIdle")}${lane("busy", "laneBusy")}`;
+      box.appendChild(g);
+    }
+    return g;
+  }
+  // Toplu düğmeler (hepsini sürdür, toplu işlem) tüm hesaplara aittir: gruplu görünümde blokların üstüne taşınır.
+  function moveTools(grouped) {
+    const to = grouped ? $("agTools") : document.querySelector('#viewSessions > .lane[data-lane="idle"] h2');
+    for (const id of ["btnResumeAll", "btnBulk"]) if ($(id).parentElement !== to) to.appendChild($(id));
+  }
+  function render(idle, busy, sync, total) {
+    const on = active() && total > 0, box = $("acctGroups");
+    box.hidden = !on;
+    $("agTools").hidden = !on;
+    moveTools(on);
+    if (!on) return false;
+    for (const g of [...box.children]) if (!byId(g.dataset.acct)) g.remove();
+    for (const a of accounts()) {
+      const g = group(box, a);
+      g.querySelector("h3").textContent = accountName(a);
+      const u = a.usage || {};
+      const html = ring(t("week"), u.seven_day, windowMs.seven_day) + ring(t("fiveHour"), u.five_hour, windowMs.five_hour);
+      const rings = g.querySelector(".ag-rings");
+      if (rings.dataset.sig !== html) {
+        rings.dataset.sig = html;
+        rings.innerHTML = html;
+        rings.querySelectorAll(".ring").forEach(r => r.querySelector(".fg").style.strokeDasharray = `${r.dataset.p} 100`);
+      }
+      for (const el of g.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
+      for (const [name, list] of [["idle", idle], ["busy", busy]]) {
+        const l = g.querySelector(`.lane[data-lane="${name}"]`), mine = list.filter(s => acctOf(s) === a.id);
+        l.querySelector(".count").textContent = mine.length;
+        l.querySelector(".ag-none").hidden = mine.length > 0;
+        sync(l.querySelector(".cards"), mine);
+      }
+    }
+    return true;
+  }
+  // Yeni oturum penceresindeki proje listesi: eşlemeye göre başlıklar.
+  function projects(box, list, button) {
+    if (!active()) { list.forEach(p => box.appendChild(button(p))); return; }
+    const pct = (w) => w && w.used != null ? t("pct", Math.round(Math.max(0, 100 - w.used))) : "—";
+    for (const a of accounts()) {
+      const mine = list.filter(p => mapped(p.cwd) === a.id);
+      if (!mine.length) continue;
+      const h = document.createElement("p");
+      h.className = "proj-group";
+      h.innerHTML = `<b>${esc(accountName(a))}</b> <small>${esc(t("fiveHour"))} ${esc(pct(a.usage?.five_hour))} · ${esc(t("week"))} ${esc(pct(a.usage?.seven_day))}</small>`;
+      box.appendChild(h);
+      mine.forEach(p => box.appendChild(button(p)));
+    }
+  }
+  return { render, paintMark, projects };
+};
