@@ -91,6 +91,7 @@ Bilgisayarda açık olan tüm Claude Code oturumlarını tek ekranda gösteren k
 ### Telefondan erişim
 
 - **Telefondan erişim** (isteğe bağlı, varsayılan kapalı): iPhone/Android'den panel, Tailscale'in şifreli özel ağı üzerinden; internete port açılmaz, her telefon kare kodla eşleştirilir. Kurulum panelde Ayarlar → Telefondan erişim → **Nasıl kurulur?**
+- **Telefonda önizleme** (0.47.0): konuşmadaki html, görsel, pdf, ses ve video dosyası dokununca yeni sekmede, korumalı (sandbox) açılır; adres 2 saat geçerli bir bilet taşır. Seçim sayfası seçimi `_kaydet` adresine gönderirse sayfanın klasöründe `secim/` altına kaydedilir. Test: `bash tools/onizleme_test.sh`.
 - **Telefondan dosya indirme** (0.25.0): konuşmada geçen dosya yolu telefonda bağlantı olur, dokununca dosya iner. Yalnız `C:\AI Projeleri` (Mac'te `~/AI Projeleri`) altındaki dosyalar, en çok 100 MB; parola/anahtar taşıyabilen dosyalar (`.env`, `Test-Kimlik`, `.pem`, `settings.local.json` …) verilmez.
 - **Telefondan bilgisayarın masaüstüne bağlanma** (panelin parçası değil, aynı Tailscale bağlantısıyla): Windows'ta Uzak Masaüstü + Windows App, Mac'te Ekran Paylaşma + VNC uygulaması. Görselli adımlar: [docs/uzak-masaustu.md](docs/uzak-masaustu.md).
 

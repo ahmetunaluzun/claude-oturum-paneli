@@ -2,6 +2,12 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.47.0 — 2026-12-17
+
+- Telefonda önizleme: konuşmada geçen html, görsel, pdf, ses ve video dosyası dokununca yeni sekmede açılır (öbür dosyalar eskisi gibi iner). Tasarım ve seçim sayfaları telefondan görülür; sayfanın yanındaki görseller ve sesler de yüklenir.
+- Seçim sayfası telefondan seçimi doğrudan projeye kaydeder: sayfa `_kaydet` adresine JSON gönderir, dosya sayfanın klasöründe `secim/` altına yazılır.
+- Güvenlik: adres kısa ömürlü (2 saat) ve tahmin edilemez bir bilet taşır; sayfa korumalı (sandbox) açılır, panelin anahtarına ve çerezine erişemez. Biletle yalnız o klasör, yalnız sayfa ve medya türleri verilir; gizli dosya süzgeci aynı. Test: `bash tools/onizleme_test.sh` (23 denetim).
+
 ## 0.46.0 — 2026-12-17
 
 - Telefonda alt menü sıkışıyordu: "Oturumlar" sol kenarda kesiliyor, adlar iki satıra iniyordu. Artık simge üstte, kısa ad altta ("Geçmiş", "Skill"), sayı rozeti simgenin köşesinde. Tablet ve masaüstü değişmedi.

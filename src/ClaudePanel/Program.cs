@@ -331,6 +331,17 @@ app.MapPost("/api/files/download", async (HttpContext ctx) =>
         "application/octet-stream", Path.GetFileName(p));
 });
 
+// Telefon: html/görsel/pdf/ses dosyasını yeni sekmede aç — kısa ömürlü bilet adresi döner (Preview.cs).
+app.MapPost("/api/files/preview", async (HttpContext ctx) =>
+{
+    if (!Authorized(ctx)) return Results.StatusCode(403);
+    var body = await ctx.Request.ReadFromJsonAsync<PathRequest>();
+    if (body?.Path is not { } req || Preview.Open(req) is not { } url) return Results.NotFound();
+    RemoteLog.Info($"Önizleme açıldı ({(IsLocal(ctx) ? "yerel" : "telefon")}): {req}");
+    return Results.Json(new { url });
+});
+Preview.Map(app);
+
 app.MapPost("/api/sessions", async (HttpContext ctx, ProjectGuard guard) =>
 {
     if (!Authorized(ctx)) return Results.StatusCode(403);
@@ -788,7 +799,8 @@ static class Remote
         "/api/hub/key", "/api/hub/chrome-profile" // dış servis anahtarı bağlama/kaldırma, anahtar sayfası açma: yalnız bilgisayardan
     ];
 
-    public static bool IsPublic(string path) => Public.Contains(path);
+    // Önizleme yolu bilet taşır (Preview.cs); çerez istemez, sandbox sayfanın alt kaynakları çerezsiz gelir.
+    public static bool IsPublic(string path) => Public.Contains(path) || path.StartsWith(Preview.Prefix, StringComparison.Ordinal);
 
     /// <summary>
     /// Cihaz çerezi. Lax: Android'de ana ekrana yüklenen uygulama ve başka uygulamadan açılan bağlantı sayfayı "dışarıdan"

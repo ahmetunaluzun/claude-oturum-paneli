@@ -1184,7 +1184,7 @@
       a.className = "path-link";
       a.href = "#";
       a.dataset.path = tail.nodeValue;
-      a.title = t(REMOTE ? "downloadPath" : "revealPath");
+      a.title = t(!REMOTE ? "revealPath" : PREVIEW_RE.test(a.dataset.path) ? "previewPath" : "downloadPath");
       tail.replaceWith(a);
       a.appendChild(tail);
     }
@@ -1193,10 +1193,22 @@
     const a = e.target.closest("a.path-link");
     if (!a) return;
     e.preventDefault();
-    if (REMOTE) return downloadPath(a);
+    if (REMOTE) return PREVIEW_RE.test(a.dataset.path) ? previewPath(a) : downloadPath(a);
     const res = await fetch("/api/reveal", { method: "POST", headers: { "X-Panel-Token": TOKEN, "Content-Type": "application/json" }, body: JSON.stringify({ path: a.dataset.path }) });
     if (!res.ok) toast(t("pathMissing"), "warn");
   });
+  // Telefonda html/görsel/pdf/ses yeni sekmede açılır (Preview.cs): sekme dokunuşla hemen açılır (açılır pencere engeli),
+  // bilet adresi gelince oraya gider. Sayfa kendi kökeninde değil, korumalı (sandbox) çalışır.
+  const PREVIEW_RE = /\.(html?|png|jpe?g|gif|webp|svg|pdf|mp3|wav|ogg|m4a|mp4|webm)$/i;
+  async function previewPath(a) {
+    const w = window.open("about:blank", "_blank");
+    try {
+      const res = await fetch("/api/files/preview", { method: "POST", headers: { "X-Panel-Token": TOKEN, "Content-Type": "application/json" }, body: JSON.stringify({ path: a.dataset.path }) });
+      if (!res.ok) throw new Error(String(res.status));
+      const { url } = await res.json();
+      if (w) { w.opener = null; w.location.href = url; } else location.href = url;
+    } catch { if (w) w.close(); toast(t("pathMissing"), "warn"); }
+  }
   // Telefonda dosyayı indir: belirteç başlıkta gider, yanıt blob olarak kaydedilir. Sürerken ikinci dokunuş yok sayılır.
   async function downloadPath(a) {
     if (a.dataset.busy) return;
