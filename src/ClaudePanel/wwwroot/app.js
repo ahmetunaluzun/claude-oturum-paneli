@@ -346,12 +346,13 @@
     el.className = "card";
     el.tabIndex = 0;
     el.innerHTML = `
-      <div class="card-top"><span class="status-dot"></span><span class="sel-box" aria-hidden="true"></span><h3 class="name"></h3><span class="acc-pill" hidden></span><span class="model-slot"></span><span class="badge night-badge" hidden></span><span class="badge kind-badge"></span><button type="button" class="card-fold"><i class="fu-chev" aria-hidden="true"></i></button></div>
+      <div class="card-top"><span class="sel-box" aria-hidden="true"></span><span class="pav" aria-hidden="true"><b></b><span class="status-dot"></span></span><div class="ttl"><span class="card-proj"></span><h3 class="name"></h3></div><button type="button" class="card-fold"><i class="fu-chev" aria-hidden="true"></i></button></div>
       <p class="path"></p>
       <p class="acct-mm" hidden></p>
       <p class="abj-chip" hidden></p>
       <button type="button" class="proj-multi" hidden></button>
       <div class="meta"><span class="state-time"></span><span class="reason"></span><span class="age"></span></div>
+      <div class="tags"><span class="acc-pill" hidden></span><span class="badge kind-badge"></span><span class="model-slot"></span><span class="badge night-badge" hidden></span></div>
       <div class="perm-box" hidden></div>
       <p class="last" hidden></p>
       <p class="tool" hidden></p>
@@ -396,6 +397,24 @@
     return el;
   }
 
+  // Kart başlığı: proje (klasör) adı + adından sabit renk üretilen baş harf kutusu; oturum başlığı ikinci satırda.
+  function projectName(s) {
+    return (s.rootPath || s.cwd || "").replace(/[\\/]+$/, "").split(/[\\/]/).pop() || s.name || "";
+  }
+  function paintProject(card, s) {
+    const p = projectName(s);
+    const pr = card.querySelector(".card-proj");
+    pr.textContent = p;
+    pr.title = s.cwd || "";
+    let h = 0;
+    for (const c of p.toLocaleLowerCase("tr")) h = (h * 31 + c.charCodeAt(0)) % 360;
+    const av = card.querySelector(".pav");
+    av.style.setProperty("--ph", h);
+    av.firstChild.textContent = (p.match(/[\p{L}\p{N}]/u)?.[0] || "?").toLocaleUpperCase("tr");
+    // Oturum adı proje adıyla aynıysa ikinci satır boş kalır.
+    card.querySelector(".name").classList.toggle("same", (s.name || "").trim().toLocaleLowerCase("tr") === p.toLocaleLowerCase("tr"));
+  }
+
   function updateCard(card, s) {
     card.dataset.lane = s.lane;
     card.dataset.need = needOf(s);
@@ -405,6 +424,7 @@
     card.dataset.since = s.since;
     card.dataset.started = s.started;
     card.querySelector(".name").textContent = s.name;
+    paintProject(card, s);
     card.querySelector(".path").textContent = s.cwd;
     card.querySelector(".path").title = s.cwd;
     const badge = card.querySelector(".kind-badge");
@@ -412,6 +432,8 @@
     badge.textContent = kindLabel(s);
     badge.hidden = !badge.textContent;
     badge.dataset.kind = s.kind;
+    // Hesap adı tür rozetinde zaten yazıyorsa ayrıca gösterilmez.
+    if (pill.textContent && badge.textContent.split(" · ").includes(pill.textContent)) pill.hidden = true;
     // Aynı projede (git kökü) iç içe klasörde birden çok oturum: çakışma riski kartta görünür.
     const same = s.root ? items.filter(x => x.status !== "ended" && window.PanelSameWork(x, s)).length : 1;
     const pm = card.querySelector(".proj-multi");

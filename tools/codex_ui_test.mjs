@@ -222,9 +222,9 @@ await ev(`window.__crowd = false`);
 const KC = `document.querySelector('.card[data-lane="idle"]:not(.codex-card)')`;
 await until(`!!${KC}`, 8000);
 await ev(`${KC}.scrollIntoView({ block: "center" })`);
-check("390 bekleyen kart: tek satır (≤ 72 px), ad + süre + ana düğme görünür, konuşma düğmesi/yol/son mesaj gizli", await ev(`(() => { const c = ${KC}, r = c.getBoundingClientRect();
+check("390 bekleyen kart: tek satır (≤ 72 px), proje adı + süre + ana düğme görünür, konuşma düğmesi/yol/son mesaj gizli", await ev(`(() => { const c = ${KC}, r = c.getBoundingClientRect();
   const shown = (s) => { const e = c.querySelector(s); return !!e && !e.hidden && e.getBoundingClientRect().height > 0; };
-  return [r.height <= 72, shown(".name"), shown(".state-time"), shown(".card-actions .btn.primary, .card-actions .btn"), shown(".card-fold"), shown(".conv-btn"), shown(".last"), shown(".ctx")]; })()`),
+  return [r.height <= 72, shown(".card-proj"), shown(".state-time"), shown(".card-actions .btn.primary, .card-actions .btn"), shown(".card-fold"), shown(".conv-btn"), shown(".last"), shown(".ctx")]; })()`),
   [true, true, true, true, true, false, false, false]);
 await shot("390_kart_tek_satir");
 await ev(`${KC}.querySelector(".card-fold").click()`);

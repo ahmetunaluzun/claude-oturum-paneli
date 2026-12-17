@@ -24,6 +24,10 @@ public static class AiQuotas
             if (CodexLockUntil(Path.Combine(Handoff.DataDir, "codex-limit.json"), DateTimeOffset.Now) is { } until) w = ApplyLock(w, until);
             if (w.Count > 0) list.Add(new("codex", q.PlanType is { Length: > 0 } p ? $"Codex {char.ToUpperInvariant(p[0])}{p[1..]}" : "Codex", null, w));
         }
+        // Kota kilitliyken Codex kullanılmaz; son 14 günde oturum kalmayınca kayıt da düşer ve Codex üst şeritten kayboluyordu.
+        // Kilit sürdükçe Codex "dolu · açılış <tarih>" olarak görünür.
+        else if (CodexSessions.Installed && CodexLockUntil(Path.Combine(Handoff.DataDir, "codex-limit.json"), DateTimeOffset.Now) is { } until)
+            list.Add(new("codex", "Codex", null, ApplyLock([new Window("month", 100, null, 30 * 86_400_000L)], until)));
         if (Workers.Gemini().Quota is { Count: > 0 } g)
         {
             // İki model grubu da kullanıldıysa pencere başına en az kalan gösterilir (halka sayısı Claude hesaplarıyla aynı kalır).
