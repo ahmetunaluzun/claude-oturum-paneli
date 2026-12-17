@@ -2,6 +2,11 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.46.0 — 2026-12-17
+
+- Telefonda alt menü sıkışıyordu: "Oturumlar" sol kenarda kesiliyor, adlar iki satıra iniyordu. Artık simge üstte, kısa ad altta ("Geçmiş", "Skill"), sayı rozeti simgenin köşesinde. Tablet ve masaüstü değişmedi.
+- Telefonda bekleyen kartta oturum konusu küçülmüyordu: açma okunun ve "Devam et"in altına taşıyor, proje adı üç harfe iniyordu. Önce konu küçülür, proje adı korunur. S25 genişliğinde (384 px) denendi.
+
 ## 0.45.0 — 2026-12-17
 
 - Telefonda klavye yazma kutusunu örtüyordu: konuşma ekranı görünür alana (visualViewport) sığar, yazarken yol, oturum düğmeleri, model satırı ve MCP satırları gizlenir. A30'da gerçek klavyeyle denendi.

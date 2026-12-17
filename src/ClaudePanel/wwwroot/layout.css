@@ -187,3 +187,23 @@
   .card:not(.codex-card)[data-lane="idle"]:not(.open) .card-proj { flex: 0 1 auto; min-width: 3em; }
   .card:not(.codex-card)[data-lane="idle"]:not(.open) .pav { width: 24px; height: 24px; font-size: 12px; border-radius: 7px; }
 }
+/* 0.46.0: telefonda kapalı bekleyen kart / liste satırı. #viewSessions'lı "flex: none" kuralı (yukarıda) id yüzünden kazanıyordu:
+   oturum başlığı küçülmüyor, açma okunun ve "Devam et"in altına taşıyor, proje adı üç harfe iniyordu (S25, 17.12.2026).
+   Önce oturum başlığı küçülür, proje adı korunur. */
+#viewSessions.list-view .card:not(.codex-card):not(.open) .ttl > .name { flex: 0 4 auto; }
+@media (max-width: 640px) {
+  #viewSessions .card:not(.codex-card)[data-lane="idle"]:not(.open) .ttl > .name { flex: 0 4 auto; }
+}
+
+/* 0.46.0: telefonda alt menü. Beş sekme 384 px'e yazıyla sığmıyordu: "Oturumlar" sol kenarda kesiliyor, adlar iki satıra iniyordu
+   (S25, 17.12.2026). Simge üstte, kısa ad altta, sayı rozeti simgenin köşesinde. */
+.nl-k { display: none; }
+@media (max-width: 640px) {
+  .tabs { padding: 4px 4px max(4px, env(safe-area-inset-bottom)); }
+  .tabs button { flex-direction: column; gap: 3px; font-size: 11px; min-height: 52px; padding: 4px 2px; position: relative; white-space: nowrap; line-height: 1.1; }
+  .tabs button .ni { display: block !important; width: 22px; height: 22px; }
+  .tabs button > span[data-i18n] { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .tabs button .nl-u { display: none; }
+  .tabs button .nl-k { display: block; }
+  .tabs button .pill { position: absolute; top: 2px; left: calc(50% + 6px); font-size: 10px; padding: 0 5px; line-height: 16px; min-width: 16px; }
+}
