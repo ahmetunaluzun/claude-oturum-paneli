@@ -58,7 +58,8 @@ const shot = async (name) => {
 };
 const card = (name) => `[...document.querySelectorAll(".card")].find(c => c.querySelector(".name").textContent === ${JSON.stringify(name)})`;
 const info = (name) => ev(`(() => { const c = ${card(name)}; if (!c) return null;
-  return { lane: c.closest(".lane")?.dataset.lane, badge: c.querySelector(".kind-badge").textContent,
+  // 0.42.0: soru/yetki bekleyen kart "Senden bir şey bekleyenler" bölümünde (lane "ask")
+  return { lane: c.closest("#focusLane") ? "ask" : c.closest(".lane")?.dataset.lane, badge: c.querySelector(".kind-badge").textContent,
     reason: c.querySelector(".reason").textContent, primary: c.querySelector(".card-actions .btn:not(.more)")?.textContent ?? null }; })()`);
 
 await load("tr", false);
@@ -66,8 +67,8 @@ check("3 kart", await ev(`document.querySelectorAll(".card").length`), 3);
 check("masaüstü uygulaması kartı", await info("Masaustu Projesi"),
   { lane: "idle", badge: "Masaüstü uygulaması · İş", reason: "", primary: "Uygulamaya git" });
 check("VS Code kartı", await info("Kod Projesi"), { lane: "idle", badge: "VS Code · Masaüstü 2", reason: "", primary: "Panele al" });
-check("soru bekleyen kart bekleyenlerde", await info("Soru Projesi"),
-  { lane: "idle", badge: "Terminal", reason: "cevap bekliyor", primary: "Sekmeye git" });
+check("soru bekleyen kart «Senden bir şey bekleyenler» bölümünde", await info("Soru Projesi"),
+  { lane: "ask", badge: "Terminal", reason: "cevap bekliyor", primary: "Sekmeye git" });
 
 // ⋯ menüleri
 const menuOf = async (name) => {

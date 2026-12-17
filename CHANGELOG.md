@@ -2,6 +2,16 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.42.0 — 2026-12-17
+- **Yeni düzen: sol menü.** Sayfalar sol sütunda; « düğmesi (ya da Ctrl B) menüyü yalnız simgelere daraltır, tercih hatırlanır. Tercih yokken 1000 px'ten dar pencerede menü dar açılır. Üstte etkin sayfanın adı, arama ve Yeni oturum. Telefonda alt sekme çubuğu aynen kalır.
+- **Senden bir şey bekleyenler.** Yetki isteyen ya da sorunuza cevap bekleyen oturumlar, hangi hesapta olursa olsun en üstte ayrı bölümde toplanır (önce yetki). Yetki bekleyen kart mor, soru bekleyen turuncu şeritle işaretlenir; hesap grubunun başlığında da "1 yetki · 2 soru" yazar.
+- **Durum süzgeci.** Araç çubuğunda Tümü / Yetki / Soru / Bekliyor / Çalışıyor düğmeleri sayılarıyla; tıklayınca yalnız o durumdakiler görünür.
+- **Kotalar yerinde.** Birden çok hesapta 5 saatlik ve haftalık kota halka yerine çubuk olarak hesabın kendi başlığında. Üstte "Yardımcı yapay zekâ" alanında Gemini ve Codex (tek hesapta Claude da) kalan yüzde ve yenilenme süresiyle; kotası dolan araç kırmızı "dolu" ve açılış saatiyle görünür.
+- **Toplu hesap değiştirme.** Seç ▾ ile seçilen oturumlar seçim çubuğundaki "→ … hesabına geçir" ile tek onayla öbür hesaba taşınır; konuşma kaybolmaz. Çalışan oturumlar atlanır ve bildirilir.
+- **Kompakt kart ızgarası varsayılan.** Kartlar ekran genişliğine göre yan yana 2–4 sıra; ⌄ ayrıntıyı açar. "Liste" düğmesi tek satırlık listeye geçer.
+- **Daha hafif.** Masaüstünde arka plan animasyonu, kart bulanıklığı ve üzerine gelince kayma efekti kapalı.
+- Testler: `tools/hesap_ui_test.sh` (çubuk kota, toplu hesap, menü daraltma, 900 px), `tools/codex_ui_test.sh` ve `tools/oturum_yuzey_test.sh` yeni düzene güncellendi.
+
 ## 0.41.0 — yayınlanmadı
 - **Oturumlar açılır-kapanır liste.** Kaydırmadan bakılsın diye her oturum varsayılan olarak tek satır: ad, hesap rozeti, klasör, durum ve ana düğme. Satırın başındaki ⌄ ayrıntıyı açar. Şerit başlığının sağındaki "Kart" düğmesi eski geniş kart görünümüne geçer, seçim hatırlanır (telefonda görünüm zaten dar olduğu için düğme gizli).
 - **Hesap blokları ve şeritler katlanır.** Hesap başlığına tıklayınca blok kapanır, başlıkta "1 bekliyor · 2 çalışıyor" özeti kalır. "Sizi bekliyor" / "Çalışıyor" şeritleri masaüstünde de katlanır. Katlama durumu yenilemede ve yeniden açılışta korunur. Boş şerit gösterilmez; hesapta hiç oturum yoksa tek satır "oturum yok" yazar.

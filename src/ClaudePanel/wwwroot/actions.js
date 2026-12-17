@@ -197,7 +197,10 @@ window.PanelActions = function (d) {
   // Her canlı oturum seçilebilir; her toplu işlem yalnız uygulanabildiği oturumlara gider.
   const selectable = s => !!s && s.status !== "ended";
   const canAdopt = s => !!s && s.kind === "terminal" && s.lane === "idle" && s.waiting == null && !REMOTE;
-  const applies = (kind, s) => kind === "adopt" ? canAdopt(s) : isPanel(s);
+  // "acct:<id>": seçilen oturumu o hesaba geçir (yalnız boştaki panel oturumu ya da panele alınabilen terminal oturumu;
+  // çalışan oturumu sunucu "busy" diye geri çevirir, toplu işlemde atlanır).
+  const switchable = (s, id) => !!s?.account && s.account !== id && ((isPanel(s) && s.lane === "idle" && !s.task) || canAdopt(s));
+  const applies = (kind, s) => kind.startsWith("acct:") ? switchable(s, kind.slice(5)) : kind === "adopt" ? canAdopt(s) : isPanel(s);
   function setSelecting(on) {
     selecting = on;
     if (!on) selected.clear();
@@ -226,15 +229,18 @@ window.PanelActions = function (d) {
     const list = all.filter(s => applies(kind, s));
     if (!list.length) return;
     if (kind === "adopt" && !await confirmBox({ title: t("adoptManyTitle", list.length), text: t("adoptConfirmMany"), list: list.map(s => s.name), okText: t("adopt") })) return;
+    const acc = kind.startsWith("acct:") ? (d.accounts?.() || []).find(a => a.id === kind.slice(5)) : null;
+    if (kind.startsWith("acct:") && (!acc || !await confirmBox({ title: t("bulkSwitchTitle", list.length, acc.name), text: t("bulkSwitchText", acc.name), list: list.map(s => s.name), okText: t("switchOk") }))) return;
     let ok = 0;
     for (const s of list) {
-      const r = kind === "adopt" ? await api(`/api/adopt/${s.pid}`)
+      const r = acc ? await api("/api/switch-account", isPanel(s) ? { key: s.key, account: acc.id } : { pid: s.pid, account: acc.id }).catch(() => ({ ok: false }))
+        : kind === "adopt" ? await api(`/api/adopt/${s.pid}`)
         : kind === "resume" ? await (s.lane === "busy" ? later(s) : resume(s))
         : await wrap(s, kind === "close");
       if (r.ok) ok++;
     }
     const skipped = all.length - list.length;
-    toast(t("bulkDone", ok, list.length) + (skipped ? " · " + t(kind === "adopt" ? "bulkSkippedAdopt" : "bulkSkipped", skipped) : ""),
+    toast(t("bulkDone", ok, list.length) + (skipped ? " · " + t(kind.startsWith("acct:") ? "bulkSkippedAcct" : kind === "adopt" ? "bulkSkippedAdopt" : "bulkSkipped", skipped) : ""),
       ok === list.length && !skipped ? undefined : "warn");
     setSelecting(false);
   }
@@ -245,6 +251,20 @@ window.PanelActions = function (d) {
     document.documentElement.classList.toggle("selecting", selecting);
     document.getElementById("bulkCount").textContent = t("bulkCount", selected.size);
     const sel = chosen();
+    // Hesaba geçir düğmeleri (birden çok Claude hesabı varsa): hesap listesi değişince yeniden kurulur.
+    const accs = d.accounts?.() || [], holder = document.getElementById("bulkAcct");
+    const sig = accs.map(a => a.id + "=" + a.name).join("|") + "|" + t("bulkSwitchTo", "");
+    if (holder.dataset.sig !== sig) {
+      holder.dataset.sig = sig;
+      holder.replaceChildren(...(accs.length > 1 ? accs : []).map(a => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn small";
+        b.dataset.bulk = "acct:" + a.id;
+        b.textContent = "→ " + t("bulkSwitchTo", a.name);
+        return b;
+      }));
+    }
     bar.querySelectorAll("button[data-bulk]").forEach(b => {
       const n = sel.filter(s => applies(b.dataset.bulk, s)).length;
       b.disabled = !n;

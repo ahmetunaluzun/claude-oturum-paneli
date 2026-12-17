@@ -39,6 +39,15 @@ const measure = `(() => {
     // Her hesapta ilk halka haftalık (kapalı özet çoğunlukla haftalığı gösterir)
     firstLabel: [...box.querySelectorAll(".acct")].map(a => a.querySelector(".ring small")?.textContent) };
 })()`;
+// 0.42.0 masaüstü: hesap kotası grup başlığında çubuk (.qb); üst çubuk (#usage) yalnız telefonda.
+const measureBars = `(() => {
+  const bars = [...document.querySelectorAll("#acctGroups .ag-rings .qb")];
+  const seen = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right <= innerWidth + 1 && e.contains(document.elementFromPoint(r.left + Math.min(10, r.width / 2), r.top + r.height / 2)); };
+  return { bars: bars.length, visible: bars.filter(seen).length, crit: document.querySelectorAll("#acctGroups .qb.crit").length,
+    resetIn: [...document.querySelectorAll("#acctGroups .qb .reset-in")].filter(e => /\d/.test(e.textContent) && seen(e)).length,
+    usageHidden: getComputedStyle(document.getElementById("usage")).display === "none",
+    overflow: document.body.scrollWidth > innerWidth + 1, title: bars[0]?.title || "" };
+})()`;
 async function shot(w, h, mobile, name) {
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile });
   await sleep(900);
@@ -56,6 +65,18 @@ for (const light of [false, true]) {
   await sleep(3500);
   const theme = light ? "acik" : "koyu";
   for (const [w, h, mob, n] of [[1500, 900, false, "genis"], [1100, 900, false, "dar"], [390, 844, true, "telefon"]]) {
+    if (!mob) {
+      await shot(w, h, mob, `${theme}_${n}`);
+      const b = await ev(measureBars);
+      check(`${theme} ${n}: 4 kota çubuğu hesap başlıklarında, hepsi görünür`, [b.bars, b.visible], [4, 4]);
+      check(`${theme} ${n}: üstteki eski kota gizli, sayfa yana taşmıyor`, [b.usageHidden, b.overflow], [true, false]);
+      check(`${theme} ${n}: 4 çubukta yenilenme süresi görünür`, b.resetIn, 4);
+      if (n === "genis") {
+        check(`${theme}: kişisel haftalık %1 kırmızı`, b.crit, 1);
+        check(`${theme}: çubuğun ipucunda yenilenme saati`, b.title.includes("Yenilenme:"), true);
+      }
+      continue;
+    }
     const m = await shot(w, h, mob, `${theme}_${n}`);
     check(`${theme} ${n}: iki hesap adıyla`, [m.multi, m.names], [true, ["Kişisel", "Örnek Şirket A.Ş."]]);
     check(`${theme} ${n}: 4 halka, hepsi görünür`, [m.rings, m.visible], [4, 4]);
@@ -133,7 +154,7 @@ await sleep(2500);
 check("Şimdi değil: öneri susar (durum yenilense de)", (await hint()).shown, false);
 // Hesaba göre gruplama: her hesap bir blok, başlığında iki kota halkası, altında kendi oturumları
 const groups = () => ev(`[...document.querySelectorAll('#acctGroups .ag')].map(g => ({ name: g.querySelector('h3').textContent,
-  rings: g.querySelectorAll('.ag-rings .ring').length,
+  rings: g.querySelectorAll('.ag-rings .qb').length,
   cards: [...g.querySelectorAll('.card .name')].map(e => e.textContent),
   marks: [...g.querySelectorAll('.card .acct-mm:not([hidden])')].map(e => e.textContent),
   counts: [...g.querySelectorAll('.lane .count')].map(e => e.textContent) }))`);
@@ -142,7 +163,7 @@ for (const [w, h, mob, n] of [[1500, 900, false, "genis"], [390, 844, true, "tel
   await sleep(900);
   const g = await groups();
   check(`grup ${n}: iki hesap, varsayılan önde`, g.map(x => x.name), ["Kişisel", "Örnek Şirket A.Ş."]);
-  check(`grup ${n}: her başlıkta iki halka`, g.map(x => x.rings), [2, 2]);
+  check(`grup ${n}: her başlıkta iki kota çubuğu`, g.map(x => x.rings), [2, 2]);
   check(`grup ${n}: oturum çalıştığı hesabın altında`, g.map(x => x.cards), [["Kisisel Proje"], ["Muhasebe Projesi"]]);
   check(`grup ${n}: yalnız eşlemesi farklı oturum işaretli`, g.map(x => x.marks), [["⚠ eşlemesi Örnek Şirket A.Ş."], []]);
   check(`grup ${n}: şerit sayaçları`, g.map(x => x.counts), [["1", "0"], ["1", "0"]]);
@@ -157,7 +178,8 @@ check("toplu düğmeler grupların üstünde ve görünür", await ev(`(() => { 
 // 0.41.0 açılır-kapanır liste: tek satırlık satırlar, hesap bloğu ve şerit masaüstünde katlanır, Kart/Liste geçişi saklanır.
 await ev(`scrollTo(0, 0)`);
 const cardH = () => ev(`Math.round(document.querySelector('#acctGroups .card').getBoundingClientRect().height)`);
-check("liste görünümü varsayılan, satır tek satır (< 70 px)", await ev(`document.getElementById("viewSessions").classList.contains("list-view")`) && (await cardH()) < 70, true);
+const compactH = await cardH();
+check("0.42.0: kompakt kart ızgarası varsayılan (kart < 160 px)", [await ev(`document.getElementById("viewSessions").classList.contains("list-view")`), compactH < 160], [false, true]);
 const fold = (sel) => ev(`document.querySelector(${JSON.stringify(sel)}).click()`);
 const ag0 = `#acctGroups .ag:first-child`;
 await fold(`${ag0} .ag-fold`); await sleep(300);
@@ -172,13 +194,40 @@ check("şerit masaüstünde de katlanır", await ev(`getComputedStyle(document.q
 await fold(`${ag0} .lane[data-lane="idle"] .lane-fold`); await sleep(300);
 check("öbür hesabın şeridi etkilenmez", await ev(`getComputedStyle(document.querySelector('#acctGroups .ag:nth-child(2) .lane[data-lane="idle"] .cards')).display`), "grid");
 await fold(`${ag0} .card .card-fold`); await sleep(300);
-check("⌄ satırın ayrıntısını açar", (await cardH()) > 90, true);
+check("⌄ kartı açar (ayrıntı alanları gizli değil)", await ev(`(() => { const c = document.querySelector("#acctGroups .card"); return [c.classList.contains("open"), getComputedStyle(c.querySelector(".age")).display !== "none"]; })()`), [true, true]);
 await fold(`${ag0} .card .card-fold`); await sleep(300);
-check("Kart düğmesi metni", await ev(`document.getElementById("btnView").textContent`), "Kart");
+check("Liste düğmesi metni", await ev(`document.getElementById("btnView").textContent`), "Liste");
 await fold(`#btnView`); await sleep(400);
-check("Kart görünümüne geçer, tercih saklanır", [await ev(`document.getElementById("viewSessions").classList.contains("list-view")`), (await cardH()) > 90, await ev(`JSON.parse(localStorage.getItem('panel.settings')).listView`)], [false, true, false]);
+check("Liste görünümüne geçer, tercih saklanır", [await ev(`document.getElementById("viewSessions").classList.contains("list-view")`), (await cardH()) < 70, await ev(`JSON.parse(localStorage.getItem('panel.settings')).listView`)], [true, true, true]);
 await fold(`#btnView`); await sleep(400);
-check("Liste görünümüne döner", await ev(`document.getElementById("btnView").textContent`), "Kart");
+check("Kart ızgarasına döner", await ev(`document.getElementById("btnView").textContent`), "Liste");
+// 0.42.0 toplu hesap değiştirme: seçim çubuğunda her hesaba bir düğme; yalnız geçebilecek oturum seçiliyken etkin
+await ev(`(() => { const c = [...document.querySelectorAll("#acctGroups .card")].find(c => c.querySelector(".name").textContent === "Muhasebe Projesi");
+  c.dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: true })); })()`);
+await sleep(500);
+check("toplu: hesaba geçir düğmeleri, yalnız öbür hesap etkin", await ev(`[...document.querySelectorAll("#bulkAcct button")].map(b => [b.textContent, b.disabled])`),
+  [["→ Kişisel hesabına geçir", false], ["→ Örnek Şirket A.Ş. hesabına geçir", true]]);
+const s8 = await send("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 1500, height: 420, scale: 1 } });
+writeFileSync(`${out}_toplu_hesap.png`, Buffer.from(s8.result.data, "base64"));
+await ev(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`); await sleep(400);
+// 0.42.0 sol menü: düğmeyle ve Ctrl B ile daralır, tercih saklanır; dar pencerede (tercih yokken) kendiliğinden dar
+const rail = () => ev(`[document.documentElement.classList.contains("rail-mini"), Math.round(document.getElementById("rail").getBoundingClientRect().width),
+  getComputedStyle(document.querySelector("#nav button span[data-i18n]")).display, document.querySelector("#nav button").title, document.getElementById("viewTitle").textContent]`);
+check("menü açık: başlıkta görünüm adı", await rail(), [false, 232, "block", "Oturumlar", "Oturumlar"]);
+await ev(`document.getElementById("railToggle").click()`); await sleep(400);
+check("menü daralır: yalnız simgeler, ad ipucunda, tercih saklanır", [...await rail(), await ev(`JSON.parse(localStorage.getItem('panel.settings')).railMini`)], [true, 64, "none", "Oturumlar", "Oturumlar", true]);
+const s9 = await send("Page.captureScreenshot", { format: "png" });
+writeFileSync(`${out}_menu_dar.png`, Buffer.from(s9.result.data, "base64"));
+await ev(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "b", ctrlKey: true, bubbles: true }))`); await sleep(400);
+check("Ctrl B menüyü geri açar", (await rail())[0], false);
+await ev(`(() => { const s = JSON.parse(localStorage.getItem("panel.settings")); delete s.railMini; localStorage.setItem("panel.settings", JSON.stringify(s)); location.reload(); })()`);
+await send("Emulation.setDeviceMetricsOverride", { width: 900, height: 900, deviceScaleFactor: 1, mobile: false });
+await sleep(3500);
+check("900 px, tercih yok: menü dar açılır, sayfa yana taşmaz", [(await rail())[0], await ev(`document.body.scrollWidth <= innerWidth + 1`)], [true, true]);
+const s10 = await send("Page.captureScreenshot", { format: "png" });
+writeFileSync(`${out}_900.png`, Buffer.from(s10.result.data, "base64"));
+await send("Emulation.setDeviceMetricsOverride", { width: 1500, height: 900, deviceScaleFactor: 1, mobile: false });
+await sleep(600);
 await ev(`document.getElementById("btnNew").click()`);
 await sleep(1500);
 check("proje listesi hesap başlıklarıyla", await ev(`[...document.querySelectorAll('#projList > *')].map(e => e.querySelector('b').textContent)`),

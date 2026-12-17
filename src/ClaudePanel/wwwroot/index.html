@@ -13,11 +13,13 @@
   <link rel="stylesheet" href="/assets/app.css">
   <link rel="stylesheet" href="/assets/cost.css">
   <link rel="stylesheet" href="/assets/settings.css">
+  <link rel="stylesheet" href="/assets/layout.css">
 </head>
 <body>
   <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
 
-  <header class="top">
+  <!-- 0.42.0: masaüstünde sol menü (layout.css); telefonda içerik başlığa ve alt sekme çubuğuna dağılır -->
+  <aside class="rail" id="rail">
     <div class="brand">
       <img src="/assets/logo.svg" alt="" class="logo">
       <div>
@@ -25,14 +27,20 @@
         <p class="sub" id="summary"></p>
         <span class="night-pill" id="nightPill" hidden></span>
       </div>
+      <button type="button" class="rail-tg" id="railToggle" data-i18n-title="railToggle" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6M20 6l-6 6 6 6"/></svg></button>
     </div>
     <nav class="tabs" id="nav">
-      <button data-view="sessions" class="active"><span data-i18n="navSessions"></span><span class="pill" id="navCount">0</span></button>
-      <button data-view="recent" data-i18n="navRecent"></button>
-      <button data-view="skills" data-i18n="navSkills"></button>
-      <button data-view="follow"><span data-i18n="navFollow"></span><span class="pill" id="navFollow" hidden>0</span></button>
-      <button data-view="settings" data-i18n="settings"></button>
+      <button data-view="sessions" class="active"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/></svg><span data-i18n="navSessions"></span><span class="pill" id="navCount">0</span></button>
+      <button data-view="recent"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span data-i18n="navRecent"></span></button>
+      <button data-view="skills"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg><span data-i18n="navSkills"></span></button>
+      <button data-view="follow"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg><span data-i18n="navFollow"></span><span class="pill" id="navFollow" hidden>0</span></button>
+      <button data-view="settings"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span data-i18n="settings"></span></button>
     </nav>
+  </aside>
+
+  <header class="top">
+    <h2 class="view-title" id="viewTitle"></h2>
+    <div class="ai-quota" id="aiQuota" hidden></div>
     <div class="usage" id="usage" hidden></div>
     <div class="codex-quota" id="codexQuota" hidden></div>
     <div class="actions">
@@ -51,12 +59,20 @@
         <button type="button" class="btn small" id="btnQuotaLater" data-i18n="quotaLater"></button>
       </div>
       <p class="filter-note" id="filterNote" hidden><span id="filterText"></span> <button type="button" class="btn small" id="filterClear" data-i18n="clearSearch"></button></p>
-      <div class="ag-tools" id="agTools" hidden></div>
+      <div class="sess-bar" id="sessBar">
+        <div class="fchips" id="fChips" role="group"></div>
+        <div class="ag-tools" id="agTools"></div>
+      </div>
+      <p class="filter-note" id="fNone" data-i18n="fNone" hidden></p>
+      <section class="focus" id="focusLane" hidden>
+        <header class="focus-head"><h2><span class="dot ask"></span><span data-i18n="focusTitle"></span></h2><span class="focus-sum" id="focusSum"></span></header>
+        <div class="cards" id="cardsFocus"></div>
+      </section>
       <div id="acctGroups" hidden></div>
       <section class="lane" data-lane="idle">
         <h2><button type="button" class="lane-fold" data-fold="idle" data-i18n-title="laneFold"><span class="dot idle"></span><span data-i18n="laneIdle"></span><span class="count" id="countIdle">0</span><i class="fu-chev" aria-hidden="true"></i></button>
           <button type="button" class="btn small lane-action" id="btnResumeAll" data-i18n="resumeAll" data-i18n-title="resumeAllHint" hidden></button>
-          <button type="button" class="btn small lane-action" id="btnBulk" aria-haspopup="menu" hidden><span class="lbl" data-i18n="bulkMenu"></span><span class="lbl-short" aria-hidden="true">⋯</span></button>
+          <button type="button" class="btn small lane-action" id="btnBulk" aria-haspopup="menu" hidden><span class="lbl"><span data-i18n="bulkSelect"></span> ▾</span><span class="lbl-short" aria-hidden="true">⋯</span></button>
           <button type="button" class="btn small lane-action view-toggle" id="btnView" aria-pressed="false"></button></h2>
         <p class="hint" data-i18n="laneIdleHint"></p>
         <div class="cards" id="cardsIdle"></div>
@@ -607,6 +623,7 @@
     <button type="button" class="btn small" data-bulk="adopt" data-i18n="adopt" hidden></button>
     <button type="button" class="btn small" data-bulk="clear" data-i18n="saveClear"></button>
     <button type="button" class="btn small" data-bulk="close" data-i18n="saveClose"></button>
+    <span class="bulk-acct" id="bulkAcct"></span>
     <button type="button" class="btn small ghost" id="bulkCancel" data-i18n="selectExit"></button>
   </div>
   <div class="toasts" id="toasts"></div>
@@ -616,6 +633,7 @@
   <script src="/assets/i18n-mail.js"></script>
   <script src="/assets/i18n-codex.js"></script>
   <script src="/assets/i18n-cost.js"></script>
+  <script src="/assets/i18n-layout.js"></script>
   <script src="/assets/md.js"></script>
   <script src="/assets/actions.js"></script>
   <script src="/assets/acct-groups.js"></script>

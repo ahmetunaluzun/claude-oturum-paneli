@@ -2,7 +2,7 @@
 // hesapta çalışan oturumların "Sizi bekliyor" / "Çalışıyor" şeritleri. Tek hesapta panel eski düzeninde kalır.
 // 0.41.0: hesap bloğu başlığa tıklayınca katlanır (settings.agFold), şeritler hesap başına ayrı katlanır ("<hesap>:idle"),
 // boş şerit gösterilmez; katlı blokta başlık "N bekliyor · M çalışıyor" özetini taşır.
-window.PanelAcctGroups = ({ t, esc, accounts, mapping, accountName, ring, windowMs, folded, toggleFold }) => {
+window.PanelAcctGroups = ({ t, esc, accounts, mapping, accountName, bar, windowMs, folded, toggleFold, need }) => {
   const $ = (id) => document.getElementById(id);
   const active = () => accounts().length > 1;
   const byId = (id) => accounts().find(a => a.id === id);
@@ -42,29 +42,25 @@ window.PanelAcctGroups = ({ t, esc, accounts, mapping, accountName, ring, window
     }
     return g;
   }
-  // Toplu düğmeler (hepsini sürdür, toplu işlem) tüm hesaplara aittir: gruplu görünümde blokların üstüne taşınır.
-  function moveTools(grouped) {
-    const to = grouped ? $("agTools") : document.querySelector('#viewSessions > .lane[data-lane="idle"] h2');
+  // Toplu düğmeler (hepsini sürdür, seç, görünüm) tüm oturumlara aittir: 0.42.0'dan beri hep araç çubuğunda (durum süzgecinin yanında).
+  function moveTools() {
+    const to = $("agTools");
     for (const id of ["btnResumeAll", "btnBulk", "btnView"]) if ($(id).parentElement !== to) to.appendChild($(id));
   }
-  function render(idle, busy, sync, total) {
+  // idle/busy: gruplarda gösterilecekler ("Senden bir şey bekleyenler"e çıkanlar hariç); all: süzgeçten geçen tüm oturumlar (özet sayılar).
+  function render(idle, busy, sync, total, all) {
     const on = active() && total > 0, box = $("acctGroups");
     box.hidden = !on;
-    $("agTools").hidden = !on;
-    moveTools(on);
+    moveTools();
     if (!on) return false;
     for (const g of [...box.children]) if (!byId(g.dataset.acct)) g.remove();
     for (const a of accounts()) {
       const g = group(box, a);
       g.querySelector("h3").textContent = accountName(a);
       const u = a.usage || {};
-      const html = ring(t("week"), u.seven_day, windowMs.seven_day) + ring(t("fiveHour"), u.five_hour, windowMs.five_hour);
+      const html = bar(t("qFive"), u.five_hour, windowMs.five_hour) + bar(t("qWeek"), u.seven_day, windowMs.seven_day);
       const rings = g.querySelector(".ag-rings");
-      if (rings.dataset.sig !== html) {
-        rings.dataset.sig = html;
-        rings.innerHTML = html;
-        rings.querySelectorAll(".ring").forEach(r => r.querySelector(".fg").style.strokeDasharray = `${r.dataset.p} 100`);
-      }
+      if (rings.dataset.sig !== html) { rings.dataset.sig = html; rings.innerHTML = html; }
       for (const el of g.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
       const n = {};
       for (const [name, list] of [["idle", idle], ["busy", busy]]) {
@@ -74,14 +70,22 @@ window.PanelAcctGroups = ({ t, esc, accounts, mapping, accountName, ring, window
         l.hidden = mine.length === 0;
         sync(l.querySelector(".cards"), mine);
       }
-      g.querySelector(".ag-none").hidden = n.idle + n.busy > 0;
+      const mineAll = (all || [...idle, ...busy]).filter(s => acctOf(s) === a.id);
+      const c = { perm: 0, ask: 0, idle: 0, busy: 0 };
+      for (const s of mineAll) c[need(s) || s.lane]++;
+      // Hesabın bütün oturumları üstteki "Senden bir şey bekleyenler" bölümündeyse gövde boş kalmasın, nerede oldukları yazılır.
+      const none = g.querySelector(".ag-none");
+      none.hidden = n.idle + n.busy > 0;
+      none.textContent = t(mineAll.length ? "agAllFocus" : "acctNone");
       const shut = !!folded(a.id), fb = g.querySelector(".ag-fold"), sum = g.querySelector(".ag-sum");
       g.classList.toggle("folded", shut);
       fb.setAttribute("aria-expanded", String(!shut));
       fb.title = t("acctFold");
-      sum.textContent = n.idle + n.busy === 0 ? t("acctNone")
-        : [n.idle ? t("agIdleN", n.idle) : "", n.busy ? t("agBusyN", n.busy) : ""].filter(Boolean).join(" · ");
-      sum.dataset.idle = n.idle ? "1" : "";
+      sum.innerHTML = !mineAll.length ? esc(t("acctNone"))
+        : [c.idle ? esc(t("agIdleN", c.idle)) : "", c.perm ? `<span class="p">${esc(t("agPermN", c.perm))}</span>` : "",
+          c.ask ? `<span class="a">${esc(t("agAskN", c.ask))}</span>` : "", c.busy ? `<span class="b">${esc(t("agBusyN", c.busy))}</span>` : ""]
+          .filter(Boolean).join(" · ");
+      sum.dataset.idle = c.idle ? "1" : "";
     }
     return true;
   }

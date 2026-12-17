@@ -1,0 +1,150 @@
+/* ---- 0.42.0 düzeni (kullanıcının seçtiği mockup: _onizleme/duzen-secimi-2.html, seçenek 3) ----
+   Masaüstü: solda daraltılabilir menü, üstte görünüm başlığı + yardımcı yapay zekâ kotası, araç çubuğunda durum süzgeci,
+   en üstte "Senden bir şey bekleyenler", altta hesap grupları (kota başlıkta çubuk), kompakt kart ızgarası.
+   Hafiflik: kartta ve başlıkta bulanıklık (backdrop-filter) yok, arka plan bulutları durağan. Telefon düzeni app.css'te kalır. */
+:root { --perm: #A78BFA; --ask: #F07A5F; --rail: 232px; }
+[data-theme="light"] { --perm: #7C5CD6; --ask: #D2553A; }
+
+.bg-orbs span { animation: none; }
+.dot.ask { background: var(--ask); }
+.ni { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.view-title { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
+.acc-pill { display: none; }
+
+/* Durum süzgeci ve araç çubuğu */
+.sess-bar { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.sess-bar .ag-tools { margin-left: auto; align-items: center; }
+.sess-bar .ag-tools:empty { display: none; }
+.fchips { display: flex; gap: 6px; flex-wrap: wrap; }
+.fchip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--bg-2); color: var(--muted);
+  border-radius: 99px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.fchip:hover { color: var(--text); }
+.fchip b { font-weight: 650; color: var(--text); font-variant-numeric: tabular-nums; }
+.fchip.active { background: color-mix(in srgb, var(--accent) 16%, var(--bg-2)); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--text); }
+.fchip[data-f="perm"] b { color: var(--perm); }
+.fchip[data-f="ask"] b { color: var(--ask); }
+.fchip[data-f="idle"] b { color: var(--idle); }
+.fchip[data-f="busy"] b { color: var(--busy); }
+.fchip[disabled] { opacity: .45; cursor: default; }
+#fNone { margin: 0 0 14px; }
+
+/* Senden bir şey bekleyenler */
+.focus { border: 1px solid color-mix(in srgb, var(--ask) 45%, var(--line)); border-radius: var(--radius); padding: 12px 14px 14px; margin-bottom: 18px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ask) 8%, var(--bg-2)), var(--bg-2) 70%); }
+.focus-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.focus-head h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; font-weight: 650; }
+.focus-sum { font-size: 13px; color: var(--muted); }
+.focus-sum .p { color: var(--perm); font-weight: 600; }
+.focus-sum .a { color: var(--ask); font-weight: 600; }
+#cardsFocus .acc-pill:not([hidden]) { display: inline-block; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px;
+  padding: 1px 7px; white-space: nowrap; flex: none; }
+#cardsFocus .last { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; margin-top: 6px; }
+#cardsFocus .last[hidden] { display: none; }
+
+/* Kartın durum şeridi: yetki mor, soru turuncu, bekleyen sarı, çalışan mavi */
+.card[data-need="perm"]::before { background: var(--perm); }
+.card[data-need="ask"]::before { background: var(--ask); }
+.card[data-need="perm"] { border-color: color-mix(in srgb, var(--perm) 40%, var(--line)); }
+.card[data-need="ask"] { border-color: color-mix(in srgb, var(--ask) 35%, var(--line)); }
+.card[data-need="perm"] .reason { color: var(--perm); font-weight: 600; }
+.card[data-need="ask"] .reason { color: var(--ask); font-weight: 600; }
+
+/* Hesap başlığında kota çubukları (halkaların yerine) */
+.ag-rings { gap: 6px 18px; }
+.qb { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; white-space: nowrap; color: var(--muted); }
+.qb i { display: block; width: 110px; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--muted) 22%, transparent); overflow: hidden; }
+.qb i s { display: block; height: 100%; border-radius: inherit; background: var(--ok, #3FB27F); text-decoration: none; }
+.qb.warn i s { background: var(--idle); }
+.qb.crit i s { background: var(--danger, #E5484D); }
+.qb b { color: var(--text); font-variant-numeric: tabular-nums; min-width: 34px; }
+.qb.crit b { color: var(--danger, #E5484D); }
+.qb small { font-size: 12px; }
+.ag-sum .p { color: var(--perm); font-weight: 600; }
+.ag-sum .a { color: var(--ask); font-weight: 600; }
+.ag-sum .b { color: var(--busy); }
+
+/* Üstteki yardımcı yapay zekâ (Gemini, Codex) ve tek hesapta Claude kotası */
+.ai-quota { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ai-quota > small { color: var(--muted); font-size: 12px; margin-right: 2px; }
+.aiq { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--bg-2); border-radius: 10px;
+  padding: 5px 10px; font-size: 12.5px; white-space: nowrap; }
+.aiq > span { font-weight: 600; }
+.aiq i { display: block; width: 46px; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--muted) 22%, transparent); overflow: hidden; }
+.aiq i s { display: block; height: 100%; background: var(--ok, #3FB27F); text-decoration: none; }
+.aiq.warn i s { background: var(--idle); }
+.aiq.crit i s { background: var(--danger, #E5484D); }
+.aiq small { color: var(--muted); }
+.aiq.lock { border-color: color-mix(in srgb, var(--danger, #E5484D) 55%, var(--line)); }
+.aiq.lock b { color: var(--danger, #E5484D); }
+
+@media (min-width: 641px) {
+  body { padding-left: var(--rail); transition: padding-left .2s var(--ease); }
+  .rail { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail); z-index: 6; display: flex; flex-direction: column; gap: 16px;
+    padding: 16px 12px; border-right: 1px solid var(--line); background: var(--bg-2); overflow: hidden auto; transition: width .2s var(--ease); }
+  .rail .brand { gap: 10px; padding: 0 2px 0 4px; }
+  .rail .brand > div { min-width: 0; flex: 1; }
+  .rail h1 { font-size: 15px; }
+  .rail .sub { display: none; }
+  .rail .logo { width: 32px; height: 32px; }
+
+  .rail-tg { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line);
+    background: none; color: var(--muted); cursor: pointer; }
+  .rail-tg:hover { color: var(--text); background: color-mix(in srgb, var(--muted) 12%, transparent); }
+  .rail-tg svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .rail .tabs { order: 0; width: auto; flex-direction: column; gap: 2px; padding: 0; border: 0; background: none; }
+  .rail .tabs button { flex: none; justify-content: flex-start; gap: 12px; padding: 9px 10px; position: relative; }
+  .rail .tabs .pill { margin-left: auto; }
+
+  .top { flex-wrap: wrap; gap: 10px 16px; padding: 14px 24px; backdrop-filter: none; background: var(--bg); }
+  .top .ai-quota { margin-left: auto; }
+  .top .actions { width: auto; margin-left: 0; }
+  .top #search { flex: none; width: 220px; }
+  .top #search:focus { width: 260px; }
+  #usage, #codexQuota, #btnSettings { display: none !important; }
+  main { padding: 18px 24px 12px; }
+
+  .card { backdrop-filter: none; }
+  .card:hover { transform: none; }
+  #viewSessions:not(.list-view) .cards { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
+  #viewSessions:not(.list-view) .card:not(.codex-card) { padding: 10px 12px 10px 15px; border-radius: 12px; box-shadow: none; }
+  #viewSessions:not(.list-view) .card::before { width: 3px; }
+  #viewSessions:not(.list-view) .card .name { font-size: 14.5px; }
+  #viewSessions:not(.list-view) .card .path { margin: 3px 0 6px; font-size: 12px; }
+  #viewSessions:not(.list-view) .card .meta { font-size: 12px; }
+  #viewSessions:not(.list-view) .card:not(.codex-card):not(.open) :is(.age, .tool, .ctx) { display: none; }
+  #viewSessions:not(.list-view) .card:not(.codex-card):not(.open) .last { display: none; }
+  #viewSessions:not(.list-view) #cardsFocus .card .last:not([hidden]) { display: -webkit-box; }
+  #viewSessions:not(.list-view) .card .card-actions { margin-top: 8px; }
+  #viewSessions .lane .hint { display: none; }
+  .ag { padding: 12px 14px; }
+}
+/* Daralmış menü (Ctrl B; tercih yoksa 1000 px altında kendiliğinden) */
+@media (min-width: 641px) {
+  :root.rail-mini { --rail: 64px; }
+  :root.rail-mini .rail { padding: 16px 10px; align-items: center; }
+  :root.rail-mini .rail .brand { flex-direction: column; padding: 0; }
+  :root.rail-mini .rail .brand > div, :root.rail-mini .rail .tabs button > span[data-i18n], :root.rail-mini .rail .night-pill { display: none; }
+  :root.rail-mini .rail-tg svg { transform: scaleX(-1); }
+  :root.rail-mini .rail .tabs button { justify-content: center; width: 44px; padding: 10px 0; }
+  :root.rail-mini .rail .tabs .pill { position: absolute; top: 1px; right: -2px; font-size: 10px; padding: 0 5px; line-height: 16px; }
+}
+@media (min-width: 641px) and (max-width: 1100px) {
+  .ai-quota > small { display: none; }
+  .top .ai-quota { order: 5; margin-left: 0; width: 100%; }
+}
+
+@media (max-width: 640px) {
+  .rail { display: contents; }
+  /* .rail display:contents ile marka body'nin (dikey flex) çocuğu olur: app.css'teki order:1 / flex:1 onu sayfanın sonuna atıyordu */
+  .rail .brand { display: flex; order: -1; flex: none; padding: max(10px, env(safe-area-inset-top)) 12px 0; }
+  .rail-tg, .ni, .view-title, .ai-quota { display: none !important; }
+  .top { padding-top: 8px; }
+  #search, #search:focus { order: 1; flex: 1 1 0; }
+  #btnSettings { order: 2; }
+  .top .usage { order: 3; }
+  .sess-bar { margin-bottom: 10px; }
+  .fchips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+  .fchip { flex: none; }
+  .focus { padding: 10px; }
+}
+.bulk-acct { display: contents; }

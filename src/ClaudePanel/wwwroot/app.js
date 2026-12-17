@@ -28,6 +28,7 @@
     document.querySelectorAll("[data-i18n-ph]").forEach(el => el.placeholder = t(el.dataset.i18nPh));
     document.querySelectorAll("[data-i18n-title]").forEach(el => el.title = t(el.dataset.i18nTitle));
     document.title = t("title");
+    paintViewTitle();
   }
   const applyTheme = () => document.documentElement.dataset.theme = settings.light ? "light" : "dark";
 
@@ -206,7 +207,7 @@
 
   // Kart ve konuşma ekranı eylemleri, toplu seçim (actions.js)
   const A = window.PanelActions({ t, api, toast, ask, confirmBox, adopt, goTo, openFolder, openDrawer, REMOTE, otherAccounts, switchAccount,
-    items: () => items, render: () => render(), wrapAllIdle: () => wrapAllIdle(), closeAll: () => closeAll(), resumeAllIdle: () => resumeAllIdle() });
+    items: () => items, render: () => render(), accounts: () => accountList.map(a => ({ id: a.id, name: accountName(a) })), wrapAllIdle: () => wrapAllIdle(), closeAll: () => closeAll(), resumeAllIdle: () => resumeAllIdle() });
   // Arka plan işi görünürlüğü (bgjobs.js): kart rozeti, alt bilgi, yeniden başlat/kapat uyarı listesi
   const B = window.PanelBgJobs({ t, api, toast, dur, openDrawer, restartError: (code) => R.errText(code) });
   // İzin kartı, MCP durumu, bağlayıcı anahtarı (permissions.js)
@@ -231,19 +232,61 @@
   // Açılış yükü (load.js): Skill kütüphanesinde
   const L = window.PanelLoad({ t, getJson, esc, lang: () => settings.lang });
 
+  // 0.42.0: senden bir şey bekleyen oturum (yetki isteği ya da soru) hesaptan bağımsız en üstte toplanır; araç çubuğundaki
+  // süzgeç Tümü / Yetki / Soru / Bekliyor / Çalışıyor arasında seçer (sayfa içi, saklanmaz).
+  const needOf = s => s.perms?.length ? "perm" : s.waiting != null || (s.lane === "idle" && A.asked(s)) ? "ask" : "";
+  const kindOf = s => needOf(s) || (s.lane === "busy" ? "busy" : "idle");
+  let stFilter = "all";
+  function paintChips(n) {
+    const box = $("fChips"), keys = ["all", "perm", "ask", "idle", "busy"];
+    if (!box.children.length) {
+      box.innerHTML = keys.map(k => `<button type="button" class="fchip" data-f="${k}"><span></span> <b></b></button>`).join("");
+      box.addEventListener("click", (e) => {
+        const b = e.target.closest(".fchip");
+        if (!b || b.disabled) return;
+        stFilter = stFilter === b.dataset.f ? "all" : b.dataset.f;
+        render();
+      });
+    }
+    if (stFilter !== "all" && !n[stFilter]) stFilter = "all";
+    for (const b of box.children) {
+      const k = b.dataset.f;
+      b.querySelector("span").textContent = t({ all: "fAll", perm: "fPerm", ask: "fAsk", idle: "fIdle", busy: "fBusy" }[k]);
+      b.querySelector("b").textContent = n[k];
+      b.classList.toggle("active", stFilter === k);
+      b.setAttribute("aria-pressed", String(stFilter === k));
+      b.disabled = k !== "all" && !n[k];
+      b.hidden = k !== "all" && !n[k] && (k === "perm" || k === "ask");
+    }
+    box.hidden = n.all === 0;
+  }
+
   function render() {
     const q = $("search").value.trim();
     const visible = items.filter(s => matches(q, s.name, s.cwd));
-    const idle = visible.filter(s => s.lane === "idle").sort((a, b) => b.since - a.since);
-    const busy = visible.filter(s => s.lane === "busy").sort((a, b) => a.since - b.since);
-    const grouped = G.render(idle, busy, sync, items.length);
+    const n = { all: visible.length, perm: 0, ask: 0, idle: 0, busy: 0 };
+    for (const s of visible) n[kindOf(s)]++;
+    paintChips(n);
+    const shown = stFilter === "all" ? visible : visible.filter(s => kindOf(s) === stFilter);
+    const rank = s => needOf(s) === "perm" ? 0 : 1;
+    const focus = shown.filter(s => needOf(s)).sort((a, b) => rank(a) - rank(b) || b.since - a.since);
+    const rest = shown.filter(s => !needOf(s));
+    sync($("cardsFocus"), focus);
+    $("focusLane").hidden = !focus.length;
+    const fp = focus.filter(s => needOf(s) === "perm").length, fa = focus.length - fp;
+    $("focusLane").querySelector(".dot").style.background = fa ? "" : "var(--perm)";
+    $("focusSum").innerHTML = [fp ? `<span class="p">${esc(t("focusPermN", fp))}</span>` : "", fa ? `<span class="a">${esc(t("focusAskN", fa))}</span>` : ""].filter(Boolean).join(" · ");
+    $("fNone").hidden = !(stFilter !== "all" && !shown.length);
+    const idle = rest.filter(s => s.lane === "idle").sort((a, b) => b.since - a.since);
+    const busy = rest.filter(s => s.lane === "busy").sort((a, b) => a.since - b.since);
+    const grouped = G.render(idle, busy, sync, items.length, shown);
     if (!grouped) { sync($("cardsIdle"), idle); sync($("cardsBusy"), busy); }
     // Arama kutusunda kalan yazı listeyi sessizce süzmesin: kaç oturumun gizlendiği görünür.
     const hidden = items.length - visible.length;
     $("filterNote").hidden = !q || hidden === 0;
     if (q && hidden) $("filterText").textContent = t("filterHidden", q, hidden);
     $("countIdle").textContent = idle.length;
-    $("btnResumeAll").hidden = !idle.some(canWrap);
+    $("btnResumeAll").hidden = !visible.some(s => s.lane === "idle" && canWrap(s));
     $("btnBulk").hidden = !items.some(canClose);
     A.renderBulkBar();
     $("countBusy").textContent = busy.length;
@@ -303,7 +346,7 @@
     el.className = "card";
     el.tabIndex = 0;
     el.innerHTML = `
-      <div class="card-top"><span class="status-dot"></span><span class="sel-box" aria-hidden="true"></span><h3 class="name"></h3><span class="model-slot"></span><span class="badge night-badge" hidden></span><span class="badge kind-badge"></span><button type="button" class="card-fold"><i class="fu-chev" aria-hidden="true"></i></button></div>
+      <div class="card-top"><span class="status-dot"></span><span class="sel-box" aria-hidden="true"></span><h3 class="name"></h3><span class="acc-pill" hidden></span><span class="model-slot"></span><span class="badge night-badge" hidden></span><span class="badge kind-badge"></span><button type="button" class="card-fold"><i class="fu-chev" aria-hidden="true"></i></button></div>
       <p class="path"></p>
       <p class="acct-mm" hidden></p>
       <p class="abj-chip" hidden></p>
@@ -355,6 +398,10 @@
 
   function updateCard(card, s) {
     card.dataset.lane = s.lane;
+    card.dataset.need = needOf(s);
+    const pill = card.querySelector(".acc-pill");
+    pill.textContent = acctLabel(s);
+    pill.hidden = !pill.textContent;
     card.dataset.since = s.since;
     card.dataset.started = s.started;
     card.querySelector(".name").textContent = s.name;
@@ -517,13 +564,51 @@
   // Birden çok Claude hesabı (Accounts.cs): her hesap kendi adıyla iki halka. Yer dar olduğu için halka kısa yazılır
   // (kalan + pencere + yenilenmeye kalan süre); yenilenme saati ve hız tahmini üzerine gelince görünür.
   function accountName(a) { return a.label || (a.isDefault ? t("acctPersonal") : a.id.replace(/^\.claude-?/, "") || a.id); }
-  const G = window.PanelAcctGroups({ t, esc, accountName, windowMs: WINDOW_MS, ring: (...a) => miniRing(...a),
+  const G = window.PanelAcctGroups({ t, esc, accountName, windowMs: WINDOW_MS, bar: (...a) => quotaBar(...a), need: s => needOf(s),
     accounts: () => accountList, mapping: () => projectAccounts,
     folded: (id) => !!settings.agFold?.[id],
     toggleFold: (id) => { settings.agFold = Object.assign({}, settings.agFold, { [id]: !settings.agFold?.[id] }); save(); render(); } });
   // Yardımcı yapay zekâlar (Codex, Gemini; AiQuotas.cs) aynı küçük halkalarla Claude hesaplarının yanında durur.
   const WIN_LABEL = { five_hour: "fiveHour", day: "day", week: "week", month: "month" };
+  // Kota çubuğu (hesap başlığı): ad, çubuk, kalan yüzde, yenilenmeye kalan süre; ayrıntı ipucunda.
+  function quotaParts(w, len, ai) {
+    if (!w || w.used == null) return null;
+    const left = Math.max(0, Math.min(100, 100 - w.used));
+    const at = w.resetsAt ? new Date(w.resetsAt) : null;
+    const valid = at && !isNaN(at), past = valid && at.getTime() <= Date.now();
+    const when = valid ? at.toLocaleString(settings.lang, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+    const waste = ai && quotaWaste(w, len, Date.now() + serverOffset);
+    const title = [t("left", Math.round(left)), when ? t(past ? "resetDone" : "resetAt", when) : "",
+      valid && !past ? pace(w, len, at).replace(/<[^>]+>/g, "") : "", waste ? t("wasteHint") : ""].filter(Boolean).join(" · ");
+    return { left, at, live: valid && !past, title, level: left < 15 ? "crit" : left < 35 ? "warn" : "ok" };
+  }
+  function quotaBar(label, w, len) {
+    const q = quotaParts(w, len);
+    if (!q) return "";
+    return `<span class="qb ${q.level}" title="${esc(q.title)}">${esc(label)} <i><s style="width:${q.left}%"></s></i><b>${esc(t("pct", Math.round(q.left)))}</b>${
+      q.live ? `<small class="reset-in" data-at="${q.at.getTime()}">${esc(resetIn(q.at.getTime()))}</small>` : ""}</span>`;
+  }
+  // Üst alan: yardımcı yapay zekâlar (Gemini, Codex) ve tek hesapta Claude. Hesap kotası birden çok hesapta grup başlığındadır.
+  function renderAiQuota(u, accounts, aiQuotas) {
+    const box = $("aiQuota"), chips = [];
+    const chip = (name, wins, sub) => {
+      const list = wins.map(([w, len, ai]) => ({ w, len, q: quotaParts(w, len, ai) })).filter(x => x.q);
+      if (!list.length) return;
+      const lo = list.reduce((a, b) => b.q.left < a.q.left ? b : a);
+      const full = lo.q.left <= 0;
+      const title = [sub, ...list.map(x => x.q.title)].filter(Boolean).join("\n");
+      chips.push(`<span class="aiq ${lo.q.level}${full ? " lock" : ""}" title="${esc(title)}"><span>${esc(name)}</span>${full
+        ? `<b>${esc(t("aiFull"))}</b>${lo.q.live ? `<small>${esc(t("aiOpensAt", resetWhen(lo.q.at)))}</small>` : ""}`
+        : `<i><s style="width:${lo.q.left}%"></s></i><b>${esc(t("pct", Math.round(lo.q.left)))}</b>${lo.q.live ? `<small class="reset-in" data-at="${lo.q.at.getTime()}">${esc(resetIn(lo.q.at.getTime()))}</small>` : ""}`}</span>`);
+    };
+    if (!(accounts?.length > 1) && u) chip("Claude", [[u.five_hour, WINDOW_MS.five_hour], [u.seven_day, WINDOW_MS.seven_day]]);
+    for (const x of aiQuotas || []) if (x.windows?.length) chip(x.name, x.windows.map(w => [{ used: w.used, resetsAt: w.resetsAt }, w.windowMs, true]), x.account || "");
+    const html = chips.length ? `<small>${esc(t("aiHelpers"))}</small>${chips.join("")}` : "";
+    if (box.dataset.sig !== html) { box.dataset.sig = html; box.innerHTML = html; }
+    box.hidden = !chips.length;
+  }
   function renderUsage(u, accounts, aiQuotas) {
+    renderAiQuota(u, accounts, aiQuotas);
     const box = $("usage");
     const tools = (aiQuotas || []).filter(x => x.windows?.length);
     if (accounts?.length > 1 || tools.length) {
@@ -595,9 +680,9 @@
     paintLanes();
   });
   paintLanes();
-  // Liste görünümü (varsayılan, 0.41.0): oturumlar tek satır, ⌄ ayrıntıyı açar; "Kart" eski geniş kartlara döner.
+  // Liste görünümü (0.41.0; 0.42.0'den beri isteğe bağlı, varsayılan kompakt ızgara): oturumlar tek satır, ⌄ ayrıntıyı açar; "Kart" eski geniş kartlara döner.
   function paintView() {
-    const list = settings.listView !== false;
+    const list = settings.listView === true;
     $("viewSessions").classList.toggle("list-view", list);
     const b = $("btnView");
     b.textContent = t(list ? "viewCards" : "viewList");
@@ -606,7 +691,7 @@
   }
   $("btnView").addEventListener("click", (e) => {
     e.stopPropagation();
-    settings.listView = settings.listView === false;
+    settings.listView = settings.listView !== true;
     save();
     paintView();
   });
@@ -1479,6 +1564,7 @@
     if (view === "settings" && v !== "settings") leaveSettings();
     view = v;
     document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+    paintViewTitle();
     $("viewSessions").hidden = v !== "sessions";
     $("viewRecent").hidden = v !== "recent";
     $("viewSkills").hidden = v !== "skills";
@@ -1490,6 +1576,27 @@
     if (v === "follow") F.open();
   }
   document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+  // 0.42.0 sol menü: başlıkta etkin görünümün adı; menü daralınca düğmenin adı ipucunda. Daraltma tercihi saklanır (settings.railMini);
+  // tercih yoksa 1000 px altında daralmış açılır.
+  function paintViewTitle() {
+    const act = document.querySelector("#nav button.active span[data-i18n]");
+    $("viewTitle").textContent = act ? act.textContent : "";
+    document.querySelectorAll("#nav button").forEach(b => b.title = b.querySelector("span[data-i18n]")?.textContent || "");
+  }
+  function paintRail() {
+    const mini = settings.railMini ?? innerWidth < 1000;
+    document.documentElement.classList.toggle("rail-mini", mini);
+    $("railToggle").setAttribute("aria-pressed", String(mini));
+  }
+  function toggleRail() { settings.railMini = !(settings.railMini ?? innerWidth < 1000); save(); paintRail(); }
+  $("railToggle").addEventListener("click", toggleRail);
+  addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "b" || e.key === "B") && !e.target.closest?.("input, textarea, [contenteditable]")) {
+      e.preventDefault(); toggleRail();
+    }
+  });
+  paintRail();
+  paintViewTitle();
   document.querySelectorAll("#skillChips button").forEach(b => b.addEventListener("click", () => {
     skillFilter = b.dataset.f;
     document.querySelectorAll("#skillChips button").forEach(x => x.classList.toggle("active", x === b));
@@ -2348,7 +2455,8 @@
     if ($("tqEnabled").checked) { const r = await api("/api/terminal-quota", { enabled: true, lang: settings.lang }); if (r.ok) fillTermQuota(r.data); }
   });
   $("btnBulk").addEventListener("click", (e) => { e.stopPropagation(); A.laneMenu(e.currentTarget); });
-  $("bulkBar").querySelectorAll("button[data-bulk]").forEach(b => b.addEventListener("click", () => A.bulk(b.dataset.bulk)));
+  // Tık çubuktan dinlenir: hesaba geçir düğmeleri sonradan eklenir.
+  $("bulkBar").addEventListener("click", (e) => { const b = e.target.closest("button[data-bulk]"); if (b && !b.disabled) A.bulk(b.dataset.bulk); });
   $("bulkCancel").addEventListener("click", () => A.setSelecting(false));
   $("bulkAll").addEventListener("click", () => A.allSelected() ? A.deselectAll() : A.selectAll());
   $("dTaskCancel").addEventListener("click", () => drawer.target && A.cancelTask(liveOf(drawer.target)));
