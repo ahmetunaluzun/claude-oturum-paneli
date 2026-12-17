@@ -181,6 +181,8 @@ const cardH = () => ev(`Math.round(document.querySelector('#acctGroups .card').g
 const compactH = await cardH();
 // 0.44.2: kartta klasör yolu satırı var (+~20 px); eşik 160 → 185.
 check(`0.42.0: kompakt kart ızgarası varsayılan (kart < 185 px, ölçülen ${compactH})`, [await ev(`document.getElementById("viewSessions").classList.contains("list-view")`), compactH < 185], [false, true]);
+// 0.44.3: durum noktası alttaki satırın üstüne binmemeli (kullanıcı 17.12: "yazı ile o harf birbirine giriyor").
+check("kartta durum noktası alt satırla çakışmıyor", await ev(`[...document.querySelectorAll('#acctGroups .card:not(.codex-card)')].every(c => { const d = c.querySelector('.pav .status-dot').getBoundingClientRect(); const n = [...c.querySelector('.card-top').parentElement.children].find(e => e !== c.querySelector('.card-top') && e.offsetParent && e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().top >= c.querySelector('.card-top').getBoundingClientRect().top); return !n || d.bottom + 2 <= n.getBoundingClientRect().top; })`), true);
 const fold = (sel) => ev(`document.querySelector(${JSON.stringify(sel)}).click()`);
 const ag0 = `#acctGroups .ag:first-child`;
 await fold(`${ag0} .ag-fold`); await sleep(300);

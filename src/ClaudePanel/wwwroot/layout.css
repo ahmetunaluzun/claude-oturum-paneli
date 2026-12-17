@@ -109,7 +109,7 @@
   #viewSessions:not(.list-view) .card:not(.codex-card) { padding: 10px 12px 10px 15px; border-radius: 12px; box-shadow: none; }
   #viewSessions:not(.list-view) .card::before { width: 3px; }
   #viewSessions:not(.list-view) .card .name { font-size: 14.5px; }
-  #viewSessions:not(.list-view) .card .path { margin: 3px 0 6px; font-size: 12px; }
+  #viewSessions:not(.list-view) .card .path { margin: 0 0 6px; font-size: 12px; }
   #viewSessions:not(.list-view) .card .meta { font-size: 12px; }
   #viewSessions:not(.list-view) .card:not(.codex-card):not(.open) :is(.age, .tool, .ctx) { display: none; }
   #viewSessions:not(.list-view) .card:not(.codex-card):not(.open) .last { display: none; }
@@ -159,6 +159,8 @@
 .bulk-acct { display: contents; }
 /* Kart başlığı (0.43.0): renkli proje harfi + proje adı; oturum başlığı ikinci satır; hesap/model/tür alt satırda */
 .card:not(.codex-card) .card-top { gap: 9px; }
+/* 0.45.0: durum noktası harf kutusundan 5 px taşar (right/bottom -3px + 2px halka); başlık tek satırken alt satır noktanın altına girmesin. */
+#viewSessions:not(.list-view) .card:not(.codex-card) > .card-top { margin-bottom: 6px; }
 .pav { position: relative; flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
   background: hsl(var(--ph, 20) 62% 64%); color: #1b1410; font-weight: 800; font-size: 13.5px; line-height: 1; }
 .pav .status-dot { position: absolute; right: -3px; bottom: -3px; width: 10px; height: 10px; box-shadow: 0 0 0 2px var(--bg-2); }
@@ -169,7 +171,7 @@
 .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px; min-width: 0; }
 .tags:not(:has(> :not([hidden]):not(:empty))) { display: none; }
 .tags .badge { font-size: 11px; }
-/* 0.44.2: masaüstü ızgarada klasör yolu adın altında görünür (kullanıcı: "altında da klasör yolu daha iyi olur"); telefonda yer yok. */
+/* 0.45.0: masaüstü ızgarada klasör yolu adın altında görünür (kullanıcı: "altında da klasör yolu daha iyi olur"); telefonda yer yok. */
 @media (max-width: 640px) { #viewSessions:not(.list-view) .card:not(.codex-card):not(.open) > .path { display: none; } }
 /* Sıkışık satırlarda (liste görünümü, telefonda kapalı bekleyen kart) başlık tek satır: proje adı + yanında soluk oturum başlığı.
    Masaüstü kart ızgarasında bekleyen kart bunu almaz (0.44.0: proje adı kırpılıyor, model/hesap görünmüyordu). */
