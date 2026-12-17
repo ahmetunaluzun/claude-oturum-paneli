@@ -114,6 +114,15 @@
   #viewSessions:not(.list-view) .card:not(.codex-card):not(.open) :is(.age, .tool, .ctx) { display: none; }
   #viewSessions:not(.list-view) .card:not(.codex-card):not(.open) .last { display: none; }
   #viewSessions:not(.list-view) #cardsFocus .card .last:not([hidden]) { display: -webkit-box; }
+  /* 0.44.0: bekleyen kart "Senden bekleyenler" kartı gibi: proje adı tam (gerekirse 2 satır), model + hesap rozeti, son mesajdan 2 satır */
+  #viewSessions:not(.list-view) .card:not(.codex-card)[data-lane="idle"] .last:not([hidden]) {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal;
+    margin-top: 8px; padding: 7px 9px; border-radius: 7px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+  #viewSessions:not(.list-view) .card:not(.codex-card) .card-proj { white-space: normal; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  #viewSessions:not(.list-view) .card:not(.codex-card) .ttl > .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #viewSessions:not(.list-view) .card:not(.codex-card) { display: flex; flex-direction: column; }
+  #viewSessions:not(.list-view) .card:not(.codex-card) > .card-actions { margin-top: auto; padding-top: 8px; }
   #viewSessions:not(.list-view) .card .card-actions { margin-top: 8px; }
   #viewSessions .lane .hint { display: none; }
   .ag { padding: 12px 14px; }
@@ -161,10 +170,17 @@
 .tags:not(:has(> :not([hidden]):not(:empty))) { display: none; }
 .tags .badge { font-size: 11px; }
 #viewSessions:not(.list-view) .card:not(.codex-card):not(.open) > .path { display: none; }
-.list-view .card:not(.codex-card):not(.open) > .tags,
-.card:not(.codex-card)[data-lane="idle"]:not(.open) > .tags { display: none; }
-/* Sıkışık satırlarda (liste görünümü, telefonda kapalı bekleyen kart) başlık tek satır: proje adı + yanında soluk oturum başlığı */
-:is(.list-view .card:not(.codex-card):not(.open), .card:not(.codex-card)[data-lane="idle"]:not(.open)) .ttl { flex-direction: row; align-items: baseline; gap: 8px; }
-:is(.list-view .card:not(.codex-card):not(.open), .card:not(.codex-card)[data-lane="idle"]:not(.open)) .ttl > .name { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:is(.list-view .card:not(.codex-card):not(.open), .card:not(.codex-card)[data-lane="idle"]:not(.open)) .card-proj { flex: 0 1 auto; min-width: 3em; }
-:is(.list-view .card:not(.codex-card):not(.open), .card:not(.codex-card)[data-lane="idle"]:not(.open)) .pav { width: 24px; height: 24px; font-size: 12px; border-radius: 7px; }
+/* Sıkışık satırlarda (liste görünümü, telefonda kapalı bekleyen kart) başlık tek satır: proje adı + yanında soluk oturum başlığı.
+   Masaüstü kart ızgarasında bekleyen kart bunu almaz (0.44.0: proje adı kırpılıyor, model/hesap görünmüyordu). */
+.list-view .card:not(.codex-card):not(.open) > .tags { display: none; }
+.list-view .card:not(.codex-card):not(.open) .ttl { flex-direction: row; align-items: baseline; gap: 8px; }
+.list-view .card:not(.codex-card):not(.open) .ttl > .name { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.list-view .card:not(.codex-card):not(.open) .card-proj { flex: 0 1 auto; min-width: 3em; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.list-view .card:not(.codex-card):not(.open) .pav { width: 24px; height: 24px; font-size: 12px; border-radius: 7px; }
+@media (max-width: 640px) {
+  .card:not(.codex-card)[data-lane="idle"]:not(.open) > .tags { display: none; }
+  .card:not(.codex-card)[data-lane="idle"]:not(.open) .ttl { flex-direction: row; align-items: baseline; gap: 8px; }
+  .card:not(.codex-card)[data-lane="idle"]:not(.open) .ttl > .name { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card:not(.codex-card)[data-lane="idle"]:not(.open) .card-proj { flex: 0 1 auto; min-width: 3em; }
+  .card:not(.codex-card)[data-lane="idle"]:not(.open) .pav { width: 24px; height: 24px; font-size: 12px; border-radius: 7px; }
+}

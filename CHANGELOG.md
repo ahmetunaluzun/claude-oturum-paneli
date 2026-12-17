@@ -2,6 +2,9 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.44.0 — 2026-12-17
+- **Bekleyen kart "Senden bir şey bekleyenler" kartı gibi.** Masaüstü kart ızgarasında proje adı kendi satırında ve tam (uzunsa iki satıra iner, kırpılmaz); altında oturum konusu, durum, model ve hesap rozetleri, son mesajdan iki satır. Önceden ad ile konu aynı satırdaydı ("Bilgi-Yari…") ve model/hesap kapalı kartta görünmüyordu. Liste görünümü ve telefonda kapalı kart tek satır kalır.
+
 ## 0.43.0 — 2026-12-17
 - **Kartta proje adı öne çıktı.** Başlık artık projenin klasör adı; solunda projenin baş harfi renkli kutuda (renk adından sabit üretilir, aynı proje hep aynı renk). Oturumun konusu ikinci satırda, hesap/model/tür rozetleri alt satırda küçük; başlık rozetler yüzünden kırpılmıyor. Klasör yolu adın üzerine gelince görünür. Sıkışık satırlarda (liste, telefonda kapalı kart) başlık tek satır kalır. Bekleyenler bölümünde hesap adı iki kez yazılmıyor.
 - **Düzeltme: Codex kotası üst şeritte kayboluyordu.** Kota son 14 günün Codex oturumlarından okunuyor; Codex kilitliyken (codex-limit.json) oturum olmadığı için hiç görünmüyordu. Kilit sürdükçe "Codex dolu · açılış <tarih>" gösterilir.
