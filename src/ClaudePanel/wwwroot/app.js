@@ -130,7 +130,7 @@
       cwd: h.cwd, status: h.status, lane: h.status === "busy" || h.status === "starting" ? "busy" : "idle",
       since: h.statusSince, started: h.startedAt, cost: h.costUsd, error: h.lastError, model: h.model,
       task: h.task, night: h.night, stats: st.stats?.[h.sessionId], bgjobs: h.background || [], account: h.account || null,
-      perms: h.perms || [], mcp: h.mcp || [], connectors: !!h.connectors
+      perms: h.perms || [], mcp: h.mcp || [], connectors: !!h.connectors, effort: h.effort || null, mode: h.mode || null
     }));
     const hostedIds = new Set(hosted.map(h => h.sessionId).filter(Boolean));
     // surface: oturum nerede açık (Claude Code'un entrypoint alanı): masaüstü uygulaması, VS Code ya da terminal.
@@ -1031,6 +1031,7 @@
       : live.status === "ended" ? t("noteEnded")
       : !live.sessionId ? t("noteStarting") : "";
     $("dNote").hidden = !$("dNote").textContent;
+    syncTools(live);
   }
 
   async function loadTranscript(first) {
@@ -1334,12 +1335,104 @@
       name = v === "default" ? "" : v;
     }
     if (name !== "" && !MODEL_NAMES.includes(name)) { toast(t("modelBad", arg), "warn"); return; }
-    const r = await api(`/api/hosted/${live.key}/model`, { model: name });
-    if (!r.ok) { toast(t("err_generic"), "warn"); return; }
-    live.model = name || null;
-    $("dInput").value = ""; syncComposer(); draftStore(drawer.target, "");
-    toast(t("modelSet", name || t("modelDefault")));
+    if (await applyModel(live, name)) { $("dInput").value = ""; syncComposer(); draftStore(drawer.target, ""); }
   }
+  async function applyModel(live, name) {
+    const r = await api(`/api/hosted/${live.key}/model`, { model: name });
+    if (!r.ok) { toast(t("err_generic"), "warn"); return false; }
+    live.model = name || null;
+    toast(t("modelSet", name ? MODEL_LABEL[name] : t("modelDefault")));
+    syncTools(live);
+    return true;
+  }
+
+  // ---- Yazı kutusunun üstündeki araç satırı: + menüsü, model (çaba alt menüsüyle), izin modu ----
+  const MODEL_LABEL = { fable: "Fable 5.2", opus: "Opus 5.5", sonnet: "Sonnet 5.5", haiku: "Haiku 5.5" };
+  const MODEL_DESC = { fable: "mdFable", opus: "mdOpus", sonnet: "mdSonnet", haiku: "mdHaiku" };
+  const EFFORTS = [["low", "eLow"], ["medium", "eMedium"], ["high", "eHigh"], ["xhigh", "eXhigh"], ["max", "eMax"]];
+  const MODES = [["default", "modeDefault2", "modeDefaultD"], ["acceptEdits", "modeAcceptEdits", "modeAcceptEditsD"],
+    ["plan", "modePlan", "modePlanD"], ["auto", "modeAuto", "modeAutoD"]];
+  // claude'un bildirdiği ad (claude-opus-5-5) ya da seçilen takma ad (opus) → opus | sonnet | haiku | fable | null
+  const modelKey = (m) => MODEL_NAMES.find(n => (m || "").toLowerCase().includes(n)) || null;
+  const tools = { menu: null, live: null };
+  function syncTools(live) {
+    tools.live = live;
+    const panel = live?.kind === "panel" && live.status !== "ended";
+    $("dPlus").hidden = !(panel || !live);
+    const mc = $("dModelChip"), oc = $("dModeChip");
+    mc.hidden = oc.hidden = !panel;
+    if (!panel) { toolsClose(); return; }
+    const mk = modelKey(live.model);
+    const eff = EFFORTS.find(e => e[0] === live.effort);
+    mc.replaceChildren(mk ? MODEL_LABEL[mk] : t("modelDefault"));
+    if (eff) { const sm = document.createElement("small"); sm.textContent = t(eff[1]); mc.append(sm); }
+    const mode = MODES.find(m => m[0] === (live.mode || "default"));
+    oc.textContent = t(mode[1]);
+  }
+  function toolsClose() {
+    const m = $("ctMenu");
+    m.hidden = true; m.replaceChildren(); tools.menu = null;
+    for (const id of ["dPlus", "dModelChip", "dModeChip"]) $(id).setAttribute("aria-expanded", "false");
+  }
+  function ctItem(label, { desc, tick, val, onClick }) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "ct-item"; b.setAttribute("role", "menuitem");
+    const left = document.createElement("div");
+    left.append(label);
+    if (desc) { const d = document.createElement("span"); d.className = "d"; d.textContent = desc; left.append(d); }
+    b.append(left);
+    if (tick) { const k = document.createElement("span"); k.className = "tick"; k.textContent = "✓"; b.append(k); }
+    if (val) { const v = document.createElement("span"); v.className = "val"; v.textContent = val + " ›"; b.append(v); }
+    b.addEventListener("click", onClick);
+    return b;
+  }
+  function toolsOpen(which) {
+    if (tools.menu === which) { toolsClose(); return; }
+    toolsClose();
+    const m = $("ctMenu"), live = tools.live, btn = { plus: "dPlus", model: "dModelChip", mode: "dModeChip" }[which];
+    m.classList.toggle("right", which !== "plus");
+    const items = [];
+    if (which === "plus") {
+      items.push(ctItem(t("plusUpload"), { onClick: () => { toolsClose(); $("dFile").click(); } }));
+      items.push(ctItem(t("plusPaste"), { onClick: async () => { toolsClose(); if (!(await pastePaths($("dInput")))) toast(t("nothingToPaste"), "warn"); } }));
+      items.push(ctItem(t("plusSlash"), { onClick: () => { toolsClose(); insertAtCursor($("dInput"), "/"); $("dInput").focus(); slashUpdate(); } }));
+    } else if (which === "model") {
+      const cur = modelKey(live.model);
+      for (const n of ["fable", "opus", "sonnet", "haiku"]) items.push(ctItem(MODEL_LABEL[n], { desc: t(MODEL_DESC[n]), tick: n === cur,
+        onClick: async () => { toolsClose(); await applyModel(live, n); } }));
+      const sep = document.createElement("div"); sep.className = "ct-sep"; items.push(sep);
+      const eff = EFFORTS.find(e => e[0] === live.effort);
+      items.push(ctItem(t("effortLabel"), { val: eff ? t(eff[1]) : "", onClick: () => toolsEffort() }));
+    } else {
+      for (const [v, label, d] of MODES) items.push(ctItem(t(label), { desc: t(d), tick: v === (live.mode || "default"),
+        onClick: async () => {
+          toolsClose();
+          const r = await api(`/api/hosted/${live.key}/mode`, { value: v });
+          if (!r.ok) { toast(t("err_generic"), "warn"); return; }
+          live.mode = v; syncTools(live); toast(t("modeSet", t(label)));
+        } }));
+    }
+    m.replaceChildren(...items);
+    m.hidden = false; tools.menu = which;
+    $(btn).setAttribute("aria-expanded", "true");
+    items[0]?.focus();
+  }
+  function toolsEffort() {
+    const m = $("ctMenu"), live = tools.live;
+    m.replaceChildren(...EFFORTS.map(([v, label]) => ctItem(t(label), { tick: v === live.effort,
+      onClick: async () => {
+        toolsClose();
+        const r = await api(`/api/hosted/${live.key}/effort`, { value: v });
+        if (!r.ok) { toast(t("err_generic"), "warn"); return; }
+        live.effort = v; syncTools(live); toast(t("effortSet", t(label)));
+      } })));
+    m.firstChild?.focus();
+  }
+  $("dPlus").addEventListener("click", () => toolsOpen("plus"));
+  $("dModelChip").addEventListener("click", () => toolsOpen("model"));
+  $("dModeChip").addEventListener("click", () => toolsOpen("mode"));
+  document.addEventListener("mousedown", (e) => { if (tools.menu && !e.target.closest("#dTools")) toolsClose(); });
+  $("dTools").addEventListener("keydown", (e) => { if (e.key === "Escape" && tools.menu) { toolsClose(); e.stopPropagation(); $("dInput").focus(); } });
 
   async function sendFromDrawer() {
     const tg = drawer.target;

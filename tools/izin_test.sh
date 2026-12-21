@@ -204,6 +204,23 @@ sleep 1
 has "varsayılana dönüş claude'a gitti" "$(grep '^MODEL' "$LOGF" | tail -1)" "None"
 check "kartta model boşaldı" "$(field "$(hosted "$K2")" "d['model']")" None
 
+# ---- araç satırı: çaba ve izin modu ----
+check "çaba: eksik alan 400" "$(post "/api/hosted/$K2/effort" '{}')" 400
+check "çaba: bilinmeyen değer 404" "$(post "/api/hosted/$K2/effort" '{"value":"aşırı"}')" 404
+check "çaba: bilinmeyen oturum 404" "$(post "/api/hosted/yok/effort" '{"value":"high"}')" 404
+check "çaba: yetkisiz 403" "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$B/api/hosted/$K2/effort" -H "Origin: $B" -H 'Content-Type: application/json' -d '{"value":"high"}')" 403
+check "çaba: high" "$(post "/api/hosted/$K2/effort" '{"value":"high"}')" 200
+sleep 1
+has "claude'a effortLevel gitti" "$(grep '^AYAR' "$LOGF" | tail -1)" 'effortLevel": "high'
+check "kartta çaba" "$(field "$(hosted "$K2")" "d['effort']")" high
+check "mod: bilinmeyen değer 404" "$(post "/api/hosted/$K2/mode" '{"value":"bypassPermissions"}')" 404
+check "mod: bilinmeyen oturum 404" "$(post "/api/hosted/yok/mode" '{"value":"plan"}')" 404
+check "mod: yetkisiz 403" "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$B/api/hosted/$K2/mode" -H "Origin: $B" -H 'Content-Type: application/json' -d '{"value":"plan"}')" 403
+check "mod: plan" "$(post "/api/hosted/$K2/mode" '{"value":"plan"}')" 200
+sleep 1
+has "claude'a izin modu gitti" "$(grep '^AYAR' "$LOGF" | tail -1)" "set_permission_mode	plan"
+check "kartta mod" "$(field "$(hosted "$K2")" "d['mode']")" plan
+
 # ---- tarayıcı kökenli (Origin'li) istek panel MCP'sine giremez ----
 check "Origin'li istek /mcp'ye giremiyor" "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$B/mcp" -H 'Content-Type: application/json' -H 'Origin: http://evil.example' -d "$LISTE")" 403
 [ $fail -eq 0 ] && echo "TÜM TESTLER GEÇTİ" || echo "BAZI TESTLER KALDI"

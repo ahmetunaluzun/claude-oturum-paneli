@@ -141,6 +141,47 @@ check("bilinmeyen model değişikliği yapmaz", (await hosted()).model, "haiku")
 check("bilinmeyen modelde yazı korunur", await ev(`document.getElementById("dInput").value`), "/model gpt");
 await typeIn(""); await ev(`document.getElementById("dInput").dispatchEvent(new Event("input", { bubbles: true }))`);
 
+// ===== Araç satırı: + menüsü, model (çaba alt menüsü), izin modu =====
+const itemsOf = () => ev(`[...document.querySelectorAll("#ctMenu .ct-item")].map(b => b.firstChild.firstChild.textContent)`);
+const pickItem = (label) => ev(`(() => { const b = [...document.querySelectorAll("#ctMenu .ct-item")].find(x => x.firstChild.firstChild.textContent === ${J(label)}); if (!b) return false; b.click(); return true; })()`);
+const chipText = (id) => ev(`document.getElementById(${J(id)}).textContent`);
+check("model seçici görünür ve oturumun modelini gösterir", await chipText("dModelChip"), "Haiku 5.5");
+check("izin modu seçicisi başta 'Sor'", await chipText("dModeChip"), "Sor");
+await ev(`document.getElementById("dModelChip").click()`);
+check("model menüsü: dört model + Çaba", await itemsOf(), ["Fable 5.2", "Opus 5.5", "Sonnet 5.5", "Haiku 5.5", "Çaba"]);
+check("model menüsünde seçili model tikli", await ev(`[...document.querySelectorAll("#ctMenu .ct-item")].filter(b => b.querySelector(".tick")).map(b => b.firstChild.firstChild.textContent)`), ["Haiku 5.5"]);
+check("model satırlarında açıklama var", await ev(`document.querySelector("#ctMenu .ct-item .d").textContent`), "En zor işler için");
+await shot("model_menusu");
+check("Opus seçilir", await pickItem("Opus 5.5"), true);
+check("seçilen model oturuma uygulandı (menüden)", (await sleep(800), (await hosted()).model), "opus");
+check("menü kapandı", await ev(`document.getElementById("ctMenu").hidden`), true);
+check("seçici yeni modeli gösterir", await chipText("dModelChip"), "Opus 5.5");
+await ev(`document.getElementById("dModelChip").click()`);
+await pickItem("Çaba");
+check("çaba alt menüsü beş seviye", await itemsOf(), ["Düşük", "Orta", "Yüksek", "Çok yüksek", "Maksimum"]);
+await shot("caba_menusu");
+await pickItem("Yüksek");
+check("çaba oturuma uygulandı", (await sleep(800), (await hosted()).effort), "high");
+check("seçicide çaba görünür", await chipText("dModelChip"), "Opus 5.5Yüksek");
+await ev(`document.getElementById("dModeChip").click()`);
+check("izin modu menüsü dört mod", await itemsOf(), ["Sor", "Düzenlemeleri kabul et", "Plan", "Otomatik"]);
+await shot("mod_menusu");
+await pickItem("Plan");
+check("izin modu oturuma uygulandı", (await sleep(800), (await hosted()).mode), "plan");
+check("izin modu seçicisi güncellendi", await chipText("dModeChip"), "Plan");
+await ev(`document.getElementById("dPlus").click()`);
+check("+ menüsü: yükle, panodan yol, komutlar", (await itemsOf()).length, 3);
+await ev(`document.getElementById("dInput").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`);
+await ev(`document.getElementById("dTools").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`);
+check("Esc menüyü kapatır", await ev(`document.getElementById("ctMenu").hidden`), true);
+await ev(`document.getElementById("dPlus").click()`);
+await ev(`document.getElementById("dMessages").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))`);
+check("dışarı tıklayınca menü kapanır", await ev(`document.getElementById("ctMenu").hidden`), true);
+await ev(`document.getElementById("dPlus").click()`);
+await pickItem("Komut ve beceri listesi");
+check("komut listesi öğesi yazı alanına / koyar", await ev(`document.getElementById("dInput").value`), "/");
+await typeIn("");
+
 // ===== İngilizce =====
 await open(1280, { lang: "en" });
 await send1("IZIN-ISTE bes");

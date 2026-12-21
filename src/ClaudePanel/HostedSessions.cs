@@ -8,7 +8,7 @@ namespace ClaudePanel;
 public sealed record HostedInfo(string Key, string? SessionId, string Cwd, string? Name, string Status,
     long StartedAt, long StatusSince, string? Model, string? LastError, double CostUsd, string? Task, string? Night,
     IReadOnlyList<BgJob>? Background = null, string? Account = null,
-    IReadOnlyList<PermInfo>? Perms = null, IReadOnlyList<McpInfo>? Mcp = null, bool Connectors = false);
+    IReadOnlyList<PermInfo>? Perms = null, IReadOnlyList<McpInfo>? Mcp = null, bool Connectors = false, string? Effort = null, string? Mode = null);
 
 /// <summary>
 /// Panelin kendi içinde çalıştırdığı oturumlar: claude -p --input-format stream-json ile açık kalan süreç.
@@ -18,6 +18,8 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
 {
     static readonly UTF8Encoding Utf8 = new(false);
     static readonly HashSet<string> Models = ["", "opus", "sonnet", "haiku", "fable"];
+    static readonly HashSet<string> Efforts = ["low", "medium", "high", "xhigh", "max"];
+    static readonly HashSet<string> Modes = ["default", "acceptEdits", "plan", "auto"];
     readonly ConcurrentDictionary<string, Hosted> _sessions = new();
 
     sealed class Hosted
@@ -26,6 +28,8 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
         public required Process Proc;
         public required string Cwd;
         public string? Name, Model, SessionId, LastError;
+        /// <summary>Panelden seçilen düşünme çabası ve izin modu (null: claude'un varsayılanı). Panel kapanınca saklanmaz.</summary>
+        public string? Effort, Mode;
         public string Status = "starting";
         public long StartedAt, StatusSince;
         public double Cost;
@@ -101,7 +105,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
             .Where(h => includeHidden || !h.Hidden)
             .Select(h => new HostedInfo(h.Key, h.SessionId, h.Cwd, h.Name, h.Status, h.StartedAt, h.StatusSince,
                 h.Model, h.LastError, h.Cost, h.Task, h.Night, withBackground ? background.Of(h.SessionId) : null, h.Account ?? def,
-                PermsOf(h), McpOf(h), h.Connectors))
+                PermsOf(h), McpOf(h), h.Connectors, h.Effort, h.Mode))
             .OrderBy(h => h.StartedAt).ToList();
     }
 
@@ -283,6 +287,34 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
         h.Model = model == "" ? null : model;
         Persist();
         return true;
+    }
+
+    /// <summary>Çalışan oturumun düşünme çabasını değiştirir (effortLevel ayarı, anında geçerli).</summary>
+    public bool SetEffort(string key, string effort)
+    {
+        if (!_sessions.TryGetValue(key, out var h) || h.Proc.HasExited || !Efforts.Contains(effort)) return false;
+        WriteControl(h, new { subtype = "apply_flag_settings", settings = new { effortLevel = effort } });
+        h.Effort = effort;
+        return true;
+    }
+
+    /// <summary>Çalışan oturumun izin modunu değiştirir (default | acceptEdits | plan | auto).</summary>
+    public bool SetMode(string key, string mode)
+    {
+        if (!_sessions.TryGetValue(key, out var h) || h.Proc.HasExited || !Modes.Contains(mode)) return false;
+        WriteControl(h, new { subtype = "set_permission_mode", mode });
+        h.Mode = mode;
+        return true;
+    }
+
+    static void WriteControl(Hosted h, object request)
+    {
+        var line = JsonSerializer.Serialize(new { type = "control_request", request_id = Guid.NewGuid().ToString("N"), request });
+        lock (h.WriteLock)
+        {
+            h.Proc.StandardInput.WriteLine(line);
+            h.Proc.StandardInput.Flush();
+        }
     }
 
     /// <summary>Çalışan işi keser (oturum açık kalır).</summary>

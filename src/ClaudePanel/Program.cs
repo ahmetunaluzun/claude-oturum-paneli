@@ -401,6 +401,20 @@ app.MapPost("/api/hosted/{key}/model", async (string key, HttpContext ctx, Hoste
     if (req?.Model is null) return Results.BadRequest();
     return hosted.SetModel(key, req.Model.Trim().ToLowerInvariant()) ? Results.Ok() : Results.NotFound();
 });
+app.MapPost("/api/hosted/{key}/effort", async (string key, HttpContext ctx, HostedSessions hosted) =>
+{
+    if (!Authorized(ctx)) return Results.StatusCode(403);
+    var req = await ctx.Request.ReadFromJsonAsync<ValueRequest>();
+    if (req?.Value is null) return Results.BadRequest();
+    return hosted.SetEffort(key, req.Value) ? Results.Ok() : Results.NotFound();
+});
+app.MapPost("/api/hosted/{key}/mode", async (string key, HttpContext ctx, HostedSessions hosted) =>
+{
+    if (!Authorized(ctx)) return Results.StatusCode(403);
+    var req = await ctx.Request.ReadFromJsonAsync<ValueRequest>();
+    if (req?.Value is null) return Results.BadRequest();
+    return hosted.SetMode(key, req.Value) ? Results.Ok() : Results.NotFound();
+});
 // İzin kartı: id + allow | always | deny (HostedPermissions.cs). Cevap yoksa istek zaman aşımında reddedilir.
 app.MapPost("/api/hosted/{key}/permission", async (string key, HttpContext ctx, HostedSessions hosted) =>
 {
@@ -775,6 +789,7 @@ record PathRequest(string? Path);
 record FocusRequest(string? Tab, string? TabId);
 record SendRequest(string? Text);
 record ModelRequest(string? Model);
+record ValueRequest(string? Value);
 record PermissionRequest(string? Id, string? Decision);
 record McpServerRequest(string? Server);
 record ConnectorsRequest(bool? On);

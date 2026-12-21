@@ -144,6 +144,13 @@ for line in sys.stdin:
         out({"type": "control_response", "response": {"subtype": "success", "request_id": msg.get("request_id"),
                                                        "response": {"model": str(msg["request"].get("model"))}}})
         continue
+    if msg.get("type") == "control_request" and msg.get("request", {}).get("subtype") in ("set_permission_mode", "apply_flag_settings"):
+        # Araç satırı (0.48.0): izin modu ve çaba; log'a "AYAR\t<sid>\t<altür>\t<değer>"
+        rq = msg["request"]
+        deger = rq.get("mode") if rq["subtype"] == "set_permission_mode" else json.dumps(rq.get("settings"), ensure_ascii=False)
+        log("AYAR", SID, rq["subtype"], str(deger))
+        out({"type": "control_response", "response": {"subtype": "success", "request_id": msg.get("request_id")}})
+        continue
     if msg.get("type") == "control_response":
         yanit = msg.get("response", {}).get("response", {})
         rid = msg.get("response", {}).get("request_id")
