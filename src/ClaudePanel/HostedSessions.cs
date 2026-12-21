@@ -122,7 +122,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
     /// <param name="account">Claude hesabı (Accounts.cs kimliği). Ek hesapta claude o hesabın klasörüyle
     /// (CLAUDE_CONFIG_DIR) başlar. null: projenin kayıtlı hesabı (ProjectAccounts), o da yoksa varsayılan hesap.</param>
     /// <param name="mail">Mail özeti oturumu: claude.ai Gmail/Takvim bağlayıcıları açık, yazma araçları kapalı (MailSummary).</param>
-    public string Start(string cwd, string? prompt, string? model, string? name, string? resumeId, bool hidden = false, string? account = null, bool mail = false, bool connectors = false)
+    public string Start(string cwd, string? prompt, string? model, string? name, string? resumeId, bool hidden = false, string? account = null, bool mail = false, bool connectors = false, string? effort = null, string? mode = null)
     {
         if (string.IsNullOrWhiteSpace(prompt)) prompt = null;
         var psi = new ProcessStartInfo(Launcher.ClaudeExe())
@@ -168,10 +168,14 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
         {
             Key = Guid.NewGuid().ToString("N")[..12], Proc = proc, Cwd = cwd, Name = name, Model = model,
             SessionId = resumeId, StartedAt = now, StatusSince = now, Status = "idle", Hidden = hidden,
-            Account = acct is { IsDefault: false } ? acct.Id : null, Mail = mail, Connectors = connectors
+            Account = acct is { IsDefault: false } ? acct.Id : null, Mail = mail, Connectors = connectors,
+            Effort = effort is not null && Efforts.Contains(effort) ? effort : null, Mode = mode is not null && Modes.Contains(mode) ? mode : null
         };
         _sessions[h.Key] = h;
         Persist();
+        // Yeniden açılışta (geri yükleme, hesap değiştirme) önceki çaba ve izin modu claude'a yeniden bildirilir.
+        if (h.Effort is not null) WriteControl(h, new { subtype = "apply_flag_settings", settings = new { effortLevel = h.Effort } });
+        if (h.Mode is not null) WriteControl(h, new { subtype = "set_permission_mode", mode = h.Mode });
         // Anonim boru eşzamansız okunamaz: ReadLineAsync her oturumda bir havuz iş parçacığını kalıcı tutuyordu, birkaç oturumda
         // havuz tükenip tüm istekler (telefon dahil) saniyelerce bekliyordu (05.12.2026, dotnet-dump). Okuma adanmış iş parçacığında.
         StartPump(() => PumpStdout(h), "out " + h.Key);
@@ -295,6 +299,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
         if (!_sessions.TryGetValue(key, out var h) || h.Proc.HasExited || !Efforts.Contains(effort)) return false;
         WriteControl(h, new { subtype = "apply_flag_settings", settings = new { effortLevel = effort } });
         h.Effort = effort;
+        Persist();
         return true;
     }
 
@@ -304,6 +309,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
         if (!_sessions.TryGetValue(key, out var h) || h.Proc.HasExited || !Modes.Contains(mode)) return false;
         WriteControl(h, new { subtype = "set_permission_mode", mode });
         h.Mode = mode;
+        Persist();
         return true;
     }
 
@@ -354,9 +360,9 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
         var target = Accounts.Find(account);
         if (target is null) return "account";
         if ((target.IsDefault ? null : target.Id) == h.Account) return "same";
-        var (cwd, model, name, sid) = (h.Cwd, h.Model, h.Name, h.SessionId);
+        var (cwd, model, name, sid, eff, pm) = (h.Cwd, h.Model, h.Name, h.SessionId, h.Effort, h.Mode);
         Stop(key, forget: true);
-        newKey = Start(cwd, null, model, name, sid, account: target.Id);
+        newKey = Start(cwd, null, model, name, sid, account: target.Id, effort: eff, mode: pm);
         ProjectAccounts.Set(cwd, target.Id); // proje bundan sonra bu hesapla açılır
         log.LogInformation("Panel oturumu hesap değiştirdi: oturum {Sid} → {Account}", sid, target.Id);
         return null;
@@ -527,7 +533,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
     readonly object _persistLock = new();
 
     /// <param name="Busy">Kayıt anında çalışıyordu (eski dosyalarda yok → false).</param>
-    sealed record Saved(string SessionId, string Cwd, string? Name, string? Model, bool Busy = false, string? Account = null, bool Mail = false, bool Connectors = false);
+    sealed record Saved(string SessionId, string Cwd, string? Name, string? Model, bool Busy = false, string? Account = null, bool Mail = false, bool Connectors = false, string? Effort = null, string? Mode = null);
     volatile bool _closing; // panel kapanıyor: listeyi artık yeniden yazma (oturumlar tek tek düşerken liste boşalmasın)
 
     /// <summary>Açık panel oturumlarının listesini diske yazar (oturum kimliği belli olanlar).</summary>
@@ -535,7 +541,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
     {
         if (_closing) return;
         var list = _sessions.Values.Where(h => h.SessionId is not null && !h.Hidden)
-            .Select(h => new Saved(h.SessionId!, h.Cwd, h.Name, h.Model, h.Status == "busy", h.Account, h.Mail, h.Connectors))
+            .Select(h => new Saved(h.SessionId!, h.Cwd, h.Name, h.Model, h.Status == "busy", h.Account, h.Mail, h.Connectors, h.Effort, h.Mode))
             .Concat(_pending) // henüz bağlanamamış olanlar da listede kalır
             .GroupBy(s => s.SessionId).Select(g => g.First()).ToList();
         lock (_persistLock)
@@ -603,7 +609,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
                 // kalıyordu (13.12.2026, yeniden başlatma sonrası AI Projeleri kartı). O klasörde yeni oturum açılır.
                 var resume = HasTranscript(acct, s.SessionId) ? s.SessionId : null;
                 if (resume is null) log.LogWarning("Konuşma dosyası yok, oturum yeni açılıyor: {Sid} klasör={Cwd}", s.SessionId, s.Cwd);
-                Start(s.Cwd, s.Busy && resume is not null ? ResumePrompt : null, model, s.Name, resume, account: acct, mail: s.Mail, connectors: s.Connectors);
+                Start(s.Cwd, s.Busy && resume is not null ? ResumePrompt : null, model, s.Name, resume, account: acct, mail: s.Mail, connectors: s.Connectors, effort: s.Effort, mode: s.Mode);
                 if (s.Busy) log.LogInformation("Yarıda kalan iş sürdürülüyor: oturum {Sid} klasör={Cwd}", s.SessionId, s.Cwd);
                 n++;
             }

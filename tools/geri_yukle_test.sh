@@ -18,7 +18,7 @@ echo '{"claudeAiOauth":{"accessToken":"sahte","subscriptionType":"max"}}' > "$P/
 VAR=11111111-1111-4111-8111-111111111111 YOK=22222222-2222-4222-8222-222222222222
 echo '{"type":"user"}' > "$P/projects/proje-var/$VAR.jsonl"
 winp() { cygpath -w "$1" | sed 's/\\/\\\\/g'; }
-printf '[{"SessionId":"%s","Cwd":"%s"},{"SessionId":"%s","Cwd":"%s"}]' "$VAR" "$(winp "$T/proje")" "$YOK" "$(winp "$T/proje2")" > "$T/data/hosted.json"
+printf '[{"SessionId":"%s","Cwd":"%s","Effort":"high","Mode":"plan"},{"SessionId":"%s","Cwd":"%s"}]' "$VAR" "$(winp "$T/proje")" "$YOK" "$(winp "$T/proje2")" > "$T/data/hosted.json"
 # .cmd sahtesi satır içi JSON'u (--settings) taşıyamaz → argümanları kaydeden sahte claude.exe (tools/sahte_claude_exe)
 TW=$(cygpath -w "$T")
 dotnet build tools/sahte_claude_exe -c Release -o "$TW\\fake" -nologo -v q >/dev/null 2>&1 || { echo "sahte claude.exe derlenemedi"; exit 1; }
@@ -34,6 +34,8 @@ for _ in $(seq 1 80); do [ "$(grep -c '^ACILIS' "$LOGF" 2>/dev/null)" = 2 ] && b
 check "iki oturum da açıldı" "$(grep -c '^ACILIS' "$LOGF" 2>/dev/null)" 2
 check "dosyası olan oturum aynı konuşmayla sürdü (--resume)" "$(tr -d "\r" < "$ARGS" | grep -cx "$VAR")" 1
 check "dosyası olmayan oturum --resume ile açılmadı" "$(tr -d "\r" < "$ARGS" | grep -cx "$YOK")" 0
+check "kayıtlı çaba yeniden bildirildi" "$(grep -c "AYAR.*apply_flag_settings.*high" "$LOGF")" 1
+check "kayıtlı izin modu yeniden bildirildi" "$(grep -c "AYAR.*set_permission_mode.*plan" "$LOGF")" 1
 sleep 1
 durumlar=$(curl -s "$B/api/state" | PYTHONUTF8=1 py -3.13 -c "import json,sys;print(','.join(sorted(x.get('status') or '' for x in json.load(sys.stdin)['hosted'])))")
 check "hiçbir kart askıda (ended) kalmadı" "$(case "$durumlar" in *ended*) echo var;; *) echo yok;; esac)" yok

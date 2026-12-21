@@ -5,7 +5,7 @@ Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içinde
 ## 0.49.0 — 2026-12-21
 
 - Yazı kutusunun altına araç satırı eklendi (Claude uygulamasındaki gibi): solda `+` menüsü (dosya yükle, panodan dosya yolu yapıştır, komut ve beceri listesi), sağda model seçici (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5; açıklamalı, seçili olan tikli; Çaba alt menüsü: Düşük, Orta, Yüksek, Çok yüksek, Maksimum) ve izin modu seçici (Sor, Düzenlemeleri kabul et, Plan, Otomatik). Seçim çalışan oturuma hemen uygulanır (`set_model`, `apply_flag_settings`, `set_permission_mode`).
-- Yeni uçlar: `POST /api/hosted/{key}/effort` ve `/mode`. Çaba ve mod panel kapanınca saklanmaz; oturum yeniden başlayınca (devam, hesap değiştirme, bağlayıcı) varsayılana döner.
+- Yeni uçlar: `POST /api/hosted/{key}/effort` ve `/mode`. Çaba ve mod kayda yazılır: panel yeniden açılınca, hesap değişince ve bağlayıcı açılıp kapanınca oturum aynı çaba ve izin moduyla geri gelir (`geri_yukle_test.sh`). Panelden "devam et" ile yeniden açılan kapalı oturum varsayılanla başlar.
 - Kapsam dışı: Drive, klasör ekle, eklentiler, araştırma, bellek (panelde karşılığı yok).
 - Test: `izin_test.sh` (çaba ve mod uçları), `izin_ui_test.sh` (araç satırı bölümü, toplam 57 denetim).
 

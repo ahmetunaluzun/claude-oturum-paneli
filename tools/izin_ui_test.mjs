@@ -200,6 +200,14 @@ await shot("telefon_izin");
 await clickIn(".card .perm-box button", "Deny");
 await until(`!${cardOf}?.querySelector(".perm-box .perm-card")`);
 
+
+// ===== Telefon: araç satırı sığıyor, menü ekran dışına taşmıyor =====
+await ev(`${cardOf}.click()`); await sleep(900);
+check("telefonda araç satırı görünür (+, model, mod)", await ev(`["dPlus","dModelChip","dModeChip"].every(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; })`), true);
+await ev(`document.getElementById("dModelChip").click()`);
+check("telefonda model menüsü ekrana sığar", await ev(`(() => { const r = document.getElementById("ctMenu").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0; })()`), true);
+await shot("telefon_arac_satiri");
+
 await tally();
 check("tarayıcının yerleşik confirm/alert/prompt'u hiç çağrılmadı", native, { confirm: 0, alert: 0, prompt: 0 });
 check("sayfa hatası yok", errors, []);

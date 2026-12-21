@@ -246,9 +246,9 @@ public sealed partial class HostedSessions
         if (h.Status != "idle" || h.Task is not null) return "busy";
         if (h.SessionId is null) return "generic";
         if (h.Connectors == on) return "same";
-        var (cwd, model, name, sid, acct) = (h.Cwd, h.Model, h.Name, h.SessionId, h.Account ?? Accounts.List()[0].Id);
+        var (cwd, model, name, sid, acct, eff, pm) = (h.Cwd, h.Model, h.Name, h.SessionId, h.Account ?? Accounts.List()[0].Id, h.Effort, h.Mode);
         Stop(key, forget: true);
-        newKey = Start(cwd, null, model, name, sid, account: acct, connectors: on);
+        newKey = Start(cwd, null, model, name, sid, account: acct, connectors: on, effort: eff, mode: pm);
         return null;
     }
 
