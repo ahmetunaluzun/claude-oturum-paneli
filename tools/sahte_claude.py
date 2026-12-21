@@ -138,6 +138,12 @@ for line in sys.stdin:
                  "session_id": SID, "total_cost_usd": 0})
             bekleyen = None
         continue
+    if msg.get("type") == "control_request" and msg.get("request", {}).get("subtype") == "set_model":
+        # Yazışma alanında /model (izin_test.sh): modeli log'a yaz, gerçek claude gibi başarı cevabı ver
+        log("MODEL", SID, str(msg["request"].get("model")))
+        out({"type": "control_response", "response": {"subtype": "success", "request_id": msg.get("request_id"),
+                                                       "response": {"model": str(msg["request"].get("model"))}}})
+        continue
     if msg.get("type") == "control_response":
         yanit = msg.get("response", {}).get("response", {})
         rid = msg.get("response", {}).get("request_id")

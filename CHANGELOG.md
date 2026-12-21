@@ -2,6 +2,11 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.48.0 — 2026-12-21
+
+- Yazışma alanında `/model` çalışır: `/model` seçim penceresi açar (opus, sonnet, haiku, fable, Varsayılan), `/model sonnet` doğrudan uygular. Model çalışan oturumda değişir (claude'a `set_model` gider), mesaj olarak gönderilmez; sonraki mesajlar yeni modelle gider. `/` listesinde `model` her oturumda görünür. Bilinmeyen ad uyarı verir, yazı korunur.
+- Nedeni: panel oturumları başsız claude ile çalışıyor ve o `/model` komutunu tanımıyordu; yazı düz mesaj olarak gidiyordu. Test: `izin_test.sh` (9 denetim), `izin_ui_test.sh` (8 denetim).
+
 ## 0.47.0 — 2026-12-17
 
 - Telefonda önizleme: konuşmada geçen html, görsel, pdf, ses ve video dosyası dokununca yeni sekmede açılır (öbür dosyalar eskisi gibi iner). Tasarım ve seçim sayfaları telefondan görülür; sayfanın yanındaki görseller ve sesler de yüklenir.

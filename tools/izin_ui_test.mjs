@@ -118,6 +118,29 @@ check("bağlayıcıları aç düğmesi basıldı", await clickIn("#dPerms .conn-
 check("anahtar sonrası durum açık", await until(`document.querySelector("#dPerms .conn-state")?.textContent === "claude.ai bağlayıcıları açık"`, 20000), true);
 key = (await (await fetch(base + "/api/state")).json()).hosted[0].key; // bağlayıcı değişince oturum yeni anahtarla yeniden başlar
 
+// ===== Yazışma alanında /model (panel yakalar, mesaj olarak gitmez) =====
+const typeIn = (v) => ev(`(() => { const e = document.getElementById("dInput"); e.focus(); e.value = ${J(v)}; e.selectionStart = e.selectionEnd = e.value.length; e.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+const submit = () => ev(`document.getElementById("dComposer").requestSubmit()`);
+await typeIn("/mod");
+check("\"/mod\" yazınca komut listesinde /model çıkar", await until(`[...document.querySelectorAll("#slashPop .sl-item b")].some(b => b.textContent === "/model")`), true);
+await typeIn("/model"); await ev(`document.getElementById("slashPop").hidden = true`);
+await submit();
+check("/model model seçim penceresini açar", await until(`document.getElementById("dlgAsk").open`), true);
+check("pencerede dört model + Varsayılan düğmesi", await ev(`[...document.querySelectorAll("#askButtons button")].map(b => b.textContent)`), ["Vazgeç", "opus", "sonnet", "haiku", "fable", "Varsayılan"]);
+await shot("model_secimi");
+await clickIn("#askButtons button", "sonnet");
+check("seçilen model oturuma uygulandı", await until(`true`) && (await sleep(800), (await hosted()).model), "sonnet");
+check("/model yazısı mesaj olarak gitmedi (yankı yok)", await ev(`document.querySelectorAll("#dMessages .pending").length`), 0);
+check("yazı alanı temizlendi", await ev(`document.getElementById("dInput").value`), "");
+await typeIn("/model haiku"); await ev(`document.getElementById("slashPop").hidden = true`);
+await submit();
+check("/model haiku pencere açmadan uygular", (await sleep(800), (await hosted()).model), "haiku");
+await typeIn("/model gpt"); await ev(`document.getElementById("slashPop").hidden = true`);
+await submit(); await sleep(600);
+check("bilinmeyen model değişikliği yapmaz", (await hosted()).model, "haiku");
+check("bilinmeyen modelde yazı korunur", await ev(`document.getElementById("dInput").value`), "/model gpt");
+await typeIn(""); await ev(`document.getElementById("dInput").dispatchEvent(new Event("input", { bubbles: true }))`);
+
 // ===== İngilizce =====
 await open(1280, { lang: "en" });
 await send1("IZIN-ISTE bes");

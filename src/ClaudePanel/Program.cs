@@ -393,6 +393,14 @@ app.MapPost("/api/hosted/{key}/send", async (string key, HttpContext ctx, Hosted
     if (string.IsNullOrWhiteSpace(req?.Text) || req.Text.Length > 20_000) return Results.BadRequest();
     return hosted.Send(key, req.Text) ? Results.Ok() : Results.NotFound();
 });
+// Çalışan oturumun modelini değiştirir (yazışma alanında /model). model: opus | sonnet | haiku | fable | "" (varsayılan).
+app.MapPost("/api/hosted/{key}/model", async (string key, HttpContext ctx, HostedSessions hosted) =>
+{
+    if (!Authorized(ctx)) return Results.StatusCode(403);
+    var req = await ctx.Request.ReadFromJsonAsync<ModelRequest>();
+    if (req?.Model is null) return Results.BadRequest();
+    return hosted.SetModel(key, req.Model.Trim().ToLowerInvariant()) ? Results.Ok() : Results.NotFound();
+});
 // İzin kartı: id + allow | always | deny (HostedPermissions.cs). Cevap yoksa istek zaman aşımında reddedilir.
 app.MapPost("/api/hosted/{key}/permission", async (string key, HttpContext ctx, HostedSessions hosted) =>
 {
@@ -766,6 +774,7 @@ static async Task<bool> PanelAlreadyRunning(string url)
 record PathRequest(string? Path);
 record FocusRequest(string? Tab, string? TabId);
 record SendRequest(string? Text);
+record ModelRequest(string? Model);
 record PermissionRequest(string? Id, string? Decision);
 record McpServerRequest(string? Server);
 record ConnectorsRequest(bool? On);

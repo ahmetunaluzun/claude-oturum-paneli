@@ -265,6 +265,26 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
         lock (h.Then) { h.Then.Clear(); h.StopWhenDone = false; h.Task = null; }
     }
 
+    /// <summary>Çalışan oturumun modelini değiştirir (terminaldeki /model). Boş ad: varsayılan model.</summary>
+    public bool SetModel(string key, string model)
+    {
+        if (!_sessions.TryGetValue(key, out var h) || h.Proc.HasExited || !Models.Contains(model)) return false;
+        var line = JsonSerializer.Serialize(new
+        {
+            type = "control_request",
+            request_id = Guid.NewGuid().ToString("N"),
+            request = new { subtype = "set_model", model = model == "" ? null : model }
+        });
+        lock (h.WriteLock)
+        {
+            h.Proc.StandardInput.WriteLine(line);
+            h.Proc.StandardInput.Flush();
+        }
+        h.Model = model == "" ? null : model;
+        Persist();
+        return true;
+    }
+
     /// <summary>Çalışan işi keser (oturum açık kalır).</summary>
     public bool Interrupt(string key)
     {

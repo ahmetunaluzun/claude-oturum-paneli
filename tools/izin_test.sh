@@ -189,6 +189,21 @@ bekle "$K2" idle
 R=$(mcp_oturum "$K2" "$(call panel_oturum_oku '{"oturum":"yok"}')" MCP-CAGRI)
 has "olmayan oturum okunamaz" "$R" "Oturum bulunamadı"
 
+# ---- /model: çalışan oturumun modeli değişir (set_model) ----
+bekle "$K2" idle
+check "model: eksik alan 400" "$(post "/api/hosted/$K2/model" '{}')" 400
+check "model: bilinmeyen ad 404" "$(post "/api/hosted/$K2/model" '{"model":"gpt"}')" 404
+check "model: bilinmeyen oturum 404" "$(post "/api/hosted/yok/model" '{"model":"opus"}')" 404
+check "model: yetkisiz 403" "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$B/api/hosted/$K2/model" -H "Origin: $B" -H 'Content-Type: application/json' -d '{"model":"opus"}')" 403
+check "model: opus" "$(post "/api/hosted/$K2/model" '{"model":"opus"}')" 200
+sleep 1
+has "claude'a set_model gitti" "$(grep '^MODEL' "$LOGF" | tail -1)" "opus"
+check "kartta model güncellendi" "$(field "$(hosted "$K2")" "d['model']")" opus
+check "model: varsayılan (boş)" "$(post "/api/hosted/$K2/model" '{"model":""}')" 200
+sleep 1
+has "varsayılana dönüş claude'a gitti" "$(grep '^MODEL' "$LOGF" | tail -1)" "None"
+check "kartta model boşaldı" "$(field "$(hosted "$K2")" "d['model']")" None
+
 # ---- tarayıcı kökenli (Origin'li) istek panel MCP'sine giremez ----
 check "Origin'li istek /mcp'ye giremiyor" "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$B/mcp" -H 'Content-Type: application/json' -H 'Origin: http://evil.example' -d "$LISTE")" 403
 [ $fail -eq 0 ] && echo "TÜM TESTLER GEÇTİ" || echo "BAZI TESTLER KALDI"

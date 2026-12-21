@@ -93,6 +93,7 @@ can reach (`127.0.0.1`).
 ### Phone access
 
 - **Phone access** (optional, off by default): open the panel from an iPhone or Android phone over Tailscale's encrypted private network. No port is opened to the internet, and every phone is paired with a QR code. Setup is in the panel: Settings → Phone access → **How to set up?**
+- **`/model` in the message box** (0.48.0): `/model` opens a picker (opus, sonnet, haiku, fable, default), `/model sonnet` applies it directly. The running session switches model (`set_model`); the text is not sent as a message. Test: `bash tools/izin_test.sh`.
 - **Preview on the phone** (0.47.0): an html, image, pdf, audio or video file in the conversation opens in a new tab when tapped, sandboxed; the address carries a ticket valid for 2 hours. A choice page that posts its JSON to `_kaydet` saves it under `secim/` next to the page. Test: `bash tools/onizleme_test.sh`.
 - **Downloading files on the phone** (0.25.0): a file path in the conversation becomes a link on the phone; tap it to download the file. Only files under `C:\AI Projeleri` (`~/AI Projeleri` on a Mac), up to 100 MB; files that may hold passwords or keys (`.env`, `Test-Kimlik`, `.pem`, `settings.local.json` …) are never served.
 - **Reaching the computer's desktop from your phone** (not part of the panel, but uses the same Tailscale connection): Remote Desktop + Windows App on Windows, Screen Sharing + a VNC app on macOS. Step-by-step guide with screenshots (in Turkish): [docs/uzak-masaustu.md](docs/uzak-masaustu.md).

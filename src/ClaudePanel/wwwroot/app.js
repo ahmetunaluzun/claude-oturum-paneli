@@ -1321,6 +1321,26 @@
     toast(t("resumeStarted", ok), ok === panel.length ? undefined : "warn");
   }
 
+  const MODEL_NAMES = ["opus", "sonnet", "haiku", "fable"];
+  async function changeModel(live, arg) {
+    if (live?.kind !== "panel" || live.status === "ended") { toast(t("modelNoLive"), "warn"); return; }
+    let name = arg ? arg.toLowerCase() : null;
+    if (name === "default") name = "";
+    if (name === null) {
+      const v = await ask(t("modelTitle"), t("modelText"), null,
+        [...MODEL_NAMES.map(m => ({ value: m, label: m, cls: m === live.model ? "primary" : "" })), { value: "default", label: t("modelDefault"), cls: "" }],
+        { focus: MODEL_NAMES.includes(live.model) ? live.model : "opus" });
+      if (v === "cancel") return;
+      name = v === "default" ? "" : v;
+    }
+    if (name !== "" && !MODEL_NAMES.includes(name)) { toast(t("modelBad", arg), "warn"); return; }
+    const r = await api(`/api/hosted/${live.key}/model`, { model: name });
+    if (!r.ok) { toast(t("err_generic"), "warn"); return; }
+    live.model = name || null;
+    $("dInput").value = ""; syncComposer(); draftStore(drawer.target, "");
+    toast(t("modelSet", name || t("modelDefault")));
+  }
+
   async function sendFromDrawer() {
     const tg = drawer.target;
     const text = $("dInput").value.trim();
@@ -1328,6 +1348,9 @@
     drawer.sending = true;
     try {
       const live = liveOf(tg);
+      // /model başsız claude'da yok: panel yakalar, çalışan oturumun modelini değiştirir (set_model).
+      const mm = text.match(/^\/model(?:\s+(\S+))?\s*$/i);
+      if (mm) { await changeModel(live, mm[1]); return; }
       let r;
       if (live?.kind === "panel" && live.status !== "ended") {
         r = await api(`/api/hosted/${live.key}/send`, { text });
@@ -1946,7 +1969,7 @@
   // ---- "/" komut listesi (terminaldeki gibi) ----
   const slash = { items: [], idx: 0, open: false, cacheKey: null, all: [] };
   // Claude Code'un hazır komutları (başsız modda init listesinde de geliyor; ölçüldü 2026-11-16)
-  const BUILTIN_DESC = { clear: "Konuşmayı temizle", compact: "Konuşmayı özetleyip sıkıştır", context: "Bağlam kullanımı", init: "CLAUDE.md oluştur", review: "Kod incelemesi" };
+  const BUILTIN_DESC = { model: "Modeli değiştir (opus, sonnet, haiku, fable)", clear: "Konuşmayı temizle", compact: "Konuşmayı özetleyip sıkıştır", context: "Bağlam kullanımı", init: "CLAUDE.md oluştur", review: "Kod incelemesi" };
   const BUILTIN_SLASH = Object.keys(BUILTIN_DESC);
   async function slashSource() {
     const live = liveOf(drawer.target);
@@ -1959,6 +1982,7 @@
     // Oturum listesini ilk mesajdan sonra gönderir; o zamana kadar hazır komutlar + kütüphane.
     // Yedek liste önbelleğe alınmaz, gerçek liste gelince o kullanılır.
     const real = !!(names && names.length);
+    if (real && !names.includes("model")) names = ["model", ...names]; // panel kendisi karşılar
     const list = real ? names : [...BUILTIN_SLASH, ...lib.skills.filter(s => s.active).map(s => s.name)
       .filter(n => !BUILTIN_SLASH.includes(n.toLowerCase()))];
     slash.all = list.map(n => ({ name: n, desc: BUILTIN_DESC[n] || byName.get(n.toLowerCase())?.summary || "" }));
