@@ -15,11 +15,14 @@ const MSG1 = "Mail metni aşağıda:\n\n```text\n" + CODE + "\n```\n\nGönderebi
 const PLAIN1 = "Mail metni aşağıda:\n\n" + CODE + "\n\nGönderebilirsiniz.";
 const MSG2 = "> **Önemli:** `C` sürümü\n## Başlık\n- madde bir\n| a | b |\n|---|---|\n| 1 | 2 |";
 const PLAIN2 = "Önemli: C sürümü\nBaşlık\n- madde bir\n| a | b |\n| 1 | 2 |";
+const MSG3 = "- Kaynak: [**Fiyat** sayfası](https://ornek.test/a_b?x=1&y=2) ve [kötü](javascript:alert(1))";
+const PLAIN3 = "- Kaynak: Fiyat sayfası (https://ornek.test/a_b?x=1&y=2) ve [kötü](javascript:alert(1))";
 const now = new Date().toISOString();
 const BODY = Buffer.from(JSON.stringify({ title: "Kopya", items: [
   { id: "u1", kind: "user", text: "mail yaz", ts: now },
   { id: "a1", kind: "assistant", text: MSG1, ts: now },
   { id: "a2", kind: "assistant", text: MSG2, ts: now },
+  { id: "a3", kind: "assistant", text: MSG3, ts: now },
 ] })).toString("base64");
 ws.onmessage = (m) => {
   const d = JSON.parse(m.data);
@@ -71,10 +74,12 @@ for (const [w, h, mobile] of [[1280, 900, false], [390, 844, true]]) {
   await send("Page.navigate", { url });
   check(`${w}: kart göründü`, await until(`document.querySelectorAll(".card").length === 1`), true);
   await ev(`[...document.querySelector(".card .card-actions").querySelectorAll(".btn")].find(b => b.textContent === "Konuşma").click()`);
-  check(`${w}: döküm geldi`, await until(`document.querySelectorAll("#dMessages .msg.assistant").length === 2`), true);
+  check(`${w}: döküm geldi`, await until(`document.querySelectorAll("#dMessages .msg.assistant").length === 3`), true);
   await sleep(400);
   check(`${w}: kod bloğu başına bir simge`, await ev(`document.querySelectorAll("#dMessages .msg-copy-code .msg-copy-btn").length`), 1);
-  check(`${w}: asistan mesajı başına bir simge`, await ev(`document.querySelectorAll("#dMessages .msg.assistant > .msg-copy-bar .msg-copy-btn").length`), 2);
+  check(`${w}: asistan mesajı başına bir simge`, await ev(`document.querySelectorAll("#dMessages .msg.assistant > .msg-copy-bar .msg-copy-btn").length`), 3);
+  check(`${w}: [ad](url) tıklanır bağlantı, javascript: düz metin`, await ev(`[...document.querySelectorAll("#dMessages .msg.assistant a.md-link")].map(a => ({ href: a.href, text: a.textContent, target: a.target, rel: a.rel, li: !!a.closest("li") }))`),
+    [{ href: "https://ornek.test/a_b?x=1&y=2", text: "Fiyat sayfası", target: "_blank", rel: "noopener noreferrer", li: true }]);
   check(`${w}: kullanıcı mesajında simge yok`, await ev(`document.querySelectorAll("#dMessages .msg.user .msg-copy-btn").length`), 0);
   check(`${w}: simge metinsiz, aria-label/title Kopyala`, await ev(`[...document.querySelectorAll("#dMessages .msg-copy-btn")].every(b => b.textContent.trim() === "" && b.getAttribute("aria-label") === "Kopyala" && b.title === "Kopyala")`), true);
   // Görünürlük + dokunma alanı + konum (kod: bloğun sağ üstü; mesaj: mesajın altı, saatin üstünde)
@@ -100,6 +105,8 @@ for (const [w, h, mobile] of [[1280, 900, false], [390, 844, true]]) {
   check(`${w}: mesaj simgesi düz metni kopyaladı (\`\`\` yok)`, await clip(), PLAIN1);
   await reset(); await tap(MSGBTN(1));
   check(`${w}: alıntı/başlık/** /\` işaretleri atıldı`, await clip(), PLAIN2);
+  await reset(); await tap(MSGBTN(2));
+  check(`${w}: bağlantı ad (adres) olarak kopyalandı`, await clip(), PLAIN3);
 
   // Yedek yol: clipboard reddediyor (HTTP/izin yok) → textarea + execCommand, seçilen metin doğrulanır
   await ev(`(() => { window.__origWrite = navigator.clipboard.writeText.bind(navigator.clipboard);

@@ -1119,7 +1119,7 @@
     bar.appendChild(copyButton(() => mdPlain(src)));
     el.appendChild(bar);
   }
-  // Markdown → okunur düz metin: ``` satırları, > alıntı, # başlık, ** ve ` işaretleri, tablo ayırıcı satırı atılır.
+  // Markdown → okunur düz metin: ``` satırları, > alıntı, # başlık, ** ve ` işaretleri, tablo ayırıcı satırı atılır; [ad](url) → ad (url).
   // Kod bloğunun içi olduğu gibi kalır.
   function mdPlain(src) {
     let inCode = false;
@@ -1128,7 +1128,8 @@
       if (l.startsWith("```")) { inCode = !inCode; continue; }
       if (inCode) { out.push(l); continue; }
       if (/^\|[\s:|-]+\|\s*$/.test(l)) continue;
-      out.push(l.replace(/^\s*>\s?/, "").replace(/^#{1,4}\s+/, "").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1"));
+      out.push(l.replace(/^\s*>\s?/, "").replace(/^#{1,4}\s+/, "").replace(/\*\*([^*]+)\*\*/g, "$1")
+        .replace(/`([^`]+)`|\[([^\[\]]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)/gi, (_, code, label, url) => code ?? (label === url ? url : `${label.replace(/`/g, "")} (${url})`)));
     }
     return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }

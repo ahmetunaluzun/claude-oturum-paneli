@@ -1,10 +1,22 @@
 // Küçük ve güvenli Markdown çevirici: önce HTML kaçışı, sonra sınırlı biçimler.
 window.md = (src) => {
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  const inline = (s) => esc(s)
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
+  const bold = (s) => s
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
+  // Kod ve bağlantı önce yer tutucuya (NUL sıra NUL) alınır: kodun içi ve adresteki * biçimlenmez, kodun içindeki [ad](url)
+  // bağlantı olmaz. Yalnız http/https bağlantı olur (javascript:, file: vb. düz metin kalır); gerçek adres title'da görünür.
+  const inline = (s) => {
+    const kept = [];
+    const keep = (html) => `\0${kept.push(html) - 1}\0`;
+    const body = esc(s.replace(/\0/g, ""))
+      .replace(/`([^`]+)`/g, (_, c) => keep(`<code>${c}</code>`))
+      .replace(/\[([^\[\]]+)\]\((https?:\/\/(?:[^\s()\0]|\([^\s()\0]*\))+)\)/gi,
+        (_, label, url) => keep(`<a class="md-link" href="${url}" title="${url}" target="_blank" rel="noopener noreferrer">${bold(label)}</a>`));
+    // Bağlantı adında kod olabilir: yer tutucu iki kat iç içe geçebilir.
+    const restore = (h) => h.replace(/\0(\d+)\0/g, (_, n) => restore(kept[n]));
+    return restore(bold(body));
+  };
   const out = [];
   const lines = String(src).replace(/\r/g, "").split("\n");
   let i = 0, list = null, table = null;

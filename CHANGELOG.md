@@ -2,6 +2,12 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.50.1 — 2026-12-22
+
+- Düzeltme: konuşmada `[ad](https://…)` bağlantıları düz metin görünüyordu; artık tıklanır ve yeni sekmede açılır. Yalnız http/https bağlantı olur, gerçek adres üzerine gelince görünür; kodun içindeki örnekler olduğu gibi kalır.
+- Mesajı Kopyala bağlantıyı `ad (adres)` biçiminde verir.
+- Test: `md_test.sh` (yeni, tarayıcısız), `kopyala_test.sh` (bağlantı görünümü ve kopyası).
+
 ## 0.50.0 — 2026-12-22
 
 - Claude Opus 5.6 ve Sonnet 5.6 eklendi. Model seçici (araç satırı), `/model` penceresi, Yeni oturum ve Planla formları artık aynı listeden dolar: Fable 5.2, Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5, Haiku 5.5. Liste tek yerde (`app.js` `MODEL_LIST`); yeni model çıkınca yalnız orası ve `CostPrices.cs` güncellenir.
