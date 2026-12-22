@@ -126,9 +126,9 @@ check("\"/mod\" yazınca komut listesinde /model çıkar", await until(`[...docu
 await typeIn("/model"); await ev(`document.getElementById("slashPop").hidden = true`);
 await submit();
 check("/model model seçim penceresini açar", await until(`document.getElementById("dlgAsk").open`), true);
-check("pencerede dört model + Varsayılan düğmesi", await ev(`[...document.querySelectorAll("#askButtons button")].map(b => b.textContent)`), ["Vazgeç", "opus", "sonnet", "haiku", "fable", "Varsayılan"]);
+check("pencerede altı model + Varsayılan düğmesi", await ev(`[...document.querySelectorAll("#askButtons button")].map(b => b.textContent)`), ["Vazgeç", "Fable 5.2", "Opus 5.6", "Opus 5.5", "Sonnet 5.6", "Sonnet 5.5", "Haiku 5.5", "Varsayılan"]);
 await shot("model_secimi");
-await clickIn("#askButtons button", "sonnet");
+await clickIn("#askButtons button", "Sonnet 5.6");
 check("seçilen model oturuma uygulandı", await until(`true`) && (await sleep(800), (await hosted()).model), "sonnet");
 check("/model yazısı mesaj olarak gitmedi (yankı yok)", await ev(`document.querySelectorAll("#dMessages .pending").length`), 0);
 check("yazı alanı temizlendi", await ev(`document.getElementById("dInput").value`), "");
@@ -139,7 +139,16 @@ await typeIn("/model gpt"); await ev(`document.getElementById("slashPop").hidden
 await submit(); await sleep(600);
 check("bilinmeyen model değişikliği yapmaz", (await hosted()).model, "haiku");
 check("bilinmeyen modelde yazı korunur", await ev(`document.getElementById("dInput").value`), "/model gpt");
+await typeIn("/model claude-sonnet-5-5"); await ev(`document.getElementById("slashPop").hidden = true`);
+await submit();
+check("/model önceki sürümü tam kimlikle uygular", (await sleep(800), (await hosted()).model), "claude-sonnet-5-5");
+await typeIn("/model haiku"); await ev(`document.getElementById("slashPop").hidden = true`);
+await submit(); await sleep(800);
 await typeIn(""); await ev(`document.getElementById("dInput").dispatchEvent(new Event("input", { bubbles: true }))`);
+check("Yeni oturum formunda model listesi", await ev(`[...document.getElementById("fModel").options].map(o => o.textContent + "=" + o.value)`),
+  ["Varsayılan=", "Fable 5.2=fable", "Opus 5.6=opus", "Opus 5.5=claude-opus-5-5", "Sonnet 5.6=sonnet", "Sonnet 5.5=claude-sonnet-5-5", "Haiku 5.5=haiku"]);
+check("Planla formunda aynı liste", await ev(`[...document.getElementById("plModel").options].map(o => o.value)`),
+  ["", "fable", "opus", "claude-opus-5-5", "sonnet", "claude-sonnet-5-5", "haiku"]);
 
 // ===== Araç satırı: + menüsü, model (çaba alt menüsü), izin modu =====
 const itemsOf = () => ev(`[...document.querySelectorAll("#ctMenu .ct-item")].map(b => b.firstChild.firstChild.textContent)`);
@@ -148,21 +157,21 @@ const chipText = (id) => ev(`document.getElementById(${J(id)}).textContent`);
 check("model seçici görünür ve oturumun modelini gösterir", await chipText("dModelChip"), "Haiku 5.5");
 check("izin modu seçicisi başta 'Sor'", await chipText("dModeChip"), "Sor");
 await ev(`document.getElementById("dModelChip").click()`);
-check("model menüsü: dört model + Çaba", await itemsOf(), ["Fable 5.2", "Opus 5.5", "Sonnet 5.5", "Haiku 5.5", "Çaba"]);
+check("model menüsü: altı model + Çaba", await itemsOf(), ["Fable 5.2", "Opus 5.6", "Opus 5.5", "Sonnet 5.6", "Sonnet 5.5", "Haiku 5.5", "Çaba"]);
 check("model menüsünde seçili model tikli", await ev(`[...document.querySelectorAll("#ctMenu .ct-item")].filter(b => b.querySelector(".tick")).map(b => b.firstChild.firstChild.textContent)`), ["Haiku 5.5"]);
 check("model satırlarında açıklama var", await ev(`document.querySelector("#ctMenu .ct-item .d").textContent`), "En zor işler için");
 await shot("model_menusu");
-check("Opus seçilir", await pickItem("Opus 5.5"), true);
+check("Opus 5.6 seçilir", await pickItem("Opus 5.6"), true);
 check("seçilen model oturuma uygulandı (menüden)", (await sleep(800), (await hosted()).model), "opus");
 check("menü kapandı", await ev(`document.getElementById("ctMenu").hidden`), true);
-check("seçici yeni modeli gösterir", await chipText("dModelChip"), "Opus 5.5");
+check("seçici yeni modeli gösterir", await chipText("dModelChip"), "Opus 5.6");
 await ev(`document.getElementById("dModelChip").click()`);
 await pickItem("Çaba");
 check("çaba alt menüsü beş seviye", await itemsOf(), ["Düşük", "Orta", "Yüksek", "Çok yüksek", "Maksimum"]);
 await shot("caba_menusu");
 await pickItem("Yüksek");
 check("çaba oturuma uygulandı", (await sleep(800), (await hosted()).effort), "high");
-check("seçicide çaba görünür", await chipText("dModelChip"), "Opus 5.5Yüksek");
+check("seçicide çaba görünür", await chipText("dModelChip"), "Opus 5.6Yüksek");
 await ev(`document.getElementById("dModeChip").click()`);
 check("izin modu menüsü dört mod", await itemsOf(), ["Sor", "Düzenlemeleri kabul et", "Plan", "Otomatik"]);
 await shot("mod_menusu");

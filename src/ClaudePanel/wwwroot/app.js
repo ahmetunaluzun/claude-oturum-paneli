@@ -1322,38 +1322,66 @@
     toast(t("resumeStarted", ok), ok === panel.length ? undefined : "warn");
   }
 
-  const MODEL_NAMES = ["opus", "sonnet", "haiku", "fable"];
+  // Seçilebilir modeller (TEK KAYNAK: araç satırı menüsü, /model, Yeni oturum ve Planla formları buradan dolar).
+  // Takma ad (opus, sonnet…) Claude Code'da ailenin en yenisine gider (2.1.355'te opus → claude-opus-5-6, ölçüldü 2026-12-22);
+  // önceki sürüm tam kimlikle seçilir. Yeni model çıkınca yalnız bu liste güncellenir (fiyat: CostPrices.cs).
+  const MODEL_LIST = [
+    { v: "fable", id: "claude-fable-5-2", label: "Fable 5.2", desc: "mdFable" },
+    { v: "opus", id: "claude-opus-5-6", label: "Opus 5.6", desc: "mdOpus" },
+    { v: "claude-opus-5-5", id: "claude-opus-5-5", label: "Opus 5.5", desc: "mdPrev" },
+    { v: "sonnet", id: "claude-sonnet-5-6", label: "Sonnet 5.6", desc: "mdSonnet" },
+    { v: "claude-sonnet-5-5", id: "claude-sonnet-5-5", label: "Sonnet 5.5", desc: "mdPrev" },
+    { v: "haiku", id: "claude-haiku-5-5", label: "Haiku 5.5", desc: "mdHaiku" },
+  ];
+  const MODEL_NAMES = MODEL_LIST.map(m => m.v);
+  // claude'un bildirdiği ad (claude-opus-5-6[1m], …-20251001 ekli) ya da seçilen değer (opus) → listedeki kayıt | null
+  function modelEntry(m) {
+    const s = (m || "").toLowerCase().replace(/\[[^\]]*\]/g, "").replace(/-\d{8}$/, "");
+    return MODEL_LIST.find(e => e.v === s || e.id === s) || null;
+  }
+  // Listede olmayan kimlik (ör. claude-opus-4-8) de okunur adla gösterilir.
+  function modelLabel(m) {
+    const e = modelEntry(m);
+    if (e) return e.label;
+    const x = /^claude-([a-z]+)-(\d+)(?:-(\d+))?/.exec((m || "").toLowerCase());
+    return x ? `${x[1][0].toUpperCase()}${x[1].slice(1)} ${x[2]}${x[3] ? "." + x[3] : ""}` : (m || t("modelDefault"));
+  }
+  // Yeni oturum / Planla formlarındaki model seçicisi (ilk seçenek "Varsayılan" HTML'de kalır).
+  for (const id of ["fModel", "plModel"]) {
+    const sel = $(id);
+    if (!sel) continue;
+    for (const o of [...sel.options]) if (o.value) o.remove();
+    for (const e of MODEL_LIST) sel.add(new Option(e.label, e.v));
+  }
   async function changeModel(live, arg) {
     if (live?.kind !== "panel" || live.status === "ended") { toast(t("modelNoLive"), "warn"); return; }
     let name = arg ? arg.toLowerCase() : null;
     if (name === "default") name = "";
     if (name === null) {
+      const cur = modelEntry(live.model)?.v;
       const v = await ask(t("modelTitle"), t("modelText"), null,
-        [...MODEL_NAMES.map(m => ({ value: m, label: m, cls: m === live.model ? "primary" : "" })), { value: "default", label: t("modelDefault"), cls: "" }],
-        { focus: MODEL_NAMES.includes(live.model) ? live.model : "opus" });
+        [...MODEL_LIST.map(e => ({ value: e.v, label: e.label, cls: e.v === cur ? "primary" : "" })), { value: "default", label: t("modelDefault"), cls: "" }],
+        { focus: cur || "opus" });
       if (v === "cancel") return;
       name = v === "default" ? "" : v;
     }
-    if (name !== "" && !MODEL_NAMES.includes(name)) { toast(t("modelBad", arg), "warn"); return; }
+    if (name !== "") name = modelEntry(name)?.v ?? null;
+    if (name === null) { toast(t("modelBad", arg), "warn"); return; }
     if (await applyModel(live, name)) { $("dInput").value = ""; syncComposer(); draftStore(drawer.target, ""); }
   }
   async function applyModel(live, name) {
     const r = await api(`/api/hosted/${live.key}/model`, { model: name });
     if (!r.ok) { toast(t("err_generic"), "warn"); return false; }
     live.model = name || null;
-    toast(t("modelSet", name ? MODEL_LABEL[name] : t("modelDefault")));
+    toast(t("modelSet", name ? modelLabel(name) : t("modelDefault")));
     syncTools(live);
     return true;
   }
 
   // ---- Yazı kutusunun üstündeki araç satırı: + menüsü, model (çaba alt menüsüyle), izin modu ----
-  const MODEL_LABEL = { fable: "Fable 5.2", opus: "Opus 5.5", sonnet: "Sonnet 5.5", haiku: "Haiku 5.5" };
-  const MODEL_DESC = { fable: "mdFable", opus: "mdOpus", sonnet: "mdSonnet", haiku: "mdHaiku" };
   const EFFORTS = [["low", "eLow"], ["medium", "eMedium"], ["high", "eHigh"], ["xhigh", "eXhigh"], ["max", "eMax"]];
   const MODES = [["default", "modeDefault2", "modeDefaultD"], ["acceptEdits", "modeAcceptEdits", "modeAcceptEditsD"],
     ["plan", "modePlan", "modePlanD"], ["auto", "modeAuto", "modeAutoD"]];
-  // claude'un bildirdiği ad (claude-opus-5-5) ya da seçilen takma ad (opus) → opus | sonnet | haiku | fable | null
-  const modelKey = (m) => MODEL_NAMES.find(n => (m || "").toLowerCase().includes(n)) || null;
   const tools = { menu: null, live: null };
   function syncTools(live) {
     tools.live = live;
@@ -1362,9 +1390,8 @@
     const mc = $("dModelChip"), oc = $("dModeChip");
     mc.hidden = oc.hidden = !panel;
     if (!panel) { toolsClose(); return; }
-    const mk = modelKey(live.model);
     const eff = EFFORTS.find(e => e[0] === live.effort);
-    mc.replaceChildren(mk ? MODEL_LABEL[mk] : t("modelDefault"));
+    mc.replaceChildren(live.model ? modelLabel(live.model) : t("modelDefault"));
     if (eff) { const sm = document.createElement("small"); sm.textContent = t(eff[1]); mc.append(sm); }
     const mode = MODES.find(m => m[0] === (live.mode || "default"));
     oc.textContent = t(mode[1]);
@@ -1397,9 +1424,9 @@
       items.push(ctItem(t("plusPaste"), { onClick: async () => { toolsClose(); if (!(await pastePaths($("dInput")))) toast(t("nothingToPaste"), "warn"); } }));
       items.push(ctItem(t("plusSlash"), { onClick: () => { toolsClose(); insertAtCursor($("dInput"), "/"); $("dInput").focus(); slashUpdate(); } }));
     } else if (which === "model") {
-      const cur = modelKey(live.model);
-      for (const n of ["fable", "opus", "sonnet", "haiku"]) items.push(ctItem(MODEL_LABEL[n], { desc: t(MODEL_DESC[n]), tick: n === cur,
-        onClick: async () => { toolsClose(); await applyModel(live, n); } }));
+      const cur = modelEntry(live.model)?.v;
+      for (const e of MODEL_LIST) items.push(ctItem(e.label, { desc: t(e.desc), tick: e.v === cur,
+        onClick: async () => { toolsClose(); await applyModel(live, e.v); } }));
       const sep = document.createElement("div"); sep.className = "ct-sep"; items.push(sep);
       const eff = EFFORTS.find(e => e[0] === live.effort);
       items.push(ctItem(t("effortLabel"), { val: eff ? t(eff[1]) : "", onClick: () => toolsEffort() }));

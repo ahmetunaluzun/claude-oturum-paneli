@@ -18,6 +18,9 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
 {
     static readonly UTF8Encoding Utf8 = new(false);
     static readonly HashSet<string> Models = ["", "opus", "sonnet", "haiku", "fable"];
+    // Takma ad ya da önceki sürümün tam kimliği (claude-opus-5-5). Kalıp dar: --model argümanına başka bir şey gitmez.
+    static bool ModelOk(string m) => Models.Contains(m)
+        || System.Text.RegularExpressions.Regex.IsMatch(m, @"^claude-(opus|sonnet|haiku|fable)-\d{1,2}(-\d{1,2})?$");
     static readonly HashSet<string> Efforts = ["low", "medium", "high", "xhigh", "max"];
     static readonly HashSet<string> Modes = ["default", "acceptEdits", "plan", "auto"];
     readonly ConcurrentDictionary<string, Hosted> _sessions = new();
@@ -113,7 +116,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
     {
         if (string.IsNullOrWhiteSpace(cwd) || !Directory.Exists(cwd)) return "folder";
         if (prompt is { Length: > 20_000 }) return "prompt";
-        if (model is not null && !Models.Contains(model)) return "model";
+        if (model is not null && !ModelOk(model)) return "model";
         return null;
     }
 
@@ -276,7 +279,7 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
     /// <summary>Çalışan oturumun modelini değiştirir (terminaldeki /model). Boş ad: varsayılan model.</summary>
     public bool SetModel(string key, string model)
     {
-        if (!_sessions.TryGetValue(key, out var h) || h.Proc.HasExited || !Models.Contains(model)) return false;
+        if (!_sessions.TryGetValue(key, out var h) || h.Proc.HasExited || !ModelOk(model)) return false;
         var line = JsonSerializer.Serialize(new
         {
             type = "control_request",

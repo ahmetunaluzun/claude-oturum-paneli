@@ -7,7 +7,7 @@ namespace ClaudePanel;
 /// Kaynak: Anthropic "Pricing" sayfası, https://platform.claude.com/docs/en/about-claude/pricing
 /// (docs.claude.com/en/docs/about-claude/pricing buraya yönlenir), 2026-11-22'de okundu.
 /// Sayfadaki kurallar: 5 dk önbelleğe yazma = 1,25 × girdi, 1 saat önbelleğe yazma = 2 × girdi; önbellekten okuma çoğu
-/// modelde 0,1 × girdi, Opus 5.5 / Sonnet 5.5'te 0,05 ×, Fable/Mythos 5.1–5.2'de 0,025 ×. Hızlı mod (usage.speed = "fast")
+/// modelde 0,1 × girdi, Opus 5.5–5.6 / Sonnet 5.5–5.6'da 0,05 ×, Fable/Mythos 5.1–5.2'de 0,025 ×. Hızlı mod (usage.speed = "fast")
 /// yalnız tabloda hızlı fiyatı olan modellerde; önbellek çarpanları hızlı girdi fiyatının üstüne uygulanır. inference_geo "us"
 /// tüm kalemlerde 1,1 ×. Haiku 5.5: isteğin istem boyu (girdi + önbellekten okuma + önbelleğe yazma) 100.000'i aşarsa yüksek
 /// fiyat. Web araması 1.000 aramada 10 USD. Tabloda olmayan model (ör. Claude 3.x) için maliyet "bilinmiyor" sayılır.
@@ -30,6 +30,8 @@ public static partial class CostPrices
         ["claude-mythos-5-1"] = new(10, 50, 0.025),
         ["claude-fable-5"] = new(10, 50, 0.1),
         ["claude-mythos-5"] = new(10, 50, 0.1),
+        // 5.6 satırları aynı sayfadan 2026-12-22 okundu: Opus 5.6 = 4/20, okuma 0,05 ×, hızlı 8/40; Sonnet 5.6 = 2/10, okuma 0,05 ×.
+        ["claude-opus-5-6"] = new(4, 20, 0.05, 8, 40),
         ["claude-opus-5-5"] = new(4, 20, 0.05, 8, 40),
         ["claude-opus-5"] = new(5, 25, 0.1, 10, 50),
         ["claude-opus-4-8"] = new(5, 25, 0.1, 10, 50),
@@ -38,6 +40,7 @@ public static partial class CostPrices
         ["claude-opus-4-5"] = new(5, 25, 0.1),
         ["claude-opus-4-1"] = new(15, 75, 0.1),
         ["claude-opus-4"] = new(15, 75, 0.1),
+        ["claude-sonnet-5-6"] = new(2, 10, 0.05),
         ["claude-sonnet-5-5"] = new(2, 10, 0.05),
         ["claude-sonnet-5"] = new(2, 10, 0.1),
         ["claude-sonnet-4-6"] = new(3, 15, 0.1),

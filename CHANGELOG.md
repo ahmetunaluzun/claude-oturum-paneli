@@ -2,6 +2,14 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.50.0 — 2026-12-22
+
+- Claude Opus 5.6 ve Sonnet 5.6 eklendi. Model seçici (araç satırı), `/model` penceresi, Yeni oturum ve Planla formları artık aynı listeden dolar: Fable 5.2, Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5, Haiku 5.5. Liste tek yerde (`app.js` `MODEL_LIST`); yeni model çıkınca yalnız orası ve `CostPrices.cs` güncellenir.
+- Düzeltme: Claude Code 2.1.355'te `opus` takma adı Opus 5.6'ya gidiyor (ölçüldü), panel ise "Opus 5.5" yazıyordu. Seçici artık oturumun bildirdiği tam kimliği (`claude-opus-5-6`) okuyup doğru adı gösterir; listede olmayan kimlik de okunur adla görünür (ör. Opus 4.8).
+- Önceki sürüm tam kimlikle seçilir (`claude-opus-5-5`, `claude-sonnet-5-5`); sunucu yalnız `claude-(opus|sonnet|haiku|fable)-N[-N]` kalıbını kabul eder, başka değer `--model` argümanına gitmez.
+- Maliyet: Opus 5.6 (4/20, önbellek okuma 0,05 ×, hızlı 8/40) ve Sonnet 5.6 (2/10, 0,05 ×) fiyat tablosunda; kaynak Anthropic Pricing sayfası, 2026-12-22.
+- Test: `izin_test.sh` (100; tam kimlik, başka aile, ek argüman, yeni oturumda bozuk kimlik), `izin_ui_test.sh` (62; altı model, form listeleri, `/model claude-sonnet-5-5`).
+
 ## 0.49.0 — 2026-12-21
 
 - Yazı kutusunun altına araç satırı eklendi (Claude uygulamasındaki gibi): solda `+` menüsü (dosya yükle, panodan dosya yolu yapıştır, komut ve beceri listesi), sağda model seçici (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5; açıklamalı, seçili olan tikli; Çaba alt menüsü: Düşük, Orta, Yüksek, Çok yüksek, Maksimum) ve izin modu seçici (Sor, Düzenlemeleri kabul et, Plan, Otomatik). Seçim çalışan oturuma hemen uygulanır (`set_model`, `apply_flag_settings`, `set_permission_mode`).

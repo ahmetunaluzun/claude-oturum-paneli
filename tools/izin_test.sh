@@ -199,6 +199,12 @@ check "model: opus" "$(post "/api/hosted/$K2/model" '{"model":"opus"}')" 200
 sleep 1
 has "claude'a set_model gitti" "$(grep '^MODEL' "$LOGF" | tail -1)" "opus"
 check "kartta model güncellendi" "$(field "$(hosted "$K2")" "d['model']")" opus
+check "model: önceki sürüm tam kimlikle (claude-opus-5-5)" "$(post "/api/hosted/$K2/model" '{"model":"claude-opus-5-5"}')" 200
+sleep 1
+has "tam kimlik claude'a gitti" "$(grep '^MODEL' "$LOGF" | tail -1)" "claude-opus-5-5"
+check "model: başka aile kimliği 404" "$(post "/api/hosted/$K2/model" '{"model":"claude-gpt-5"}')" 404
+check "model: kimliğe ek argüman 404" "$(post "/api/hosted/$K2/model" '{"model":"claude-opus-5-5 --x"}')" 404
+check "model: yeni oturumda bozuk kimlik reddedilir" "$(post "/api/hosted" "{\"cwd\":\"$(pwd -W 2>/dev/null || pwd)\",\"prompt\":\"x\",\"model\":\"claude-opus-5-5;x\"}")" 400
 check "model: varsayılan (boş)" "$(post "/api/hosted/$K2/model" '{"model":""}')" 200
 sleep 1
 has "varsayılana dönüş claude'a gitti" "$(grep '^MODEL' "$LOGF" | tail -1)" "None"
