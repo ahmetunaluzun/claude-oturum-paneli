@@ -58,26 +58,10 @@ public static partial class Workers
     static readonly TimeSpan GeminiRetry = TimeSpan.FromMinutes(1);
     /// <summary>Şu anki duruma göre yeniden okuma aralığı (Gate altında çağrılır): sorunlu durumda sık, sağlıklıyken seyrek.</summary>
     static TimeSpan Interval() => gemini.State != "ok" || gemini.Account is null || Exhausted(gemini.Quota) ? GeminiRetry : GeminiEvery;
-    // Kotası biten hesap → yenilenme zamanı; bu süre dolmadan o hesaba otomatik geçilmez.
-    static readonly Dictionary<string, DateTimeOffset> spent = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Gerçek yenilenme zamanı olan bir kota penceresi bitmişse (agy bazı gruplarda 1970 tarihli boş pencere döndürür).</summary>
     static bool Exhausted(IReadOnlyList<GeminiQuota>? quota) =>
         quota?.Any(q => q.Remaining <= 0.001 && q.ResetAt is { } r && r > DateTimeOffset.UtcNow) == true;
-
-    /// <summary>Etkin hesabın kotası bittiyse, kotası bitmediği bilinen kayıtlı başka hesaba geçer. Geçtiyse true.</summary>
-    static bool SwitchIfSpent(CliInfo info)
-    {
-        if (!GeminiAccounts.Supported || !Enabled("gemini") || info.Account is not { } active || !Exhausted(info.Quota)) return false;
-        var reset = info.Quota!.Where(q => q.Remaining <= 0.001 && q.ResetAt is { }).Max(q => q.ResetAt!.Value);
-        lock (Gate) spent[active] = reset;
-        var now = DateTimeOffset.UtcNow;
-        var next = GeminiAccounts.Saved().FirstOrDefault(e => !string.Equals(e, active, StringComparison.OrdinalIgnoreCase)
-            && (!spent.TryGetValue(e, out var r) || r <= now));
-        if (next is null || !GeminiAccounts.Switch(next)) return false;
-        RemoteLog.Info($"Gemini kotası bitti ({active}); işçi {next} hesabına geçirildi.");
-        return true;
-    }
 
     /// <summary>agy yolu (hesap ekleme terminali için); yoksa null.</summary>
     public static string? AgyPath() => FindGemini();
@@ -96,7 +80,6 @@ public static partial class Workers
         var t = Task.Run(() =>
         {
             var info = ProbeGemini();
-            if (info is not null && SwitchIfSpent(info)) info = ProbeGemini();
             lock (Gate)
             {
                 // agy ara sıra zaman aşımına düşüyor (makine yoğunken); kurulu olduğu bilinen aracı "kurulu değil" gösterme,

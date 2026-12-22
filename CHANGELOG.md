@@ -2,6 +2,12 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.51.0 — 2026-12-22
+
+- **Gemini kotası bitince öbür Google hesabına geçilmez.** Kişisel iş şirket hesabına, şirket işi kişisel hesaba kaymaz.
+- **Google hesabı projeye göre seçilir.** Seçimi iş veren betik yapar (`.shared-knowledge\araclar\gemini_hesap.py`, kural dosyası panel veri klasöründe `gemini-hesaplar.json`). Ayarlar'daki açıklama buna göre değişti.
+- Test: `gemini_hesap_test.sh` (kotası biten hesap etkin kalır).
+
 ## 0.50.1 — 2026-12-22
 
 - Düzeltme: konuşmada `[ad](https://…)` bağlantıları düz metin görünüyordu; artık tıklanır ve yeni sekmede açılır. Yalnız http/https bağlantı olur, gerçek adres üzerine gelince görünür; kodun içindeki örnekler olduğu gibi kalır.

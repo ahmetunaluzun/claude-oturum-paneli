@@ -14,7 +14,8 @@ check() { if [ "$2" = "$3" ]; then echo "GEÇTİ  $1"; else echo "KALDI  $1 (bek
 H="claudepanel-test:agy-$RANDOM$RANDOM"
 K sil "$H"
 K yaz "$H" "sirket@ornek.com"
-printf '@echo off\r\necho 0.1.7\r\n' > "$T/agy.cmd"
+printf '@echo off\r\nif "%%1"=="usage" (type "%%~dp0usage.json" & exit /b)\r\necho 0.1.7\r\n' > "$T/agy.cmd"
+echo '{}' > "$T/usage.json"
 mkdir -p "$T/data" "$T/claude" "$T/tmp"
 
 PORT=$(freeport); B="http://127.0.0.1:$PORT"
@@ -34,6 +35,15 @@ check "yeni giriş görünür, iki hesap" "$(curl -s "$B/api/workers" | field)" 
 check "şirket hesabına geç" "$(post '{"action":"switch","email":"sirket@ornek.com"}' | field)" '["sirket@ornek.com", ["kisisel@ornek.com", "sirket@ornek.com"], true]'
 check "kasada etkin hedef şirket" "$(K oku "$H")" "sirket@ornek.com"
 check "kişisele geri dön (geçişten önce kaydedilmişti)" "$(post '{"action":"switch","email":"kisisel@ornek.com"}' | field)" '["kisisel@ornek.com", ["kisisel@ornek.com", "sirket@ornek.com"], true]'
+# Kota bitince panel öbür hesaba KAYMAZ (0.51.0): hesabı iş veren betik projeye göre seçer.
+echo '{"command":{"data":{"groups":[{"name":"G","buckets":[{"name":"Haftalık","window":"weekly","remaining_fraction":0,"reset_time":"2099-01-01T00:00:00Z"}]}]}}}' > "$T/usage.json"
+# Anahtar açık olmalı: kapalıyken eski otomatik geçiş de çalışmazdı, test hatayı yakalamazdı.
+check "Gemini işçisi açıldı" "$(curl -s -X POST "$B/api/workers" -H "X-Panel-Token: $TOK" -H "Origin: $B" -H "Content-Type: application/json" -d '{"id":"gemini","enabled":true}' | py -3.13 -I -c "import json,sys; print(json.load(sys.stdin)['gemini']['enabled'])" | tr -d '\r')" "True"
+R="$(post '{"action":"switch","email":"kisisel@ornek.com"}')"
+check "kota bitti olarak okundu" "$(echo "$R" | py -3.13 -I -c "import json,sys; print(json.load(sys.stdin)['gemini']['quota'][0]['remaining'])" | tr -d '\r')" "0"
+check "kotası biten hesap etkin kalır" "$(echo "$R" | field)" '["kisisel@ornek.com", ["kisisel@ornek.com", "sirket@ornek.com"], true]'
+check "kasada da etkin hedef değişmedi" "$(K oku "$H")" "kisisel@ornek.com"
+echo '{}' > "$T/usage.json"
 check "etkin hesap unutulamaz" "$(code '{"action":"forget","email":"kisisel@ornek.com"}')" "400"
 check "kayıtlı olmayan hesaba geçilemez" "$(code '{"action":"switch","email":"yok@ornek.com"}')" "400"
 check "'|' içeren e-posta reddedilir" "$(code '{"action":"switch","email":"a|b"}')" "400"
