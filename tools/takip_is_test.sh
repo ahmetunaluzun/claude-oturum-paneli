@@ -134,8 +134,17 @@ post "/api/hosted/$KK/stop" "" /dev/null >/dev/null
 # ---- açık oturumu olan projede commit işi başlamaz ----
 check "Oturumlu Depo'da oturum aç" "$(post /api/hosted "{\"cwd\":\"$(esc "$P/Oturumlu Depo")\",\"prompt\":\"merhaba\"}")" 200
 KO=$(j "d['key']")
+# Sahte claude ACILIS satırını süreç ayağa kalkınca yazar; beklenmezse bu oturumun kendi açılışı "ikinci süreç" sayılır
+oturumlu() { grep '^ACILIS' "$T/sahte.log" | cut -f3 | grep -c 'Oturumlu Depo' || true; }
+for _ in $(seq 1 60); do [ "$(oturumlu)" != 0 ] && break; sleep 0.5; done
+check "açılan oturumun kendi süreci başladı" "$(oturumlu)" 1
+# İlk cevabı bitmeden sorulursa kod "insession" değil "busy" olur
+durum() { curl -s "$B/api/state" > "$T/state.json"; j "[h['status'] for h in d['hosted'] if h['key']=='$KO'][0]" "$T/state.json"; }
+for _ in $(seq 1 60); do [ "$(durum)" = idle ] && break; sleep 0.5; done
+check "oturum ilk cevabını bitirdi" "$(durum)" idle
 before=$(starts)
 post /api/follow/commit "{\"path\":\"$(esc "$P/Oturumlu Depo")\"}" >/dev/null; bitir "Oturumlu Depo"
+sleep 3 # ikinci bir süreç açıldıysa o da loga yazabilsin
 check "açık oturum varken commit işi atlanır, ikinci süreç açılmaz" "$(it "Oturumlu Depo" "i['state'], i['code']") $(( $(starts) - before ))" "skipped insession 0"
 post "/api/hosted/$KO/stop" "" /dev/null >/dev/null
 
