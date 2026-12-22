@@ -100,7 +100,10 @@ public sealed class NightMode(HostedSessions hosted, ILogger<NightMode> log) : I
             try
             {
                 Directory.CreateDirectory(Handoff.DataDir);
-                File.WriteAllText(SettingsFile, JsonSerializer.Serialize(s, Json));
+                // Yazarken kesilirse ayar dosyası bozulmasın
+                var tmp = SettingsFile + ".tmp";
+                File.WriteAllText(tmp, JsonSerializer.Serialize(s, Json));
+                File.Move(tmp, SettingsFile, overwrite: true);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
