@@ -543,12 +543,13 @@ public sealed partial class HostedSessions(ILogger<HostedSessions> log, ContextW
     void Persist()
     {
         if (_closing) return;
-        var list = _sessions.Values.Where(h => h.SessionId is not null && !h.Hidden)
-            .Select(h => new Saved(h.SessionId!, h.Cwd, h.Name, h.Model, h.Status == "busy", h.Account, h.Mail, h.Connectors, h.Effort, h.Mode))
-            .Concat(_pending) // henüz bağlanamamış olanlar da listede kalır
-            .GroupBy(s => s.SessionId).Select(g => g.First()).ToList();
         lock (_persistLock)
         {
+            // Liste kilit içinde kurulur: RestorePending aynı anda _pending'i değiştirirse dolaşma hata verirdi.
+            var list = _sessions.Values.Where(h => h.SessionId is not null && !h.Hidden)
+                .Select(h => new Saved(h.SessionId!, h.Cwd, h.Name, h.Model, h.Status == "busy", h.Account, h.Mail, h.Connectors, h.Effort, h.Mode))
+                .Concat(_pending) // henüz bağlanamamış olanlar da listede kalır
+                .GroupBy(s => s.SessionId).Select(g => g.First()).ToList();
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(StateFile)!);
