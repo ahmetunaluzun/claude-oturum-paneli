@@ -2,6 +2,12 @@
 
 Sürüm numarasının tek kaynağı `src/ClaudePanel/ClaudePanel.csproj` içindeki `<Version>`. Panelin alt bilgisinde görünür.
 
+## 0.52.0 — 2026-12-24
+
+- Panel MCP'sine iki araç eklendi. `panel_hesap_degistir`: boştaki oturumu aynı konuşmayla öteki Claude hesabında açar (kota bitince); çalışan oturuma dokunmaz. `panel_caba_degistir`: oturumun düşünme çabasını değiştirir.
+- Gece modunda iki araç da kapalıdır (gece koruması okuma dışındaki MCP araçlarını engeller).
+- Test: `izin_test.sh` (hesap ve çaba araçları).
+
 ## 0.51.0 — 2026-12-22
 
 - **Gemini kotası bitince öbür Google hesabına geçilmez.** Kişisel iş şirket hesabına, şirket işi kişisel hesaba kaymaz.

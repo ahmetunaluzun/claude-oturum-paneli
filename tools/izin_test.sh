@@ -189,6 +189,30 @@ bekle "$K2" idle
 R=$(mcp_oturum "$K2" "$(call panel_oturum_oku '{"oturum":"yok"}')" MCP-CAGRI)
 has "olmayan oturum okunamaz" "$R" "Oturum bulunamadı"
 
+# ---- hesap ve çaba araçları ----
+arac() { bekle "$K2" idle; R=$(mcp_oturum "$K2" "$(call "$1" "$2")" MCP-CAGRI); }
+arac panel_caba_degistir '{"oturum":"yok","caba":"high"}'
+has "çaba aracı: olmayan oturum" "$R" "Oturum bulunamadı"
+arac panel_caba_degistir "{\"oturum\":\"$K3\",\"caba\":\"aşırı\"}"
+has "çaba aracı: geçersiz değer" "$R" "Geçersiz çaba"
+arac panel_caba_degistir "{\"oturum\":\"$K3\",\"caba\":\"xhigh\"}"
+has "çaba aracı: değişti" "$R" "Çaba değişti"
+check "çaba aracı: kartta" "$(field "$(hosted "$K3")" "d['effort']")" xhigh
+arac panel_hesap_degistir '{"oturum":"yok","hesap":"protel"}'
+has "hesap aracı: olmayan oturum" "$R" "Oturum bulunamadı"
+arac panel_hesap_degistir "{\"oturum\":\"$K3\",\"hesap\":\"bilinmeyen-hesap\"}"
+has "hesap aracı: bilinmeyen hesap" "$R" "Bilinmeyen hesap"
+arac panel_hesap_degistir "{\"oturum\":\"$K3\",\"hesap\":\"kisisel\"}"
+has "hesap aracı: aynı hesap" "$R" "zaten bu hesapta"
+arac panel_hesap_degistir "{\"oturum\":\"$K2\",\"hesap\":\"protel\"}"
+has "hesap aracı: çalışan oturuma dokunmaz" "$R" "Oturum çalışıyor"
+arac panel_hesap_degistir "{\"oturum\":\"$K3\",\"hesap\":\"protel\"}"
+K4=$(PYTHONUTF8=1 py -3.13 -c "import json,sys;b=sys.argv[1].split('\t',3)[3];print(json.loads(json.loads(b)['result']['content'][0]['text'])['oturum'])" "$R")
+bekle "$K4" idle
+check "hesap aracı: yeni hesapta açıldı" "$(field "$(hosted "$K4")" "d['account']")" .claude-is
+check "hesap aracı: çaba korundu" "$(field "$(hosted "$K4")" "d['effort']")" xhigh
+check "hesap aracı: eski oturum kapandı" "$(hosted "$K3")" "{}"
+
 # ---- /model: çalışan oturumun modeli değişir (set_model) ----
 bekle "$K2" idle
 check "model: eksik alan 400" "$(post "/api/hosted/$K2/model" '{}')" 400
